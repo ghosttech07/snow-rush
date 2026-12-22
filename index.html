@@ -416,7 +416,7 @@ body.touch .hint,body.touch #speed{display:none}
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">Ride leg by leg down an endless mountain. Dodge rockfalls, race Blaze to the gate and steer through an arch at each checkpoint to pick a power and win back a life. An avalanche follows. Three lives.</p>
+    <p class="note">Race an avalanche down an endless mountain. Bowl over snowmen to fill your boost, then boost to smash through rocks, trees and logs. Beat Blaze to the gate and pick a power at each checkpoint. Three lives.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -591,10 +591,16 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, blazeV: 26.5, blazeUp: 1.2, blazeMax: 36, avaV0: 12, avaRamp: 0.008, avaMax: 36, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, blazeV: 38, blazeUp: 1.5, blazeMax: 52, avaV0: 24, avaRamp: 0.006, avaMax: 48, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
+};
+
+// Classic Mode rides much faster than the races: extra push downhill, snappier jumps, quick recovery.
+const RUSH = {
+  push: 4.2, pushLeg: 0.9, pushMax: 9, kick: 12, start: 18, count: 1.5, startBoost: 0.6, maxBoost: 58, padMax: 60, fill: 0.03,
+  turnFast: 1.6, grip: 7, airG: 26, pop: 1.2, impact: 38, crashTime: 0.9, back: 17, railMin: 14, railMax: 30, smash: 0.45,
 };
 
 // ------------------------------------------------------------------ tricks & combo (port of TrickSystem.cpp)
@@ -946,13 +952,15 @@ function planLeg(i) {
   const z0 = T.startZ + i * LEG, zone = i % 2 ? 'ice' : 'forest';
   const L = { i, z0, z1: z0 + LEG, zone, ev: [], logs: [], rows: [], arches: [] };
   // The first leg always runs in the same order because it teaches; later ones are shuffled.
-  const at = i === 0 ? [['logs', 80], ['rock', 300], ['rival', 650]] : (() => {
+  L.pads = []; const at = i === 0 ? [['logs', 100], ['rock', 350], ['rival', 630]] : (() => {
     let z = 60;
     return shuffled(['rival', zone === 'ice' ? 'ice' : 'rock', zone === 'ice' && jr() < 0.5 ? 'rock' : 'logs']).map(k => { const p = [k, z]; z += EV_LEN[k] + 80; return p; });
   })();
   for (const [kind, o] of at) {
     const e = { kind, z0: z0 + o, z1: z0 + o + EV_LEN[kind], told: false, state: 0 };
     L.ev.push(e);
+    // speed pads: three down the race, one on the way out of everything else
+    for (const d of kind === 'rival' ? [30, 120, 210] : [EV_LEN[kind] + 14]) { const z = e.z0 + d; L.pads.push({ x: cx(z) + jrr(-0.45, 0.45) * halfW(z), z, len: 9, hw: 2.8 }); }
     if (kind === 'logs') {
       let side = jr() < 0.5 ? -1 : 1;
       for (let z = e.z0 + 20; z < e.z1 - 10; z += 55) {
@@ -968,9 +976,29 @@ function planLeg(i) {
   shuffled(Object.keys(POWERS)).forEach((p, k) => L.arches.push({ p, x: cx(L.z1) + (k - 1) * off }));
   return L;
 }
+// Snowmen stand in winding lines down the run, outside the rock and ice falls. Hitting them is always good.
+const MEN = [];
+const menGeo = (() => {
+  const W = new THREE.Color(0xffffff), O = new THREE.Color(0xff7a1a), K = new THREE.Color(0x15131f), P = new THREE.Color(0xff1470);
+  const ball = (r, y) => colored(new THREE.IcosahedronGeometry(r, 1).translate(0, y, 0), c => c.copy(W));
+  return shared(mergeGeos([ball(0.72, 0.55), ball(0.52, 1.45), ball(0.38, 2.15),
+    colored(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 8).translate(0, 1.84, 0), c => c.copy(P)),
+    colored(new THREE.ConeGeometry(0.09, 0.5, 5).rotateX(-Math.PI / 2).translate(0, 2.15, -0.55), c => c.copy(O)),
+    colored(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 8).translate(0, 2.45, 0), c => c.copy(K)), colored(new THREE.CylinderGeometry(0.27, 0.29, 0.42, 8).translate(0, 2.66, 0), c => c.copy(K))]));
+})();
+function planMen(L) {
+  const busy = z => L.ev.some(e => (e.kind === 'rock' || e.kind === 'ice') && z > e.z0 - 5 && z < e.z1) || z > L.z1 - 50;
+  let u = jrr(-0.3, 0.3);
+  for (let z = L.z0 + (L.i ? 40 : 50); z < L.z1 - 50; z += jrr(40, 60)) {
+    if (busy(z)) continue;
+    const n = 4 + Math.floor(jr() * 3), to = clamp(u + jrr(-0.45, 0.45), -0.55, 0.55);
+    for (let k = 0; k < n; k++, z += 11) if (!busy(z)) L.men.push({ z, x: cx(z) + lerp(u, to, k / (n - 1)) * halfW(z) });
+    u = to;
+  }
+}
 function legAt(z) {
   const i = Math.max(0, Math.floor((z - T.startZ) / LEG));
-  while (JN.legs.length <= i) JN.legs.push(planLeg(JN.legs.length));
+  while (JN.legs.length <= i) { const L = planLeg(JN.legs.length); L.men = []; planMen(L); JN.legs.push(L); }
   return JN.legs[i];
 }
 const zoneIce = z => ENDLESS && legAt(z).zone === 'ice';
@@ -985,6 +1013,7 @@ function keepClear(a, b, trees) {
   }
   return 0;
 }
+const menMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true });
 const powerTex = {};
 function powerSign(p) {
   if (powerTex[p]) return powerTex[p];
@@ -1025,7 +1054,7 @@ function buildCourse(id, endless = false) {
   ENDLESS = endless;
   for (const c of chunks) dropChunk(c);
   chunks.length = 0;
-  for (const a of [kickers, rails, starLines, obstacles, stars, pads, JN.legs]) a.length = 0;
+  for (const a of [kickers, rails, starLines, obstacles, stars, pads, MEN, JN.legs]) a.length = 0;
   JN.seed = Math.floor(Math.random() * 1e9);
   T.slope = MAP.slope * D2R; tanS = Math.tan(T.slope); T.width = MAP.width; T.runTime = MAP.time;
   T.length = endless ? 1e9 : 1400; T.finishZ = endless ? Infinity : 1375;
@@ -1047,7 +1076,7 @@ function streamCourse(z) {
     while (chunks.length > 1 && chunks[0].z1 < z - BEHIND) dropChunk(chunks.shift());
     const lim = z - BEHIND;
     trimTo(kickers, k => k.z1, lim); trimTo(rails, rl => rl.z1, lim); trimTo(obstacles, o => o.z, lim);
-    trimTo(starLines, s => s.z + 40, lim); trimTo(stars, s => s.z, lim);
+    trimTo(starLines, s => s.z + 40, lim); trimTo(stars, s => s.z, lim); trimTo(pads, p => p.z, lim); trimTo(MEN, m => m.z, lim);
   }
 }
 
@@ -1078,7 +1107,7 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
       if (!here(l.z)) continue;
       const yl = baseH(l.x - l.hl, l.z), yr = baseH(l.x + l.hl, l.z), y = (yl + yr) / 2;
       l.y0 = yl; l.y1 = yr;
-      const m = put3(own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
+      const m = l.m = put3(own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
       m.position.set(l.x, y + 0.3, l.z); m.rotation.z = Math.PI / 2 + Math.atan2(yr - yl, l.hl * 2); m.castShadow = m.receiveShadow = true;
       flag(l.x - l.hl - 0.6, l.z, 0xffd60a); flag(l.x + l.hl + 0.6, l.z, 0xffd60a);
       for (let k = -1; k <= 1; k++) { const z = l.z + k * 5; stars.push({ x: l.x, y: baseH(l.x, z) + (k ? 1.7 : 2.2), z }); }
@@ -1257,7 +1286,7 @@ function genRange(a, b) {
   while (gen.oz < oLim) {
     const z = gen.oz; gen.oz += rr(MAP.obst[0], MAP.obst[1]) * busy(z);
     // A tree or rock may stand beside a jump, rail or coin line, never in its line.
-    const blocked = x => kickers.some(k => z > k.z0 - 22 && z < k.z1 + 42 && Math.abs(x - k.x) < k.hw + 5)
+    const blocked = x => kickers.some(k => z > k.z0 - 22 && z < k.z1 + (ENDLESS ? 85 : 42) && Math.abs(x - k.x - (cx(z) === 0 ? 0 : cxSlope(k.z1) * (z - k.z1) * 0.5)) < k.hw + 5)
       || rails.some(rl => z > rl.z0 - 10 && z < rl.z1 + 10 && Math.abs(x - rl.x) < 5)
       || starLines.some(s => z > s.z - 6 && z < s.z + 36 && Math.abs(x - s.x) < 9)
       || (z < T.startZ + 40) || (ENDLESS && keepClear(z - 2, z + 2, true) > 0);
@@ -1265,15 +1294,15 @@ function genRange(a, b) {
     let x = oc + rr(-ow, ow), tries = 0;
     while (blocked(x) && tries++ < 4) x = oc + rr(-ow, ow);
     if (blocked(x)) continue;
-    if (zoneIce(z)) { const s = rr(0.8, 1.2); spikes.push([x, z, s]); obstacles.push({ x, z, r: 1 * s, top: baseH(x, z) + 3 * s }); }
-    else if (rnd() < 0.6) { const s = rr(0.8, 1.15); pines.push([x, z, s]); obstacles.push({ x, z, r: 0.9 * s, top: Infinity }); }
-    else { const s = rr(0.9, 1.6); rocks.push([x, z, s]); obstacles.push({ x, z, r: 1.15 * s, top: baseH(x, z) + 1.1 * s }); }
+    if (zoneIce(z)) { const s = rr(0.8, 1.2); const o = { x, z, r: 1 * s, top: baseH(x, z) + 3 * s, name: 'ICE SMASH!' }; spikes.push([x, z, s, o]); obstacles.push(o); }
+    else if (rnd() < 0.6) { const s = rr(0.8, 1.15); const o = { x, z, r: 0.9 * s, top: Infinity, name: 'TIMBER!' }; pines.push([x, z, s, o]); obstacles.push(o); }
+    else { const s = rr(0.9, 1.6); const o = { x, z, r: 1.15 * s, top: baseH(x, z) + 1.1 * s, name: 'ROCK SMASH!' }; rocks.push([x, z, s, o]); obstacles.push(o); }
   }
   function instanced(geo, material, list, place, shadow = true) {
     const m = new THREE.InstancedMesh(geo.userData.shared ? geo : own(geo), material, Math.max(1, list.length));
     m.count = list.length;
     const d = new THREE.Object3D();
-    list.forEach((it, i) => { place(d, it); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
+    list.forEach((it, i) => { place(d, it); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (it[3]?.name) { it[3].m = m; it[3].i = i; } });
     m.castShadow = shadow; m.receiveShadow = true; cur.group.add(m); own(m); return m;
   }
   // Near the run each tree gets the detailed fir; far away (and on phones) a lighter one.
@@ -1299,9 +1328,9 @@ function genRange(a, b) {
   for (const k of newK) {
     // Follow a typical jump off this lip (about 80 km/h along the kicker's surface).
     const sl = k.t - tanS, n = Math.hypot(1, sl);
-    let z = k.z1, y = baseH(k.x, k.z1) + k.run * k.t, vz = 22 / n, vy = 22 * sl / n;
+    let z = k.z1, y = baseH(k.x, k.z1) + k.run * k.t, v0 = ENDLESS ? 35 : 22, ag = ENDLESS ? RUSH.airG : T.G, vz = v0 / n, vy = v0 * sl / n;
     for (let i = 1, c = 0; i <= 60 && c < 6; i++) {
-      z += vz * 0.05; vy -= T.G * 0.05; y += vy * 0.05;
+      z += vz * 0.05; vy -= ag * 0.05; y += vy * 0.05;
       if (y < baseH(k.x, z) + 0.3) break;
       if (i % 5 === 0) { stars.push({ x: k.x, y: y + 0.9, z }); c++; }
     }
@@ -1310,6 +1339,28 @@ function genRange(a, b) {
   for (const s of newL) for (let i = 0; i < 7; i++) {
     const z = s.z + i * 5, x = s.x + 5 * Math.sin(i * 0.9) + cx(z) - cx(s.z);
     stars.push({ x, y: baseH(x, z) + 0.9, z });
+  }
+  const padN = new THREE.Vector3(), padUp = new THREE.Vector3(0, 1, 0);
+  const layPads = list => {
+    const mesh = new THREE.InstancedMesh(padGeo, padMat, Math.max(1, list.length));
+    list.forEach((p, i) => {
+      const zc = p.z + p.len / 2, e = 0.5;
+      const n = padN.set(baseH(p.x - e, zc) - baseH(p.x + e, zc), 2 * e, baseH(p.x, zc - e) - baseH(p.x, zc + e)).normalize();
+      starObj.position.set(p.x, baseH(p.x, zc) + 0.07, zc);
+      starObj.quaternion.setFromUnitVectors(padUp, n); starObj.scale.setScalar(1);
+      starObj.updateMatrix(); mesh.setMatrixAt(i, starObj.matrix);
+      pads.push(p);
+    });
+    mesh.count = list.length; mesh.renderOrder = 2; cur.group.add(mesh); own(mesh);
+  };
+  if (ENDLESS) layPads([...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.pads).filter(p => p.z >= a && p.z < b
+    && !kickers.some(k => p.z + p.len > k.z0 - 2 && p.z < k.z1 + 2 && Math.abs(p.x - k.x) < k.hw + 3) && !rails.some(rl => p.z + p.len > rl.z0 && p.z < rl.z1 && Math.abs(p.x - rl.x) < 3)));
+  if (ENDLESS) {
+    const men = [...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.men.filter(m => m.z >= a && m.z < b
+      && !kickers.some(k => m.z > k.z0 - 4 && m.z < k.z1 + 4 && Math.abs(m.x - k.x) < k.hw + 1.5) && !rails.some(rl => m.z > rl.z0 - 6 && m.z < rl.z1 + 2 && Math.abs(m.x - rl.x) < 2)
+      && !L.logs.some(l => Math.abs(l.z - m.z) < 5 && Math.abs(l.x - m.x) < l.hl + 1.5) && !obstacles.some(o => Math.abs(o.z - m.z) < 7 && Math.abs(o.x - m.x) < o.r + 3)));
+    const mesh = instanced(menGeo, menMat, men, (d, m) => { d.position.set(m.x, baseH(m.x, m.z) - 0.1, m.z); d.scale.setScalar(1); d.rotation.set(0, (hash3(m.x, m.z, 3) - 0.5) * 0.8, 0); });
+    men.forEach((m, i) => { m.m = mesh; m.i = i; MEN.push(m); });
   }
   if (!ENDLESS) {
     // Races have no coins: speed pads sit where a good line goes, on landings, rail exits and open snow.
@@ -1320,16 +1371,7 @@ function genRange(a, b) {
     for (const rl of newR) add(rl.x, rl.z1 + 8);
     for (const s of newL) { add(s.x, s.z + 6); add(s.x > 0 ? s.x - 12 : s.x + 12, s.z + 30); }
     list.sort((p, q) => p.z - q.z);
-    const mesh = new THREE.InstancedMesh(padGeo, padMat, Math.max(1, list.length));
-    list.forEach((p, i) => {
-      const zc = p.z + p.len / 2, e = 0.5;
-      const n = v1.set(baseH(p.x - e, zc) - baseH(p.x + e, zc), 2 * e, baseH(p.x, zc - e) - baseH(p.x, zc + e)).normalize();
-      starObj.position.set(p.x, baseH(p.x, zc) + 0.07, zc);
-      starObj.quaternion.setFromUnitVectors(UP, n); starObj.scale.setScalar(1);
-      starObj.updateMatrix(); mesh.setMatrixAt(i, starObj.matrix);
-      pads.push(p);
-    });
-    mesh.count = list.length; mesh.renderOrder = 2; cur.group.add(mesh); own(mesh);
+    layPads(list);
   }
   cur = null;
 }
@@ -1870,13 +1912,13 @@ function enterAir() {
 function ollie() {
   if (r.state === 'grind') {
     endGrind(); enterAir();
-    r.vel.y += lerp(T.popMin, T.popMax, r.charge) * 0.8; r.popped = true; r.crV -= 5; sfx.pop();
+    r.vel.y += lerp(T.popMin, T.popMax, r.charge) * (ENDLESS ? 0.8 * RUSH.pop : 0.8); r.popped = true; r.crV -= 5; sfx.pop();
     return;
   }
   const can = r.state === 'ground' || (r.state === 'air' && r.since <= T.coyote && !r.popped);
   if (!can) return;
   const wasGround = r.state === 'ground';
-  r.vel.addScaledVector(r.normal, lerp(T.popMin, T.popMax, r.charge));
+  r.vel.addScaledVector(r.normal, lerp(T.popMin, T.popMax, r.charge) * (ENDLESS ? RUSH.pop : 1));
   r.crV -= 4 + 3 * r.charge; // the legs snap straight on the pop
   if (wasGround) { enterAir(); r.pos.addScaledVector(r.normal, 0.03); }
   r.popped = true; sfx.pop();
@@ -1890,6 +1932,20 @@ function keepOnRun() {
   if (Math.abs(u) > lim) { r.pos.x = c + Math.sign(u) * lim; if (r.vel.x * u > 0) r.vel.x *= -0.2; }
 }
 // Trees, rocks and arch pillars. Returns true if the rider crashed.
+// Boosting turns the rider into a battering ram: whatever is in the way bursts into snow.
+const noM = new THREE.Matrix4().makeScale(0, 0, 0);
+function smashed(x, y, z, name) {
+  Combo.add({ clean: true, points: 200, tricks: 1 }); gainFlow(0.5); popup(name, 200, Combo.mult(), 'perfect');
+  r.boost = Math.min(1, r.boost + 0.06); S.shake = Math.max(S.shake, 0.3); S.slow = Math.max(S.slow, 0.05); S.padFx = Math.max(S.padFx || 0, 0.3);
+  emit(v1.set(x, y + 1, z), v2.copy(r.vel).multiplyScalar(0.8), 40, 7, 5);
+  sfx.hit(0.5, 0.35, 1400); sfx.tone(160, 0.25, 'square', 0.08, 60);
+}
+function smashObstacle(o) {
+  if (o.m) { o.m.setMatrixAt(o.i, noM); o.m.instanceMatrix.needsUpdate = true; }
+  if (o.h) { const i = HZ.indexOf(o.h); if (i >= 0) HZ.splice(i, 1); }
+  o.r = -9; o.near = true; // gone: nothing can touch it now
+  smashed(o.x, baseH(o.x, o.z), o.z, o.h ? 'SMASH!' : o.name);
+}
 function hitObstacles() {
   if (S.guard > 0) return false; // a broken shield protects you for a moment
   for (const o of obstacles) {
@@ -1897,6 +1953,7 @@ function hitObstacles() {
     if (Math.abs(dz) > 3) continue;
     const d = Math.hypot(dx, dz), min = o.r + 0.45;
     if (d >= min || r.pos.y > o.top) continue;
+    if (S.smash > 0 && r.state !== 'crash' && (o.m || o.h)) { smashObstacle(o); continue; }
     const nx = dx / (d || 1), nz = dz / (d || 1);
     r.pos.x = o.x + nx * min; r.pos.z = o.z + nz * min;
     const into = -(r.vel.x * nx + r.vel.z * nz);
@@ -1921,7 +1978,7 @@ function mountRail(rl) {
       popup(res.perfect ? res.name + '  PERFECT!' : res.name, res.points, Combo.mult(), res.perfect ? 'perfect' : '');
     }
   }
-  const sp = clamp(r.vel.z, 7, 14);
+  const sp = ENDLESS ? clamp(r.vel.z, RUSH.railMin, RUSH.railMax) : clamp(r.vel.z, 7, 14);
   r.state = 'grind'; r.air = newAir(); r.grab = null; r.grabTime = 0; r.boosting = false; r.heading = 0;
   r.grind = { rl, t: 0, bal: rr(-0.12, 0.12), balV: 0, push: 0, pushT: 0, z0: r.pos.z, tick: 0 };
   r.pos.set(rl.x, railY(rl, r.pos.z), r.pos.z);
@@ -1944,7 +2001,7 @@ function tickGrind(dt, inp) {
   const g = r.grind, rl = g.rl;
   g.t += dt;
   const slope = (rl.y1 - rl.y0) / rl.len;
-  const v = clamp(r.vel.z + (-slope * T.G * 0.6 - 1) * dt, 6, 15);
+  const v = clamp(r.vel.z + (-slope * T.G * 0.6 - 1) * dt, ENDLESS ? RUSH.railMin : 6, ENDLESS ? RUSH.railMax : 15);
   // Balance: the board drifts, more the longer you hold it. Steer the needle back to the middle.
   g.pushT -= dt;
   if (g.pushT <= 0) { g.pushT = rr(0.4, 0.9); g.push = rr(-1, 1) * (1 + g.t * 0.35); }
@@ -1970,7 +2027,7 @@ function tickGround(dt, inp) {
   if (S.hold) { r.vel.set(0, 0, 0); r.pos.y = g.h; return; }
 
   const speed = r.vel.length();
-  r.heading -= inp.x * lerp(T.turnSlow, T.turnFast, clamp((speed - 3) / 29, 0, 1)) * dt;
+  r.heading -= inp.x * lerp(T.turnSlow, ENDLESS ? RUSH.turnFast : T.turnFast, clamp((speed - 3) / 29, 0, 1)) * dt;
   const F = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
   F.addScaledVector(N, -F.dot(N)).normalize();
   const R = new THREE.Vector3().crossVectors(N, F);
@@ -1978,13 +2035,18 @@ function tickGround(dt, inp) {
   const A = new THREE.Vector3(0, -T.G, 0); A.addScaledVector(N, -A.dot(N));
   const braking = S.over || inp.y < -0.3;
   if (inp.y > 0.3) A.addScaledVector(F, T.tuck * inp.y);
-  r.boosting = inp.boost && S.control && r.boost > 0 && speed < T.maxBoost;
+  if (ENDLESS && !S.over) {
+    A.addScaledVector(F, Math.min(RUSH.pushMax, RUSH.push + (S.leg || 0) * RUSH.pushLeg) + RUSH.kick * clamp((26 - speed) / 12, 0, 1));
+    if (!inp.boost) r.boost = Math.min(1, r.boost + RUSH.fill * dt);
+  }
+  r.boosting = inp.boost && S.control && r.boost > 0 && speed < (ENDLESS ? RUSH.maxBoost : T.maxBoost);
+  if (ENDLESS && inp.boost && S.control && r.boost > 0) S.smash = RUSH.smash;
   if (r.boosting) { A.addScaledVector(F, T.boost); r.boost = Math.max(0, r.boost - T.boostDrain * dt); }
   V.addScaledVector(A, dt);
 
   // Edge grip: sideways slide dies away, which is what makes the board carve.
   const fs = V.dot(F), side = V.dot(R);
-  const ss = side * Math.exp(-(braking ? T.brakeGrip : T.grip) * (1 - 0.5 * iceAmt(r.pos.z)) * dt); // ice: the board slides
+  const ss = side * Math.exp(-(braking ? T.brakeGrip : ENDLESS ? RUSH.grip : T.grip) * (1 - 0.5 * iceAmt(r.pos.z)) * dt); // ice: the board slides
   V.copy(F).multiplyScalar(fs).addScaledVector(R, ss);
   const brakeAmt = S.over ? 1 : Math.max(0, -inp.y);
   V.multiplyScalar(Math.max(0, 1 - (T.linDrag + T.quadDrag * V.length() + (braking ? T.brakeDrag * brakeAmt : 0)) * dt));
@@ -2019,7 +2081,7 @@ function tickGround(dt, inp) {
 
 function tickAir(dt, inp) {
   r.since += dt; r.air.time += dt;
-  r.vel.y -= T.G * dt;
+  r.vel.y -= (ENDLESS ? RUSH.airG : T.G) * dt;
   r.vel.multiplyScalar(Math.max(0, 1 - T.airDrag * dt));
 
   if (grabHeld && S.control) {
@@ -2071,13 +2133,13 @@ function land(g) {
   const bigAir = r.air.time > 0.8;
   emit(r.pos, v1.copy(planar).multiplyScalar(0.3), bigAir ? 45 : 18, 3, 2.5);
   // Landing flat from very high is a bail, however clean the trick was.
-  if (!res.clean || impact > 24) { crash(); return; }
+  if (!res.clean || impact > (ENDLESS ? RUSH.impact : 24)) { crash(); return; }
   r.crV += clamp(impact * 0.35, 0.5, 7); // the knees soak it up
 
   r.state = 'ground'; r.since = 0;
   r.heading = travel;
   // A hard landing costs speed; a slightly crooked one makes the board chatter.
-  r.vel.copy(planar).multiplyScalar((res.perfect ? 1.04 : 1) * (1 - clamp((impact - 15) * 0.02, 0, 0.15)));
+  r.vel.copy(planar).multiplyScalar((res.perfect ? 1.04 : 1) * (1 - clamp((impact - (ENDLESS ? 26 : 15)) * 0.02, 0, 0.15)));
   if (!res.perfect && Tr.off(err, 180) > 14) r.wobble = 0.9;
   S.shake = Math.max(S.shake, clamp(r.air.time * 0.12, 0.04, 0.3));
   sfx.land(bigAir);
@@ -2094,7 +2156,7 @@ function land(g) {
 
 function crash() {
   if (shieldSave()) return;
-  r.state = 'crash'; r.crashT = T.crashTime; r.grab = null; r.grabTime = 0; r.boosting = false;
+  r.state = 'crash'; r.crashT = ENDLESS ? RUSH.crashTime : T.crashTime; r.grab = null; r.grabTime = 0; r.boosting = false;
   r.crashSpin.set(rr(-9, 9), rr(-5, 5), rr(-9, 9)); r.crashRot.set(0, 0, 0);
   S.shake = 0.45;
   const lost = Combo.fail();
@@ -2129,7 +2191,8 @@ function tickCrash(dt) {
       for (const o of obstacles) if (Math.abs(o.z - r.pos.z - 2) < 5 && Math.abs(o.x - r.pos.x) < o.r + 1.6) { r.pos.x = o.x + (r.pos.x - c < o.x - c ? -1 : 1) * (o.r + 1.8); r.pos.y = ground(r.pos.x, r.pos.z).h; }
       r.heading = Math.atan(cxSlope(r.pos.z + 8));
     }
-    r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(3.5);
+    r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.back : 3.5);
+    if (ENDLESS) S.guard = Math.max(S.guard || 0, 0.8);
     r.state = 'ground'; r.air = newAir();
   }
 }
@@ -2200,7 +2263,7 @@ function updateCamera(dt, instant) {
   const target = flat > 2 ? Math.atan2(r.vel.x, r.vel.z) : r.heading;
   cam.yaw += wrap(target - cam.yaw) * (instant ? 1 : 1 - Math.exp(-(r.state === 'crash' ? 1.5 : 4) * dt));
   const a = clamp(sp / T.maxBoost, 0, 1);
-  const dist = lerp(5.2, 7, a);
+  const dist = ENDLESS ? lerp(5.2, 6.2, a) : lerp(5.2, 7, a);
   const want = v1.set(r.pos.x - Math.sin(cam.yaw) * dist, 0, r.pos.z - Math.cos(cam.yaw) * dist);
   want.y = Math.max(r.pos.y + (r.state === 'air' ? 2.8 : 2.2) + dist * tanS * 0.8, baseH(want.x, want.z) + 1.4);
   if (instant) cam.pos.copy(want); else cam.pos.lerp(want, 1 - Math.exp(-12 * dt));
@@ -2209,7 +2272,7 @@ function updateCamera(dt, instant) {
   if (S.shake > 0) camera.position.add(v2.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(S.shake));
   camera.lookAt(cam.look);
   S.shake = Math.max(0, S.shake - dt * 1.4);
-  setFov(fovFor(lerp(68, 84, a) + (r.boosting ? 6 : 0)), instant ? 1 : 1 - Math.exp(-4 * dt));
+  setFov(fovFor(lerp(68, 84, a) + (r.boosting ? (ENDLESS ? 14 : 6) : 0) + (ENDLESS && S.padFx > 0 ? 6 : 0)), instant ? 1 : 1 - Math.exp(-4 * dt));
   aimLights(r.pos);
 }
 // Intro: the camera glides down the run. Menu: it circles your rider, who stands right of the panel.
@@ -2266,7 +2329,7 @@ function hitPads() {
     if (r.state === 'crash') continue;
     p.me = true;
     const h = Math.hypot(r.vel.x, r.vel.z) || 1;
-    const sp = Math.min(T.padMax, h + T.padKick);
+    const sp = Math.max(h, Math.min(ENDLESS ? RUSH.padMax : T.padMax, h + T.padKick));
     r.vel.x *= sp / h; r.vel.z *= sp / h;
     r.boost = Math.min(1, r.boost + 0.15);
     S.padFx = 0.9; S.shake = Math.max(S.shake, 0.08);
@@ -2401,7 +2464,7 @@ function closeCalls() {
     if (gap < 0 || gap > 1.3 || r.vel.length() < 12) continue;
     o.near = true;
     const pts = gap < 0.5 ? 250 : 120;
-    Combo.add({ clean: true, points: pts, tricks: 1 }); gainFlow(gap < 0.5 ? 1 : 0.5);
+    Combo.add({ clean: true, points: pts, tricks: 1 }); gainFlow(gap < 0.5 ? 1 : 0.5); r.boost = Math.min(1, r.boost + (gap < 0.5 ? 0.2 : 0.12));
     popup(gap < 0.5 ? 'RAZOR CLOSE' : 'CLOSE CALL', pts, Combo.mult(), gap < 0.5 ? 'perfect' : '');
     sfx.tone(1200, 0.12, 'triangle', 0.06, 500);
     S.shake = Math.max(S.shake, 0.06);
@@ -3468,7 +3531,8 @@ function restart(x = 0) {
   S.stars = 0;
   placeAtStart(x);
   avaReset(); journeyReset();
-  Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, phase: 'count', countLeft: T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
+  Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, smash: 0, phase: 'count', countLeft: ENDLESS ? RUSH.count : T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
+  if (ENDLESS) r.boost = RUSH.startBoost;
   updateCamera(0, true);
 }
 function endRun(finished) {
@@ -3571,7 +3635,7 @@ function tickHazards(dt) {
     if (h.z < r.pos.z - 40) { HZ.splice(i, 1); continue; }
     if (!h.down && h.t >= WARN) {
       h.down = true;
-      obstacles.push({ x: h.x, z: h.z, r: h.r, top: h.y + (h.kind === 'ice' ? 2.6 : 2.1) });
+      obstacles.push({ h, x: h.x, z: h.z, r: h.r, top: h.y + (h.kind === 'ice' ? 2.6 : 2.1) });
       const near = clamp(1 - Math.abs(h.z - r.pos.z) / 60, 0, 1);
       S.shake = Math.max(S.shake, near * (h.kind === 'ice' ? 0.12 : 0.22));
       sfx.hit(0.35 * near + 0.05, 0.4, h.kind === 'ice' ? 2600 : 320);
@@ -3603,6 +3667,26 @@ function tickHazards(dt) {
   for (const m of [boulders, icicles, marks, beams]) m.instanceMatrix.needsUpdate = true;
 }
 
+// Bowling over snowmen: points and boost, worth more the longer the streak.
+function hitMen(dt) {
+  S.menT = Math.max(0, (S.menT || 0) - dt); if (!S.menT) S.menN = 0;
+  if (r.state === 'crash') return;
+  for (const m of MEN) {
+    if (m.hit || m.z <= S.lastZ - 0.8 || m.z > r.pos.z + 0.8 || Math.abs(m.x - r.pos.x) > 1.7) continue;
+    const y = baseH(m.x, m.z);
+    if (r.pos.y > y + 2.8) continue;
+    m.hit = true; m.m.setMatrixAt(m.i, noM); m.m.instanceMatrix.needsUpdate = true;
+    S.menN++; S.menT = 2.2;
+    const pts = 50 * Math.min(S.menN, 10);
+    Combo.score += pts * flowMul(); r.boost = Math.min(1, r.boost + 0.07); if (S.menN % 5 === 0) gainFlow(1);
+    if (S.menN === 1 || !S.menRow?.isConnected) { popup('SNOWMAN', pts, 0, ''); S.menRow = ui.feed.lastChild; }
+    else { S.menRow.children[0].textContent = 'SNOWMEN  ×' + S.menN; S.menRow.children[1].textContent = '+' + fmt(pts); S.menRow.style.animation = 'none'; void S.menRow.offsetWidth; S.menRow.style.animation = ''; }
+    S.shake = Math.max(S.shake, 0.09);
+    emit(v1.set(m.x, y + 1, m.z), v2.copy(r.vel).multiplyScalar(0.7), 26, 5, 4);
+    sfx.hit(0.25, 0.18, 1800); sfx.tone(440 * Math.pow(1.122, Math.min(S.menN, 12)), 0.12, 'triangle', 0.08);
+  }
+}
+
 // Fallen logs: jump over or steer round.
 function tickLogs() {
   if (S.lastZ == null) return;
@@ -3614,7 +3698,8 @@ function tickLogs() {
     const top = lerp(l.y0, l.y1, clamp((u + l.hl) / (2 * l.hl), 0, 1)) + 0.55;
     if (r.pos.y >= top) {
       Combo.add({ clean: true, points: 150, tricks: 1 }); gainFlow(0.5); popup('LOG JUMP', 150, Combo.mult(), ''); sfx.tone(700, 0.12, 'triangle', 0.06, 1100);
-    } else if (!(S.guard > 0) && r.vel.length() > T.crashSpeed) { r.pos.z = l.z - 0.7; r.vel.multiplyScalar(0.3); r.grind = null; crash(); }
+    } else if (S.smash > 0) { l.m.visible = false; smashed(r.pos.x, r.pos.y, l.z, 'LOG SMASH!'); }
+    else if (!(S.guard > 0) && r.vel.length() > T.crashSpeed) { r.pos.z = l.z - 0.7; r.vel.multiplyScalar(0.3); r.grind = null; crash(); }
   }
 }
 
@@ -3656,7 +3741,7 @@ function tickBlaze(dt) {
   for (const rl of rails) if (rl.z1 > B.z - 2 && rl.z0 < B.z + 30 && Math.abs(cx(B.z) + lane - rl.x) < 2) lane = rl.x - cx(B.z) + 2.6;
   const ox = B.x; B.x += clamp(cx(B.z) + lane - B.x, -14 * dt, 14 * dt);
   const g = ground(B.x, B.z), up = dt ? (g.h - B.y) / dt : 0;
-  if (B.air) { B.vy -= T.G * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; emit(v1.set(B.x, B.y, B.z), v2.set(0, 0, B.v * 0.3), 14, 2, 2); } }
+  if (B.air) { B.vy -= RUSH.airG * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; emit(v1.set(B.x, B.y, B.z), v2.set(0, 0, B.v * 0.3), 14, 2, 2); } }
   else if (B.sv && up < B.sv - 5) { B.air = true; B.vy = B.sv; B.y += B.vy * dt; }
   else { B.sv = up; B.y = g.h; }
   B.n.lerp(B.air ? UP : g.n, Math.min(1, dt * 12)).normalize();
@@ -3672,7 +3757,7 @@ function tickBlaze(dt) {
 // Powers last until the next checkpoint.
 function airJump() {
   if (S.power !== 'double' || r.dj || r.state !== 'air' || !(r.popped || r.since > T.coyote) || S.phase !== 'run') return;
-  r.dj = true; r.popped = true; r.vel.y = Math.max(r.vel.y, 0) + 8.5; r.crV -= 5; sfx.pop(); sfx.tone(520, 0.18, 'triangle', 0.08, 1100);
+  r.dj = true; r.popped = true; r.vel.y = Math.max(r.vel.y, 0) + 11; r.crV -= 5; sfx.pop(); sfx.tone(520, 0.18, 'triangle', 0.08, 1100);
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.4), 16, 2.5, 1);
 }
 // A shielded crash: the shield breaks, you keep riding, and nothing can hit you for a moment.
@@ -3684,7 +3769,7 @@ function shieldSave() {
   const g = ground(r.pos.x, r.pos.z); r.pos.y = g.h; r.normal.copy(g.n);
   r.state = 'ground'; r.air = newAir(); r.grab = null; r.grabTime = 0; r.grind = null; r.since = 0;
   r.heading = Math.atan(cxSlope(r.pos.z + 8));
-  r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(15); r.vel.addScaledVector(g.n, -r.vel.dot(g.n));
+  r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(28); r.vel.addScaledVector(g.n, -r.vel.dot(g.n));
   popup('SHIELD SAVED YOU', 0, 0, 'perfect'); sfx.tone(1400, 0.4, 'triangle', 0.1, 400); sfx.hit(0.4, 0.4, 3000);
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 40, 5, 4);
   return true;
@@ -3715,7 +3800,7 @@ function passCheckpoint(L) {
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 30, 5, 4);
 }
 const EV_TXT = {
-  logs: ['LOGS', 'FALLEN LOGS!', 'Jump over or go round'], rock: ['ROCKFALL', 'ROCKFALL!', 'Dodge the red marks'],
+  logs: ['LOGS', 'FALLEN LOGS!', 'Jump, go round or boost through'], rock: ['ROCKFALL', 'ROCKFALL!', 'Dodge the red marks'],
   ice: ['ICEFALL', 'ICEFALL!', 'Dodge the red marks'], rival: ['BLAZE', '', ''],
 };
 // The avalanche hangs back during falling hazards and around checkpoints, then pushes hard again.
@@ -3732,7 +3817,7 @@ function say(text) { ui.saytext.textContent = text; ui.say.classList.remove('on'
 function journeyReset() {
   HZ.length = 0; boulders.count = icicles.count = marks.count = beams.count = 0;
   BLAZE.on = false; BLAZE.M.root.visible = BLAZE.tag.visible = false;
-  Object.assign(S, { leg: 0, power: null, guard: 0, rivals: 0 }); r.dj = false;
+  Object.assign(S, { leg: 0, power: null, guard: 0, rivals: 0, menN: 0, menT: 0, menRow: null }); r.dj = false;
   bannerT = sayT = 0; ui.event.classList.remove('on'); ui.say.classList.remove('on'); ui.leg.classList.remove('on');
 }
 function tickJourney(dt) {
@@ -3741,9 +3826,9 @@ function tickJourney(dt) {
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on');
   tickHazards(dt); tickBlaze(dt);
   if (S.phase !== 'run') { ui.leg.classList.remove('on'); return; }
-  S.guard = Math.max(0, S.guard - dt);
+  S.guard = Math.max(0, S.guard - dt); S.smash = Math.max(0, S.smash - dt);
   rider.visible = !(S.guard > 0) || Math.sin(S.guard * 40) > -0.3;
-  tickLogs(); magnetCoins(dt);
+  tickLogs(); hitMen(dt); magnetCoins(dt);
   const L = legAt(S.leg * LEG + T.startZ + 1), z = r.pos.z;
   if (z >= L.z1) passCheckpoint(L);
   for (const e of L.ev) {
@@ -3778,7 +3863,8 @@ function step(dt) {
     if (n < S.lastBeep && n > 0) { S.lastBeep = n; sfx.beep(false); }
     if (S.countLeft <= 0) {
       Object.assign(S, { phase: 'run', control: true, hold: false, goFlash: 1 });
-      r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(4);
+      r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.start : 4);
+      if (ENDLESS) banner(coarse ? 'HOLD BOOST!' : 'HOLD SHIFT!', 'Boost smashes rocks, trees and logs', 'var(--lime)');
       sfx.beep(true);
     }
   } else if (S.phase === 'run') {
@@ -3802,7 +3888,7 @@ function step(dt) {
   else if (r.state === 'air') tickAir(sim, inp);
   else if (r.state === 'grind') tickGrind(sim, inp);
   else tickCrash(sim);
-  if (S.phase === 'run') { if (ENDLESS) { collectStars(); closeCalls(); } else hitPads(); }
+  if (S.phase === 'run') { hitPads(); if (ENDLESS) { collectStars(); closeCalls(); } }
   tickJourney(sim);
   S.lastZ = r.pos.z;
   S.padFx = Math.max(0, (S.padFx || 0) - dt);
@@ -3879,7 +3965,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
-  JN, HZ, BLAZE, legAt, rowSpots, HZ_R, WARN, keepClear, blazeSpeed, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  RUSH, MEN, JN, HZ, BLAZE, legAt, rowSpots, HZ_R, WARN, keepClear, blazeSpeed, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
