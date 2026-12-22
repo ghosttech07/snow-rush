@@ -2,8 +2,6 @@
 
 An arcade snowboarding game that runs in the browser (Three.js).
 
-**Play:** https://ghosttech07.github.io/snow-rush/
-
 ## Modes
 - **Classic Mode**: five endless maps. Ride as far as you can with 3 lives, land tricks, grind rails.
 - **VS Computer**: race the CPU to the finish line across five levels (Easy, Medium, Hard, Pro, GOAT). Hit the arrow pads for speed.
