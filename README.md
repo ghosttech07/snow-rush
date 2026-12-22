@@ -3,7 +3,7 @@
 An arcade snowboarding game that runs in the browser (Three.js).
 
 ## Modes
-- **Classic Mode**: five endless maps. Ride as far as you can with 3 lives, land tricks, grind rails.
+- **Classic Mode**: five endless maps with an avalanche chasing you. Land clean tricks and grinds to raise your flow multiplier up to x5; one bail resets it. Three lives.
 - **VS Computer**: race the CPU to the finish line across five levels (Easy, Medium, Hard, Pro, GOAT). Hit the arrow pads for speed.
 - **Player Settings**: change your jacket, board colour, headwear style and colour.
 

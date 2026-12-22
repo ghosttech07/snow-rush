@@ -39,6 +39,19 @@ body[data-phase=intro] #topbtns{display:none}
 #combo.on{opacity:1}
 #combo b{display:block;height:5px;margin-top:6px;width:240px;max-width:60vw;background:rgba(255,255,255,.25)}
 #combo b i{display:block;height:100%;background:var(--yellow);width:100%}
+#flow{display:flex;align-items:center;gap:8px;margin-top:10px;font:800 italic 13px Rubik,sans-serif;letter-spacing:.1em;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#flow b{display:inline-block;transform-origin:left center;min-width:2.1em;font:400 clamp(24px,2.6vw,34px) 'Russo One',sans-serif;letter-spacing:0;color:var(--lime)}
+#flow i{display:block;width:90px;height:5px;background:rgba(255,255,255,.25)}
+#flow u{display:block;height:100%;width:0;background:var(--lime);transition:width .2s}
+#flow.l3 b{color:var(--yellow)}#flow.l3 u{background:var(--yellow)}#flow.l4 b,#flow.l5 b{color:var(--pink)}#flow.l4 u,#flow.l5 u{background:var(--pink)}
+#flow.up b{animation:flowup .5s}
+@keyframes flowup{30%{transform:scale(1.7)}}
+body:not(.endless) #flow{display:none}
+#ava{position:absolute;left:50%;top:calc(var(--top) + 2px);transform:translateX(-50%);display:none;padding:6px 16px;background:var(--panel);border-bottom:4px solid #9fc4ff;font:800 italic clamp(13px,1.6vw,20px) Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap}
+#ava.on{display:block}
+#ava.near{border-color:var(--pink);animation:pulse .5s infinite}
+#avaglow{position:absolute;inset:0;opacity:0;background:radial-gradient(130% 70% at 50% 115%,rgba(255,20,112,.6),transparent 62%)}
+@media (max-width:560px){#ava{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 128px);font-size:12px;padding:4px 10px}}
 #timerbox{position:absolute;right:calc(var(--edge) + var(--sr));top:var(--top);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 16px;background:var(--panel);border-left:6px solid var(--lime);font-size:clamp(26px,3.4vw,44px)}
 #timerbox svg{width:.8em;height:.8em}
 #timerbox.hurry{color:var(--pink)}
@@ -326,12 +339,15 @@ body.touch .hint,body.touch #speed{display:none}
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div id="hud">
+  <div id="avaglow"></div>
+  <div id="ava"><span id="avatext">AVALANCHE</span></div>
   <div id="scorebox">
     <span class="tag">SCORE</span>
     <div id="score" class="num">0</div>
     <div id="boost"></div>
     <div class="hint">BOOST · SHIFT</div>
     <div id="stars"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.2" fill="#ffc23a" stroke="#a86f00" stroke-width="1.2"/><circle cx="6" cy="6" r="2.5" fill="none" stroke="#a86f00" stroke-width=".8"/></svg><span id="starcount" class="num">0</span><small id="startotal"></small></div>
+    <div id="flow"><b id="flowx">×1</b><span>FLOW</span><i><u id="flowbar"></u></i></div>
     <div id="combo"><span id="combotext">COMBO</span><b><i id="combobar"></i></b></div>
   </div>
   <div id="progress"><div><i id="progfill"></i><i id="progrival" hidden></i><i id="progdot"></i></div><p><span>START</span><span>FINISH</span></p></div>
@@ -385,7 +401,7 @@ body.touch .hint,body.touch #speed{display:none}
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">An endless run. Ride as far as you can and score with tricks, combos and coins. Three bails and the run is over.</p>
+    <p class="note">An endless run with an avalanche on your tail. Land clean tricks and grinds to raise your flow multiplier up to ×5. One bail resets it, and the avalanche closes in. Three lives, then the run is over.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -560,7 +576,7 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, avaV0: 12, avaRamp: 0.008, avaMax: 36, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
@@ -601,7 +617,7 @@ const Combo = {
   mult() { return clamp(this.tricks, 1, 10); },
   add(r) { if (!r.clean || r.points <= 0) return; this.points += r.points; this.tricks += r.tricks; this.timer = 2.5; },
   tick(dt) { if (!this.points) return 0; this.timer -= dt; return this.timer <= 0 ? this.bank() : 0; },
-  bank() { const e = this.points * this.mult(); this.score += e; this.points = 0; this.tricks = 0; this.timer = 0; return e; },
+  bank() { const e = Math.round(this.points * this.mult() * flowMul()); this.score += e; this.points = 0; this.tricks = 0; this.timer = 0; return e; },
   fail() { const l = this.points; this.points = 0; this.tricks = 0; this.timer = 0; return l; },
   reset() { this.score = 0; this.fail(); },
 };
@@ -1465,6 +1481,10 @@ const sfx = {
       this.windFilter = c.createBiquadFilter(); this.windFilter.type = 'bandpass'; this.windFilter.Q.value = 0.7;
       this.windGain = c.createGain(); this.windGain.gain.value = 0;
       src.connect(this.windFilter).connect(this.windGain).connect(c.destination); src.start();
+      const rs = c.createBufferSource(); rs.buffer = buf; rs.loop = true;
+      const rf = c.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 150;
+      this.rumbleGain = c.createGain(); this.rumbleGain.gain.value = 0;
+      rs.connect(rf).connect(this.rumbleGain).connect(c.destination); rs.start();
     } catch { this.ctx = null; }
   },
   tone(f, d, type = 'sine', v = 0.12, f2 = f, delay = 0) {
@@ -1491,6 +1511,8 @@ const sfx = {
   rail() { this.tone(1500, 0.12, 'square', 0.05, 900); this.hit(0.12, 0.25, 3000); },
   scrape() { this.tone(2200 + Math.random() * 700, 0.05, 'sawtooth', 0.012); },
   star() { this.tone(1568, 0.08, 'triangle', 0.08); this.tone(2093, 0.25, 'triangle', 0.08, 2093, 0.07); },
+  rumble(v) { if (this.ctx && this.rumbleGain) this.rumbleGain.gain.setTargetAtTime(this.on ? v : 0, this.ctx.currentTime, 0.25); },
+  flow(lv) { [392, 523, 659, 784, 1046].slice(0, lv).forEach((f, i) => this.tone(f, 0.12, 'square', 0.05, f * 1.5, i * 0.05)); },
   pad() { this.tone(330, 0.35, 'sawtooth', 0.06, 1320); this.tone(660, 0.3, 'triangle', 0.07, 1760, 0.05); },
   wind(speed, air) {
     if (!this.ctx) return;
@@ -1637,7 +1659,7 @@ function pollPad() {
 }
 
 // ------------------------------------------------------------------ game state
-const S = { phase: 'intro', paused: false, stars: 0, lives: 3, far: 14, countLeft: 0, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, shake: 0, lastBeep: 4, clock: 0 };
+const S = { flow: 1, flowXP: 0, phase: 'intro', paused: false, stars: 0, lives: 3, far: 14, countLeft: 0, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, shake: 0, lastBeep: 4, clock: 0 };
 let mode = 'solo';
 let bests = {};
 try {
@@ -1727,7 +1749,7 @@ function mountRail(rl) {
     const res = Tr.evaluate(r.air, wrap(r.heading + r.air.spin * D2R) / D2R, r.grab && r.grabTime > 0.1);
     if (!res.clean) { crash(); return; }
     if (res.tricks) {
-      Combo.add(res); sfx.trick(res.perfect);
+      Combo.add(res); gainFlow(res.perfect ? 2 : 1); sfx.trick(res.perfect);
       popup(res.perfect ? res.name + '  PERFECT!' : res.name, res.points, Combo.mult(), res.perfect ? 'perfect' : '');
     }
   }
@@ -1744,7 +1766,7 @@ function endGrind() {
   const g = r.grind; r.grind = null;
   if (!g || g.t < 0.25) return;
   const pts = Math.round(150 + 280 * g.t);
-  Combo.add({ clean: true, points: pts, tricks: 1 });
+  Combo.add({ clean: true, points: pts, tricks: 1 }); gainFlow(1);
   if (!ENDLESS) { r.vel.z += T.railKick; S.padFx = 0.6; popup('RAIL BOOST', 0, 0, 'bank'); }
   popup('50-50 GRIND  ' + Math.round(r.pos.z - g.z0) + ' M', pts, Combo.mult(), '');
   r.boost = Math.min(1, r.boost + pts / 5000);
@@ -1889,7 +1911,7 @@ function land(g) {
   S.shake = Math.max(S.shake, clamp(r.air.time * 0.12, 0.04, 0.3));
   sfx.land(bigAir);
   if (res.tricks) {
-    Combo.add(res);
+    Combo.add(res); gainFlow(res.perfect ? 2 : 1);
     popup(res.perfect ? res.name + '  PERFECT!' : res.name, res.points, Combo.mult(), res.perfect ? 'perfect' : '');
     r.boost = Math.min(1, r.boost + res.points / 5000);
     sfx.trick(res.perfect);
@@ -1906,6 +1928,8 @@ function crash() {
   const lost = Combo.fail();
   let left = '';
   if (ENDLESS && S.phase === 'run') { S.lives--; left = S.lives > 0 ? '  ' + S.lives + (S.lives === 1 ? ' LIFE LEFT' : ' LIVES LEFT') : '  RUN OVER'; }
+  if (S.flow > 1) { left = '  FLOW LOST' + left; }
+  S.flow = 1; S.flowXP = 0;
   popup((lost > 0 ? 'BAIL!  -' + fmt(lost) : 'BAIL!') + left, 0, 0, 'bail');
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.4), 35, 4, 3);
   sfx.crash();
@@ -2040,6 +2064,7 @@ const put = (el, key, text) => { if (last[key] !== text) { last[key] = text; el.
 if (coarse) $('balhint').textContent = 'STEER TO KEEP IT CENTRED';
 
 ui.lives = $('lives');
+for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow']) ui[id] = $(id);
 ui.scoretag = document.querySelector('#scorebox .tag');
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 const fmtTime = (s, d = 2) => Math.floor(s / 60) + ':' + (s % 60).toFixed(d).padStart(d + 3, '0');
@@ -2109,6 +2134,83 @@ function updateSpeedFx(speed, boosting) {
   fxc.stroke();
 }
 
+// ------------------------------------------------------------------ flow (Classic Mode)
+// Clean tricks and grinds raise a run-wide multiplier, x1 to x5, on distance and combos. One crash resets it.
+const FLOW_AT = [0, 3, 7, 12, 18];
+function flowMul() { return ENDLESS && mode === 'solo' ? S.flow || 1 : 1; }
+function gainFlow(n) {
+  if (!ENDLESS || mode !== 'solo' || S.phase !== 'run' || S.flow >= 5) return;
+  S.flowXP += n;
+  let lv = 1; while (lv < 5 && S.flowXP >= FLOW_AT[lv]) lv++;
+  if (lv > S.flow) {
+    S.flow = lv; popup('FLOW  ×' + lv, 0, 0, 'perfect'); sfx.flow(lv);
+    ui.flow.classList.remove('up'); void ui.flow.offsetWidth; ui.flow.classList.add('up');
+  }
+}
+
+// ------------------------------------------------------------------ the avalanche (Classic Mode)
+// A wall of snow chases you down the mountain. It gets faster the further you go, closes in while you
+// are down after a crash, and if it reaches you it takes a life and falls back.
+const AVA = { on: false, z: -1e4, v: 0, puffT: 0, grace: 0 };
+const AVA_N = 80, avaBits = [];
+const avaMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0x2a3550, emissiveIntensity: 0.35 }), AVA_N);
+avaMesh.frustumCulled = false; avaMesh.visible = false; scene.add(avaMesh);
+for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(2.5, 8), ph: rr(0, 6.28), sp: rr(1.5, 4) });
+const avaM = new THREE.Matrix4(), avaQ = new THREE.Quaternion(), avaE = new THREE.Euler(), avaP = new THREE.Vector3(), avaS = new THREE.Vector3();
+function avaReset() { AVA.z = T.startZ - 70; AVA.v = 0; AVA.grace = 0; }
+function tickAvalanche(dt) {
+  AVA.on = ENDLESS && mode === 'solo' && (S.phase === 'count' || S.phase === 'run' || S.phase === 'done');
+  avaMesh.visible = AVA.on;
+  if (!AVA.on) { sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0; return; }
+  if (S.phase !== 'count') {
+    AVA.v = Math.min(T.avaMax, T.avaV0 + Math.max(0, AVA.z - T.startZ) * T.avaRamp);
+    // after a crash it only keeps pace while you get going again, so one crash never costs two lives
+    if (AVA.grace > 0 && S.phase === 'run') { AVA.grace -= dt; AVA.v = Math.min(AVA.v, Math.max(0, r.vel.z) * 0.92); }
+    AVA.z += AVA.v * dt;
+  }
+  if (S.phase === 'run') {
+    if (AVA.z < r.pos.z - T.avaLead) AVA.z = r.pos.z - T.avaLead;            // never far out of sight
+    if (r.state === 'crash' && S.lives > 0) { AVA.z = Math.min(AVA.z, r.pos.z - 32); AVA.grace = T.avaGrace; } // looms while you get up
+    else if (r.state !== 'crash' && AVA.z >= r.pos.z - 1.5 && S.lives > 0) {
+      popup('CAUGHT BY THE AVALANCHE', 0, 0, 'bail');
+      r.grind = null; crash(); S.shake = 0.9;
+      AVA.z = S.lives > 0 ? r.pos.z - T.avaKnock : r.pos.z - 2; // the last catch buries you
+    }
+  }
+  const gap = r.pos.z - AVA.z, near = clamp(1 - (gap - 8) / 70, 0, 1);
+  // billows: tumbling lumps of snow across the whole run, tallest at the front
+  const tt = S.clock, W = T.width / 2 + 16;
+  for (let i = 0; i < AVA_N; i++) {
+    const b = avaBits[i], x = -W + b.u * W * 2, z = AVA.z + b.dz + Math.sin(tt * b.sp + b.ph) * 1.3;
+    const front = 1 + b.dz / 60, s = b.s * front * (1 + 0.1 * Math.sin(tt * b.sp * 1.3 + b.ph));
+    avaP.set(x, baseH(x, z) + s * 0.6 + Math.abs(Math.sin(tt * b.sp * 0.7 + b.ph)) * 1.6, z);
+    avaQ.setFromEuler(avaE.set(tt * b.sp * 0.5 + b.ph, b.ph, tt * 0.3));
+    avaM.compose(avaP, avaQ, avaS.set(s, s * 0.85, s));
+    avaMesh.setMatrixAt(i, avaM);
+  }
+  avaMesh.instanceMatrix.needsUpdate = true;
+  AVA.puffT -= dt;
+  if (AVA.puffT <= 0 && gap < 120) {
+    AVA.puffT = 0.05;
+    const x = rr(-T.width / 2, T.width / 2);
+    emit(v1.set(x, baseH(x, AVA.z + 2) + rr(1, 6), AVA.z + 2), v2.set(0, 0, AVA.v * 0.9), 5, 4, 3);
+  }
+  if (S.phase === 'run' && near > 0.25) {
+    const n = Math.ceil(near * 4);
+    for (let i = 0; i < n; i++) {
+      const s = rr(-1, 1);
+      emit(v1.set(r.pos.x + s * 9, r.pos.y + rr(0.3, 5), r.pos.z - rr(1, 7)), v2.set(-s * 2, 0, Math.max(0, r.vel.z) + 10 + near * 8), 1, 2.5, 1.2);
+    }
+  }
+  sfx.rumble(S.phase === 'done' ? 0 : 0.06 + near * 0.34);
+  if (S.phase === 'run' && near > 0.3) S.shake = Math.max(S.shake, near * near * 0.14);
+  ui.ava.classList.toggle('on', S.phase === 'run');
+  ui.ava.classList.toggle('near', gap < 30);
+  put(ui.avatext, 'av', 'AVALANCHE  ' + Math.max(0, Math.round(gap)) + ' M');
+  ui.avaglow.style.opacity = S.phase === 'run' ? (near * near).toFixed(3) : 0;
+}
+
 function popup(title, pts, mult, cls) {
   const row = document.createElement('div');
   row.className = 'row ' + cls;
@@ -2130,6 +2232,12 @@ function updateHud() {
     if (rv) ui.progrival.style.left = clamp((rv.z - T.startZ) / (T.finishZ - T.startZ), 0, 1) * 100 + '%';
   }
   put(ui.scoretag, 'g', ENDLESS ? 'SCORE' : 'POSITION');
+  if (ENDLESS) {
+    const lv = S.flow || 1;
+    put(ui.flowx, 'fx', '×' + lv);
+    if (last.fl !== lv) { last.fl = lv; ui.flow.className = ui.flow.className.replace(/\bl\d\b/g, '').trim() + ' l' + lv; }
+    ui.flowbar.style.width = (lv >= 5 ? 100 : clamp(((S.flowXP || 0) - FLOW_AT[lv - 1]) / (FLOW_AT[lv] - FLOW_AT[lv - 1]), 0, 1) * 100) + '%';
+  }
   const lit = Math.round(r.boost * 10);
   segs.forEach((s, i) => s.classList.toggle('on', i < lit));
   ui.boost.classList.toggle('go', r.boosting);
@@ -3132,6 +3240,7 @@ function leaveRun() {
   S.phase = 'menu'; S.control = false; S.hold = true; S.over = false;
   releaseAll(); clearFx(); Combo.reset(); ui.feed.textContent = '';
   placeAtStart(); r.vel.set(0, 0, 0);
+  avaMesh.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
   sfx.wind(0, false);
 }
 function backToLobby() {
@@ -3160,7 +3269,8 @@ function restart(x = 0) {
   for (const p of pads) p.me = false;
   S.stars = 0;
   placeAtStart(x);
-  Object.assign(S, { lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, phase: 'count', countLeft: T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
+  avaReset();
+  Object.assign(S, { flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, phase: 'count', countLeft: T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
   updateCamera(0, true);
 }
 function endRun(finished) {
@@ -3233,7 +3343,7 @@ function step(dt) {
     if (ENDLESS) {
       // No clock and no finish: every metre further down scores, and the run ends when the lives are gone.
       const d = r.pos.z - S.far;
-      if (d > 0) { S.far = r.pos.z; Combo.score += d * T.distPts; }
+      if (d > 0) { S.far = r.pos.z; Combo.score += d * T.distPts * (S.flow || 1); }
       if (S.lives <= 0 && r.state !== 'crash') endRun(false);
     } else {
       // A race: the clock counts up and the first across the line wins.
@@ -3243,6 +3353,7 @@ function step(dt) {
     }
   }
   streamCourse(r.pos.z);
+  tickAvalanche(sim);
 
   const inp = control();
   if (r.state === 'ground') tickGround(sim, inp);
@@ -3324,7 +3435,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
-  genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  AVA, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
