@@ -47,11 +47,22 @@ body[data-phase=intro] #topbtns{display:none}
 #flow.up b{animation:flowup .5s}
 @keyframes flowup{30%{transform:scale(1.7)}}
 body:not(.endless) #flow{display:none}
-#ava{position:absolute;left:50%;top:calc(var(--top) + 2px);transform:translateX(-50%);display:none;padding:6px 16px;background:var(--panel);border-bottom:4px solid #9fc4ff;font:800 italic clamp(13px,1.6vw,20px) Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap}
+#leg{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);display:none;min-width:250px;background:var(--panel);font:800 italic clamp(13px,1.4vw,18px) Rubik,sans-serif;letter-spacing:.05em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#leg.on{display:block}#leg p{display:flex;gap:12px;align-items:center;margin:0;padding:7px 14px 6px}#legn{color:var(--lime)}
+#leg i{display:block;height:4px;background:rgba(255,255,255,.2)}#leg u{display:block;height:100%;width:0;background:var(--lime)}
+#event{position:absolute;left:0;right:0;top:21%;display:none;text-align:center;padding:0 12px}#event.on{display:block;animation:evin .3s ease-out}
+#event b{display:block;font:400 clamp(30px,5.6vw,68px)/1.05 'Russo One',sans-serif;color:#fff;text-shadow:0 4px 0 rgba(10,8,28,.75),0 0 22px rgba(10,8,28,.6)}
+#event span{display:inline-block;margin-top:8px;padding:5px 14px 4px;background:var(--panel);border-left:5px solid var(--c);font:700 clamp(13px,1.5vw,18px) Rubik,sans-serif}
+@keyframes evin{0%{opacity:0;transform:scale(1.35)}100%{opacity:1;transform:none}}
+#say{position:absolute;left:50%;top:39%;transform:translateX(-50%);display:none;white-space:nowrap;font:700 clamp(15px,1.8vw,22px) Rubik,sans-serif}#say.on{display:flex;animation:sayin .2s ease-out}
+#say b{background:#ff1470;padding:8px 12px 7px;font:400 .85em/1.3 'Russo One',sans-serif}#say span{background:var(--panel);padding:8px 14px 7px}
+@keyframes sayin{0%{opacity:0;translate:0 10px}}
+#power{display:inline-flex;width:30px;height:30px;padding:4px;background:var(--panel);box-sizing:border-box}#power[hidden]{display:none}#power svg{width:100%;height:100%;fill:currentColor}
+#ava{position:absolute;left:50%;top:calc(var(--top) + 46px);transform:translateX(-50%);display:none;padding:6px 16px;background:var(--panel);border-bottom:4px solid #9fc4ff;font:800 italic clamp(13px,1.6vw,20px) Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap}
 #ava.on{display:block}
 #ava.near{border-color:var(--pink);animation:pulse .5s infinite}
 #avaglow{position:absolute;inset:0;opacity:0;background:radial-gradient(130% 70% at 50% 115%,rgba(255,20,112,.6),transparent 62%)}
-@media (max-width:560px){#ava{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 128px);font-size:12px;padding:4px 10px}}
+@media (max-width:560px){#ava{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 172px);font-size:12px;padding:4px 10px}#leg{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 128px);min-width:0;font-size:12px}#leg p{gap:8px;padding:6px 10px 5px}#flow i{width:50px}#flow span,#leg.vs #legn{display:none}#event{top:calc(var(--top) + 232px)}#say{top:calc(var(--top) + 316px)}}
 #timerbox{position:absolute;right:calc(var(--edge) + var(--sr));top:var(--top);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 16px;background:var(--panel);border-left:6px solid var(--lime);font-size:clamp(26px,3.4vw,44px)}
 #timerbox svg{width:.8em;height:.8em}
 #timerbox.hurry{color:var(--pink)}
@@ -315,7 +326,8 @@ body.touch .hint,body.touch #speed{display:none}
 @media (max-height:520px){
   #score{font-size:30px}#scorebox .tag{font-size:12px}#boost{margin-top:6px}#stars{margin-top:4px;font-size:16px}#combo{margin-top:6px;font-size:15px}
   #timerbox{font-size:22px;padding:6px 12px 6px 10px}#topbtns{top:calc(var(--top) + 50px)}#board{top:calc(var(--top) + 104px);width:170px;font-size:12px}.ranks li{padding:3px 8px}
-  #feed{bottom:auto;top:calc(var(--top) + 150px);gap:5px}.row span{font-size:14px;padding:4px 9px 3px}
+  #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}#say{top:56%}#ava{padding:3px 10px;left:41%;font-size:12px}
+  #feed{bottom:auto;top:calc(var(--top) + 178px);gap:5px}.row span{font-size:14px;padding:4px 9px 3px}
   #air{top:50%;font-size:22px}#count{top:18%;font-size:76px}#balance,#charge{top:62%}
   #touch .big{width:84px;height:84px}#touch .mid{width:60px;height:60px}#stick{top:calc(100% - 96px - var(--sb))}
   .card{padding:14px 18px}.sect{margin:10px 0 6px}.mapcard{min-height:58px;padding:8px 8px 6px}.mapcard small{display:none}.menubtns,.actions{margin-top:12px}#play{min-height:48px;font-size:22px}.kit{height:30px}#menu{padding-top:12px}.mlogo{font-size:34px}
@@ -331,7 +343,7 @@ body.touch .hint,body.touch #speed{display:none}
   #play{min-height:50px;font-size:22px}#vs-open,#multi{font-size:15px;min-height:44px}
   #lb-open,#acc-open,#howto{font-size:12px;min-height:38px;margin-top:0}#lb-open,#acc-open{grid-column:span 3}#howto{grid-column:span 6}
 }
-@media (prefers-reduced-motion:reduce){.row{animation:none}#intro .logo b,#intro .logo::after,.tagline,.press,#intro.out .introbox{animation:none;opacity:1;transform:none}#intro .logo::after{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.row,#event.on,#say.on{animation:none}#intro .logo b,#intro .logo::after,.tagline,.press,#intro.out .introbox{animation:none;opacity:1;transform:none}#intro .logo::after{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -340,14 +352,17 @@ body.touch .hint,body.touch #speed{display:none}
 
 <div id="hud">
   <div id="avaglow"></div>
+  <div id="leg"><p><span id="legn">LEG 1</span><b id="legnow"></b></p><i><u id="legbar"></u></i></div>
   <div id="ava"><span id="avatext">AVALANCHE</span></div>
+  <div id="event"><b id="evt"></b><span id="evs"></span></div>
+  <div id="say"><b>BLAZE</b><span id="saytext"></span></div>
   <div id="scorebox">
     <span class="tag">SCORE</span>
     <div id="score" class="num">0</div>
     <div id="boost"></div>
     <div class="hint">BOOST · SHIFT</div>
     <div id="stars"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.2" fill="#ffc23a" stroke="#a86f00" stroke-width="1.2"/><circle cx="6" cy="6" r="2.5" fill="none" stroke="#a86f00" stroke-width=".8"/></svg><span id="starcount" class="num">0</span><small id="startotal"></small></div>
-    <div id="flow"><b id="flowx">×1</b><span>FLOW</span><i><u id="flowbar"></u></i></div>
+    <div id="flow"><b id="flowx">×1</b><span>FLOW</span><i><u id="flowbar"></u></i><em id="power" role="img" hidden></em></div>
     <div id="combo"><span id="combotext">COMBO</span><b><i id="combobar"></i></b></div>
   </div>
   <div id="progress"><div><i id="progfill"></i><i id="progrival" hidden></i><i id="progdot"></i></div><p><span>START</span><span>FINISH</span></p></div>
@@ -401,7 +416,7 @@ body.touch .hint,body.touch #speed{display:none}
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">A winding, endless run with an avalanche on your tail. Stay on the run, jump the kickers and skim past trees. Clean tricks, grinds and close calls raise your flow up to ×5; one bail resets it. Three lives.</p>
+    <p class="note">Ride leg by leg down an endless mountain. Dodge rockfalls, race Blaze to the gate and steer through an arch at each checkpoint to pick a power and win back a life. An avalanche follows. Three lives.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -576,7 +591,7 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, avaV0: 12, avaRamp: 0.008, avaMax: 36, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, blazeV: 26.5, blazeUp: 1.2, blazeMax: 36, avaV0: 12, avaRamp: 0.008, avaMax: 36, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
@@ -677,7 +692,7 @@ const railY = (rl, z) => lerp(rl.y0, rl.y1, (z - rl.z0) / rl.len);
 const CURVE = { pa: 0, pb: 0, gain: 0 };
 function cx(z) {
   if (!ENDLESS || z < 140) return 0;
-  const s = Math.min(1, (z - 140) / 180) * (0.75 + 0.25 * Math.min(1, z / 2500));
+  const s = Math.min(1, (z - 140) / 180) * (0.75 + 0.25 * Math.min(1, z / 2500)) * lerp(0.75, 1, clamp((z - 850) / 400, 0, 1));
   return s * (40 * Math.sin(z * 0.012 + CURVE.pa) + 12 * Math.sin(z * 0.029 + CURVE.pb));
 }
 const cxSlope = z => (cx(z + 1) - cx(z - 1)) / 2;
@@ -914,6 +929,83 @@ for (let x = -320; x < -40; x += 8) xsCols.push(x);
 for (let x = -40; x <= 40; x += coarse ? 2 : 1.25) xsCols.push(x); // phones: a lighter mesh, same slope
 for (let x = 48; x <= 320; x += 8) xsCols.push(x);
 
+// ------------------------------------------------------------------ the journey (Classic Mode)
+// The endless run is a chain of 1,000 m legs. Each leg has a zone, two events, a race against a rival and a
+// checkpoint. A leg is planned before its stretch of mountain is built, from its own random numbers.
+const LEG = 1000, EV_LEN = { logs: 200, rock: 200, ice: 200, rival: 300 };
+const JN = { legs: [], seed: 1 };
+const jr = () => { let s = JN.seed = JN.seed + 0x6D2B79F5 | 0; s = Math.imul(s ^ s >>> 15, 1 | s); s = s + Math.imul(s ^ s >>> 7, 61 | s) ^ s; return ((s ^ s >>> 14) >>> 0) / 4294967296; };
+const jrr = (a, b) => a + (b - a) * jr();
+const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(jr() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const POWERS = {
+  shield: { name: 'SHIELD', tip: 'Your next crash costs nothing', css: '#3cd8ff', hex: 0x3cd8ff, d: 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z' },
+  magnet: { name: 'MAGNET', tip: 'Coins fly to you', css: '#ff4d8d', hex: 0xff4d8d, d: 'M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0z' },
+  double: { name: 'DOUBLE JUMP', tip: 'Press jump again in the air', css: '#8cff14', hex: 0x8cff14, d: 'M12 1l8 8h-5v3H9V9H4zM12 12l8 8h-5v3H9v-3H4z' },
+};
+function planLeg(i) {
+  const z0 = T.startZ + i * LEG, zone = i % 2 ? 'ice' : 'forest';
+  const L = { i, z0, z1: z0 + LEG, zone, ev: [], logs: [], rows: [], arches: [] };
+  // The first leg always runs in the same order because it teaches; later ones are shuffled.
+  const at = i === 0 ? [['logs', 80], ['rock', 300], ['rival', 650]] : (() => {
+    let z = 60;
+    return shuffled(['rival', zone === 'ice' ? 'ice' : 'rock', zone === 'ice' && jr() < 0.5 ? 'rock' : 'logs']).map(k => { const p = [k, z]; z += EV_LEN[k] + 80; return p; });
+  })();
+  for (const [kind, o] of at) {
+    const e = { kind, z0: z0 + o, z1: z0 + o + EV_LEN[kind], told: false, state: 0 };
+    L.ev.push(e);
+    if (kind === 'logs') {
+      let side = jr() < 0.5 ? -1 : 1;
+      for (let z = e.z0 + 20; z < e.z1 - 10; z += 55) {
+        const w = halfW(z), hl = Math.min(w * 0.55, jrr(7, 9) + i * 0.6);
+        L.logs.push({ x: cx(z) + side * (w - hl - 1) * jrr(0.25, 0.9), z, hl, ice: zone === 'ice' }); side = -side;
+      }
+    } else if (kind !== 'rival') {
+      const gap = kind === 'ice' ? 34 : 40;
+      for (let z = e.z0 + 25; z <= e.z1; z += gap) L.rows.push({ kind, z, n: Math.min(4, 2 + Math.floor(i / 2) + (jr() < 0.4 ? 1 : 0)), done: false });
+    }
+  }
+  const off = Math.min(12, halfW(L.z1) - 5.5);
+  shuffled(Object.keys(POWERS)).forEach((p, k) => L.arches.push({ p, x: cx(L.z1) + (k - 1) * off }));
+  return L;
+}
+function legAt(z) {
+  const i = Math.max(0, Math.floor((z - T.startZ) / LEG));
+  while (JN.legs.length <= i) JN.legs.push(planLeg(JN.legs.length));
+  return JN.legs[i];
+}
+const zoneIce = z => ENDLESS && legAt(z).zone === 'ice';
+// 0 on snow, 1 on ice, blended over 30 m where one zone meets the next.
+const iceAmt = z => !ENDLESS ? 0 : ((zoneIce(z - 15) ? 1 : 0) + (zoneIce(z - 5) ? 1 : 0) + (zoneIce(z + 5) ? 1 : 0) + (zoneIce(z + 15) ? 1 : 0)) / 4;
+// Stretches where the normal course must stay out of the way. Returns the end of the one that [a, b] touches, or 0.
+function keepClear(a, b, trees) {
+  for (const L of new Set([legAt(a), legAt(b)])) {
+    for (const e of L.ev) if ((trees || e.kind !== 'rival') && b > e.z0 - 12 && a < e.z1 + 8) return e.z1 + 8;
+    if (b > L.z1 - 45 && a < L.z1 + 30) return L.z1 + 30;
+    if (L.i && a < L.z0 + 30) return L.z0 + 30;
+  }
+  return 0;
+}
+const powerTex = {};
+function powerSign(p) {
+  if (powerTex[p]) return powerTex[p];
+  const P = POWERS[p], cv = document.createElement('canvas'); cv.width = 512; cv.height = 320;
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, 512, 320);
+    g.fillStyle = 'rgba(10,8,28,.9)'; g.fillRect(0, 0, 512, 320); g.fillStyle = P.css; g.fillRect(0, 300, 512, 20);
+    g.save(); g.translate(256 - 96, 8); g.scale(8, 8); g.fill(new Path2D(P.d), 'evenodd'); g.restore();
+    g.fillStyle = '#fff'; g.font = '62px "Russo One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.name, 256, 252, 490);
+    tx.needsUpdate = true;
+  };
+  draw(); document.fonts?.ready.then(draw);
+  return powerTex[p] = new THREE.SpriteMaterial({ map: tx, transparent: true, fog: false, toneMapped: false });
+}
+const archGeo = new THREE.TorusGeometry(3.7, 0.3, 8, 24, Math.PI);
+const logMat = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95 }), logEndMat = new THREE.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.9 });
+const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.16, metalness: 0.05, flatShading: true, emissive: 0x1d5d8c, emissiveIntensity: 0.35 });
+const spikeGeo = shared(new THREE.ConeGeometry(1, 3.4, 6).translate(0, 1.4, 0));
+const icicleGeo = new THREE.ConeGeometry(0.75, 4.4, 7).rotateX(Math.PI);
+
 function applyLook(m) {
   const s = m.sky;
   skyU.top.value.set(...s.top); skyU.mid.value.set(...s.mid); skyU.hor.value.set(...s.hor); skyU.low.value.set(...s.low);
@@ -933,7 +1025,8 @@ function buildCourse(id, endless = false) {
   ENDLESS = endless;
   for (const c of chunks) dropChunk(c);
   chunks.length = 0;
-  for (const a of [kickers, rails, starLines, obstacles, stars, pads]) a.length = 0;
+  for (const a of [kickers, rails, starLines, obstacles, stars, pads, JN.legs]) a.length = 0;
+  JN.seed = Math.floor(Math.random() * 1e9);
   T.slope = MAP.slope * D2R; tanS = Math.tan(T.slope); T.width = MAP.width; T.runTime = MAP.time;
   T.length = endless ? 1e9 : 1400; T.finishZ = endless ? Infinity : 1375;
   seed = MAP.seed;
@@ -977,13 +1070,52 @@ const padTex = (() => {
 })();
 const padGeo = new THREE.PlaneGeometry(4.8, 9).rotateX(-Math.PI / 2);
 const padMat = new THREE.MeshBasicMaterial({ map: padTex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+function journeyScenery(a, b, instanced, bannerTex, flag) {
+  const here = z => z >= a && z < b;
+  const ribs = [], hang = [];
+  for (const L of new Set([legAt(a), legAt(Math.min(b, a + STRETCH / 2)), legAt(b)])) {
+    for (const l of L.logs) {
+      if (!here(l.z)) continue;
+      const yl = baseH(l.x - l.hl, l.z), yr = baseH(l.x + l.hl, l.z), y = (yl + yr) / 2;
+      l.y0 = yl; l.y1 = yr;
+      const m = put3(own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
+      m.position.set(l.x, y + 0.3, l.z); m.rotation.z = Math.PI / 2 + Math.atan2(yr - yl, l.hl * 2); m.castShadow = m.receiveShadow = true;
+      flag(l.x - l.hl - 0.6, l.z, 0xffd60a); flag(l.x + l.hl + 0.6, l.z, 0xffd60a);
+      for (let k = -1; k <= 1; k++) { const z = l.z + k * 5; stars.push({ x: l.x, y: baseH(l.x, z) + (k ? 1.7 : 2.2), z }); }
+    }
+    for (const e of L.ev) {
+      if (e.kind !== 'rival' || !here(e.z1)) continue;
+      const z = e.z1, c = cx(z), half = halfW(z) + 2;
+      for (const s of [-1, 1]) { const x = c + s * half, p = put3(own(new THREE.BoxGeometry(1.2, 10, 1.2)), mat(0x1a1830)); p.position.set(x, baseH(x, z) + 4.5, z); p.castShadow = true; }
+      const face = own(new THREE.MeshStandardMaterial({ map: bannerTex('BLAZE  ·  FINISH GATE', '#d8281e'), roughness: 0.6 })), dk = mat(0x1a1830);
+      const bn = put3(own(new THREE.BoxGeometry(half * 2 + 1.2, 2.4, 0.6)), [dk, dk, dk, dk, face, face]); bn.position.set(c, baseH(c, z) + 9.2, z);
+    }
+    if (here(L.z1)) for (const q of L.arches) {
+      const y = baseH(q.x, L.z1), P = POWERS[q.p];
+      const m = put3(archGeo, mat(P.hex, { emissive: P.hex, emissiveIntensity: 0.55, roughness: 0.4 })); m.position.set(q.x, y - 0.1, L.z1); m.scale.y = 1.2; m.castShadow = true;
+      const s = new THREE.Sprite(powerSign(q.p)); s.scale.set(5.6, 3.5, 1); s.position.set(q.x, y + 6.9, L.z1); cur.group.add(s);
+    }
+    if (L.zone === 'ice') for (let z = L.z0 + 45; z < L.z1 - 40; z += 58) if (here(z)) {
+      ribs.push([cx(z), z, halfW(z) + 6]);
+      for (let k = 0; k < 9; k++) { const an = Math.PI * (0.2 + 0.6 * k / 8), R = halfW(z) + 4.6; hang.push([cx(z) + Math.cos(an) * R, baseH(cx(z), z) + Math.sin(an) * R * 0.72, z, 0.6 + hash3(z, k, 7) * 1.1]); }
+    }
+  }
+  if (ribs.length) {
+    // Ribs of ice arching over the run: the roof of the cave, open to the sky between them.
+    const g = new THREE.TorusGeometry(1, 0.075, 5, 18, Math.PI), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 1 + (hash3(p.getX(i) * 5, p.getY(i) * 5, p.getZ(i) * 40) - 0.5) * 0.09; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * 1.6); }
+    g.computeVertexNormals();
+    instanced(g, iceMat, ribs, (d, [x, z, R]) => { d.position.set(x, baseH(x, z) - 1, z); d.scale.set(R, R * 0.74, R); d.rotation.set(0, 0, 0); }, false);
+    instanced(shared(icicleGeo), iceMat, hang, (d, [x, y, z, s]) => { d.position.set(x, y - 2 * s, z); d.scale.setScalar(s); d.rotation.set(0, x, 0); }, false);
+  }
+}
 function genRange(a, b) {
   cur = { z0: a, z1: b, group: new THREE.Group(), owned: [] };
   course.add(cur.group); chunks.push(cur);
   gen.to = b;
   const span = z => Math.max(3, halfW(z) - 12), newK = [], newR = [], newL = [];
   // The endless run packs trees and rocks closer the further you get.
-  const busy = z => ENDLESS ? Math.max(0.33, 1 - z / 3000) : 1;
+  const busy = z => !ENDLESS ? 1 : z < T.startZ + LEG ? 1.5 : Math.max(0.33, 1 - z / 3000);
 
   const gap = (p, k) => {
     // Rails sit in most gaps between kickers; the other gaps get a slalom line of coins.
@@ -1003,6 +1135,8 @@ function genRange(a, b) {
     rails.push(rl); newR.push(rl);
   };
   while (gen.kz < Math.min(b, T.length - 120)) {
+    const hop = ENDLESS && keepClear(gen.kz - 10, gen.kz + 48, false);
+    if (hop) { gen.kz = hop + 12; gen.prevK = null; continue; }
     const z = gen.kz, s = Math.floor(rnd() * 3);
     const run = [7, 10, 13][s], w = [10, 12, 15][s], ang = [18, 22, 27][s] * D2R;
     const k = { x: cx(z + run / 2) + rr(-span(z), span(z)), z0: z, z1: z + run, hw: w / 2, t: Math.tan(ang), run, w };
@@ -1019,7 +1153,7 @@ function genRange(a, b) {
     const zs = []; for (let z = c0; z <= Math.min(b, c0 + 200) + 0.01; z += coarse ? 3 + 1 / 3 : 2) zs.push(z);
     const nx = xs.length, nz = zs.length;
     const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
-    let i = 0;
+    let i = 0, iceRow = 0;
     for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) {
       const x = xs[k], z = zs[j];
       const wx = x + cx(z);
@@ -1027,7 +1161,8 @@ function genRange(a, b) {
       uv[i * 2] = wx / 3; uv[i * 2 + 1] = z / 3;
       const off = Math.abs(x) > halfW(z) + 1;
       const n = 0.03 * Math.sin(x * 0.3 + z * 0.17) * Math.sin(z * 0.11);
-      col[i * 3] = (off ? 0.84 : 0.95) + n; col[i * 3 + 1] = (off ? 0.86 : 0.96) + n; col[i * 3 + 2] = 1.0;
+      const ic = k ? iceRow : (iceRow = iceAmt(z)); // blue, glassy ground in the Ice Caves
+      col[i * 3] = ((off ? 0.84 : 0.95) + n) * (1 - 0.42 * ic); col[i * 3 + 1] = ((off ? 0.86 : 0.96) + n) * (1 - 0.14 * ic); col[i * 3 + 2] = 1.0;
     }
     const idx = [];
     for (let j = 0; j < nz - 1; j++) for (let k = 0; k < nx - 1; k++) {
@@ -1113,23 +1248,25 @@ function genRange(a, b) {
   if (T.finishZ >= a && T.finishZ < b) arch(T.finishZ, 'FINISH', '#ff1470');
 
   // Pines, rocks and mountains, all instanced.
-  const pines = [], rocks = [];
+  const pines = [], rocks = [], spikes = [];
   for (let z = Math.max(a, -110); z < b; z += rr(2, 4.5)) {
-    for (const s of [-1, 1]) if (rnd() < MAP.forest) pines.push([cx(z) + s * (halfW(z) + 6 + Math.pow(rnd(), 1.6) * 260), z + rr(-1, 1), rr(0.8, 1.7)]);
+    for (const s of [-1, 1]) if (zoneIce(z)) { if (rnd() < 0.55) spikes.push([cx(z) + s * (halfW(z) + 6 + Math.pow(rnd(), 1.6) * 60), z + rr(-1, 1), rr(1, 3.4)]); }
+    else if (rnd() < MAP.forest) pines.push([cx(z) + s * (halfW(z) + 6 + Math.pow(rnd(), 1.6) * 260), z + rr(-1, 1), rr(0.8, 1.7)]);
   }
-  const oLim = ENDLESS ? Math.min(b, gen.prevK ? gen.prevK.z0 : b) : T.length - 60;
+  const oLim = ENDLESS ? Math.min(b, gen.prevK ? gen.prevK.z0 : gen.kz - 22) : T.length - 60;
   while (gen.oz < oLim) {
     const z = gen.oz; gen.oz += rr(MAP.obst[0], MAP.obst[1]) * busy(z);
     // A tree or rock may stand beside a jump, rail or coin line, never in its line.
     const blocked = x => kickers.some(k => z > k.z0 - 22 && z < k.z1 + 42 && Math.abs(x - k.x) < k.hw + 5)
       || rails.some(rl => z > rl.z0 - 10 && z < rl.z1 + 10 && Math.abs(x - rl.x) < 5)
       || starLines.some(s => z > s.z - 6 && z < s.z + 36 && Math.abs(x - s.x) < 9)
-      || (z < T.startZ + 40);
+      || (z < T.startZ + 40) || (ENDLESS && keepClear(z - 2, z + 2, true) > 0);
     const ow = halfW(z) * 0.86, oc = cx(z);
     let x = oc + rr(-ow, ow), tries = 0;
     while (blocked(x) && tries++ < 4) x = oc + rr(-ow, ow);
     if (blocked(x)) continue;
-    if (rnd() < 0.6) { const s = rr(0.8, 1.15); pines.push([x, z, s]); obstacles.push({ x, z, r: 0.9 * s, top: Infinity }); }
+    if (zoneIce(z)) { const s = rr(0.8, 1.2); spikes.push([x, z, s]); obstacles.push({ x, z, r: 1 * s, top: baseH(x, z) + 3 * s }); }
+    else if (rnd() < 0.6) { const s = rr(0.8, 1.15); pines.push([x, z, s]); obstacles.push({ x, z, r: 0.9 * s, top: Infinity }); }
     else { const s = rr(0.9, 1.6); rocks.push([x, z, s]); obstacles.push({ x, z, r: 1.15 * s, top: baseH(x, z) + 1.1 * s }); }
   }
   function instanced(geo, material, list, place, shadow = true) {
@@ -1147,6 +1284,8 @@ function genRange(a, b) {
     instanced(TG.far[v], treeMat, pines.filter((p, i) => i % 3 === v && Math.abs(p[0] - cx(p[1])) >= near), place, false);
   }
   instanced(TG.rock, rockMat, rocks, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); });
+  instanced(spikeGeo, iceMat, spikes, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 2) * 0.5), s); d.rotation.set((hash3(z, x, 5) - 0.5) * 0.3, x * 3, (hash3(x, z, 4) - 0.5) * 0.3); });
+  if (ENDLESS) journeyScenery(a, b, instanced, bannerTex, flag);
   const mts = [];
   const nMt = Math.round(80 * (b - a) / 2000) + (a <= -120 ? 8 : 0);
   for (let i = 0; i < nMt; i++) { const z = rr(a - (a <= -120 ? 180 : 0), b); mts.push([cx(z) + (i % 2 ? 1 : -1) * rr(270, 900), z, rr(160, 420), rr(0.6, 0.9)]); }
@@ -1554,6 +1693,7 @@ let jumpHeld = false, grabHeld = false;
 function setJump(down) {
   if (down === jumpHeld) return;
   jumpHeld = down;
+  if (down && S.control) airJump();
   if (!down) { if (S.control) ollie(); r.charge = 0; }
 }
 function control() {
@@ -1724,7 +1864,7 @@ function placeAtStart(x = 0) {
 // ------------------------------------------------------------------ physics
 function enterAir() {
   r.state = 'air'; r.air = newAir(); r.grab = null; r.grabTime = 0;
-  r.spinVel = r.flipVel = 0; r.popped = false; r.boosting = false; r.since = 0;
+  r.spinVel = r.flipVel = 0; r.popped = false; r.dj = false; r.boosting = false; r.since = 0;
   basisQuat(r.normal, r.heading, r.takeoff);
 }
 function ollie() {
@@ -1744,13 +1884,14 @@ function ollie() {
 function keepOnRun() {
   const lim = halfW(r.pos.z) + 9, c = cx(r.pos.z), u = r.pos.x - c;
   // Classic Mode: the forest starts at the edge of the run. Ride into it and you go down.
-  if (ENDLESS && S.phase === 'run' && r.state !== 'crash' && Math.abs(u) > halfW(r.pos.z) + 5 && r.vel.length() > 8) {
-    r.vel.multiplyScalar(0.3); crash(); popup('INTO THE TREES', 0, 0, 'bail'); return;
+  if (ENDLESS && S.phase === 'run' && r.state !== 'crash' && !(S.guard > 0) && Math.abs(u) > halfW(r.pos.z) + 5 && r.vel.length() > 8) {
+    r.vel.multiplyScalar(0.3); crash(); if (r.state === 'crash') popup(zoneIce(r.pos.z) ? 'INTO THE ICE' : 'INTO THE TREES', 0, 0, 'bail'); return;
   }
   if (Math.abs(u) > lim) { r.pos.x = c + Math.sign(u) * lim; if (r.vel.x * u > 0) r.vel.x *= -0.2; }
 }
 // Trees, rocks and arch pillars. Returns true if the rider crashed.
 function hitObstacles() {
+  if (S.guard > 0) return false; // a broken shield protects you for a moment
   for (const o of obstacles) {
     const dx = r.pos.x - o.x, dz = r.pos.z - o.z;
     if (Math.abs(dz) > 3) continue;
@@ -1843,7 +1984,7 @@ function tickGround(dt, inp) {
 
   // Edge grip: sideways slide dies away, which is what makes the board carve.
   const fs = V.dot(F), side = V.dot(R);
-  const ss = side * Math.exp(-(braking ? T.brakeGrip : T.grip) * dt);
+  const ss = side * Math.exp(-(braking ? T.brakeGrip : T.grip) * (1 - 0.5 * iceAmt(r.pos.z)) * dt); // ice: the board slides
   V.copy(F).multiplyScalar(fs).addScaledVector(R, ss);
   const brakeAmt = S.over ? 1 : Math.max(0, -inp.y);
   V.multiplyScalar(Math.max(0, 1 - (T.linDrag + T.quadDrag * V.length() + (braking ? T.brakeDrag * brakeAmt : 0)) * dt));
@@ -1952,6 +2093,7 @@ function land(g) {
 }
 
 function crash() {
+  if (shieldSave()) return;
   r.state = 'crash'; r.crashT = T.crashTime; r.grab = null; r.grabTime = 0; r.boosting = false;
   r.crashSpin.set(rr(-9, 9), rr(-5, 5), rr(-9, 9)); r.crashRot.set(0, 0, 0);
   S.shake = 0.45;
@@ -2103,7 +2245,7 @@ const put = (el, key, text) => { if (last[key] !== text) { last[key] = text; el.
 if (coarse) $('balhint').textContent = 'STEER TO KEEP IT CENTRED';
 
 ui.lives = $('lives');
-for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow']) ui[id] = $(id);
+for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'say', 'saytext', 'power']) ui[id] = $(id);
 ui.scoretag = document.querySelector('#scorebox .tag');
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 const fmtTime = (s, d = 2) => Math.floor(s / 60) + ':' + (s % 60).toFixed(d).padStart(d + 3, '0');
@@ -2206,6 +2348,7 @@ function tickAvalanche(dt) {
     AVA.v = Math.min(T.avaMax, T.avaV0 + Math.max(0, AVA.z - T.startZ) * T.avaRamp);
     // after a crash it only keeps pace while you get going again, so one crash never costs two lives
     if (AVA.grace > 0 && S.phase === 'run') { AVA.grace -= dt; AVA.v = Math.min(AVA.v, Math.max(0, r.vel.z) * 0.92); }
+    if (S.phase === 'run' && avaCalm()) AVA.v = Math.min(AVA.v, Math.max(4, r.vel.z * 0.8));
     AVA.z += AVA.v * dt;
   }
   if (S.phase === 'run') {
@@ -2244,7 +2387,7 @@ function tickAvalanche(dt) {
   }
   sfx.rumble(S.phase === 'done' ? 0 : 0.06 + near * 0.34);
   if (S.phase === 'run' && near > 0.3) S.shake = Math.max(S.shake, near * near * 0.14);
-  ui.ava.classList.toggle('on', S.phase === 'run');
+  ui.ava.classList.toggle('on', S.phase === 'run' && gap < 60);
   ui.ava.classList.toggle('near', gap < 30);
   put(ui.avatext, 'av', 'AVALANCHE  ' + Math.max(0, Math.round(gap)) + ' M');
   ui.avaglow.style.opacity = S.phase === 'run' ? (near * near).toFixed(3) : 0;
@@ -3294,6 +3437,7 @@ function leaveRun() {
   S.phase = 'menu'; S.control = false; S.hold = true; S.over = false;
   releaseAll(); clearFx(); Combo.reset(); ui.feed.textContent = '';
   placeAtStart(); r.vel.set(0, 0, 0);
+  journeyReset(); rider.visible = true;
   avaMesh.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
   sfx.wind(0, false);
 }
@@ -3323,7 +3467,7 @@ function restart(x = 0) {
   for (const p of pads) p.me = false;
   S.stars = 0;
   placeAtStart(x);
-  avaReset();
+  avaReset(); journeyReset();
   Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, phase: 'count', countLeft: T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
   updateCamera(0, true);
 }
@@ -3359,7 +3503,7 @@ function endRun(finished) {
     $('results').classList.toggle('win', finished);
     $('reslbl').textContent = solo ? 'FINAL SCORE' : 'YOUR TIME';
     $('final').textContent = solo ? fmt(Combo.score) : finished ? fmtTime(S.raceT) : 'DNF';
-    $('bonus').textContent = !vs ? (solo ? '' : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
+    $('bonus').textContent = !vs ? (solo ? 'Reached leg ' + (S.leg + 1) + (S.rivals ? '  ·  Blaze beaten ' + (S.rivals === 1 ? 'once' : S.rivals + ' times') : '') : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
     $('resstars').textContent = solo ? 'Coins  ' + S.stars + '  ·  ' + fmt(S.far - T.startZ) + ' m  ·  ' + MAP.name : 'Race  ·  ' + MAP.name;
     const nb = $('newbest'); nb.textContent = !solo ? '' : isBest ? 'NEW BEST ON THIS MAP!' : 'Best  ' + fmt(bests[mapId] || 0); nb.classList.toggle('yes', isBest);
     ui.standings.hidden = !mp && !vs;
@@ -3376,6 +3520,250 @@ function endRun(finished) {
     $('again').focus();
   }, 1400);
   sfx.bank();
+}
+
+// ------------------------------------------------------------------ riding the journey (Classic Mode)
+const journeyOn = () => ENDLESS && mode === 'solo';
+const HZ = [], HZ_N = 48, WARN = 1.4;
+const hzM = new THREE.Object3D(), hzUp = new THREE.Vector3();
+const boulders = new THREE.InstancedMesh(rockGeometry(), rockMat, HZ_N), icicles = new THREE.InstancedMesh(icicleGeo, iceMat, HZ_N);
+const markTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(200,0,30,.5)'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
+  g.strokeStyle = '#ff2036'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 57, 0, 7); g.stroke();
+  g.fillStyle = '#ff2036'; g.fillRect(57, 30, 14, 42); g.fillRect(57, 82, 14, 14);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+})();
+const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).rotateY(Math.PI),
+  new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), HZ_N);
+const beams = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 12, 1, true).translate(0, 4.5, 0),
+  new THREE.MeshBasicMaterial({ color: 0xff2036, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }), HZ_N);
+for (const m of [boulders, icicles, marks, beams]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
+boulders.castShadow = icicles.castShadow = true; marks.renderOrder = 3;
+
+// Where one row of falling rocks or ice lands. The first aims at the rider's line, so standing still is never safe.
+// Every gap between two of them stays at least 6 m wide, so there is always a clear way through.
+const CLEAR = 6, HZ_R = { rock: 1.35, ice: 0.85 };
+function rowSpots(row, lane, rand = Math.random) {
+  const R = HZ_R[row.kind], w = halfW(row.z) - 1.5, need = 2 * R + CLEAR + 0.9, out = [clamp(lane, -w + 1, w - 1)];
+  for (let tries = 0; out.length < row.n && tries < 24; tries++) {
+    const u = (rand() * 2 - 1) * w;
+    if (out.every(v => Math.abs(u - v) >= need)) out.push(u);
+  }
+  return out;
+}
+function tickHazards(dt) {
+  const vz = Math.max(r.vel.z, 10);
+  if (S.phase === 'run' && r.state !== 'crash') for (const L of [legAt(r.pos.z), legAt(r.pos.z + 140)]) for (const row of L.rows) {
+    if (row.done || row.z - r.pos.z > vz * 2.5 + 4) continue;
+    row.done = true;
+    if (row.z - r.pos.z < vz * (WARN + 0.1)) continue; // too close to warn about: leave it out
+    const lane = r.pos.x - cx(r.pos.z);
+    rowSpots(row, lane).forEach((u, i) => {
+      const x = cx(row.z) + u;
+      HZ.push({ kind: row.kind, x, z: row.z, y: baseH(x, row.z), r: HZ_R[row.kind], t: -i * 0.08, side: u + lane > 0 ? 1 : -1, down: false, ph: Math.random() * 6 });
+    });
+    sfx.tone(row.kind === 'ice' ? 2400 : 900, 0.5, 'triangle', 0.05, row.kind === 'ice' ? 1500 : 300);
+  }
+  let nb = 0, ni = 0, nm = 0;
+  for (let i = HZ.length - 1; i >= 0; i--) {
+    const h = HZ[i]; h.t += dt;
+    if (h.z < r.pos.z - 40) { HZ.splice(i, 1); continue; }
+    if (!h.down && h.t >= WARN) {
+      h.down = true;
+      obstacles.push({ x: h.x, z: h.z, r: h.r, top: h.y + (h.kind === 'ice' ? 2.6 : 2.1) });
+      const near = clamp(1 - Math.abs(h.z - r.pos.z) / 60, 0, 1);
+      S.shake = Math.max(S.shake, near * (h.kind === 'ice' ? 0.12 : 0.22));
+      sfx.hit(0.35 * near + 0.05, 0.4, h.kind === 'ice' ? 2600 : 320);
+      emit(v1.set(h.x, h.y + 0.4, h.z), v2.set(0, 0, 0), 14, 5, 4);
+    }
+  }
+  for (const h of HZ) {
+    const p = clamp(h.t / WARN, 0, 1);
+    if (!h.down && nm < HZ_N) {
+      hzUp.copy(ground(h.x, h.z).n);
+      hzM.position.set(h.x, h.y + 0.08, h.z); hzM.quaternion.setFromUnitVectors(UP, hzUp); hzM.scale.setScalar((h.r + 0.6) * (0.55 + 0.45 * Math.min(1, p * 4)));
+      hzM.updateMatrix(); marks.setMatrixAt(nm, hzM.matrix);
+      hzM.quaternion.identity(); hzM.scale.set(h.r, 1 - 0.75 * p, h.r); hzM.updateMatrix(); beams.setMatrixAt(nm++, hzM.matrix); // shrinks as the time runs out
+    }
+    if (h.kind === 'rock' && nb < HZ_N) {
+      // tumbles in from the side of the run, bouncing once, and stops on its mark
+      const q = 1 - p, hop = Math.abs(Math.cos(p * Math.PI * 1.5)) * q * 14;
+      hzM.position.set(h.x + h.side * q * 26, h.y + 0.75 + hop + q * 4, h.z - q * 12);
+      hzM.rotation.set(-q * 9 + h.ph, h.ph, h.side * q * 9); hzM.scale.setScalar(h.r * 1.05);
+      hzM.updateMatrix(); boulders.setMatrixAt(nb++, hzM.matrix);
+    } else if (h.kind === 'ice' && ni < HZ_N) {
+      // hangs and trembles, cracks loose, then drops
+      const f = clamp((p - 0.5) / 0.5, 0, 1), sh = p < 0.5 ? Math.sin(h.t * 70) * 0.09 * p * 2 : 0;
+      hzM.position.set(h.x + sh, h.y + 1.5 + 13 * (1 - f * f), h.z); hzM.rotation.set(0, h.ph, h.down ? 0.12 : 0); hzM.scale.set(1.1, 1, 1.1);
+      hzM.updateMatrix(); icicles.setMatrixAt(ni++, hzM.matrix);
+    }
+  }
+  boulders.count = nb; icicles.count = ni; marks.count = beams.count = nm;
+  for (const m of [boulders, icicles, marks, beams]) m.instanceMatrix.needsUpdate = true;
+}
+
+// Fallen logs: jump over or steer round.
+function tickLogs() {
+  if (S.lastZ == null) return;
+  for (const l of legAt(r.pos.z).logs) {
+    if (l.done || l.z <= S.lastZ || l.z > r.pos.z) continue;
+    l.done = true;
+    const u = r.pos.x - l.x;
+    if (Math.abs(u) > l.hl + 0.25 || r.state === 'crash') continue;
+    const top = lerp(l.y0, l.y1, clamp((u + l.hl) / (2 * l.hl), 0, 1)) + 0.55;
+    if (r.pos.y >= top) {
+      Combo.add({ clean: true, points: 150, tricks: 1 }); gainFlow(0.5); popup('LOG JUMP', 150, Combo.mult(), ''); sfx.tone(700, 0.12, 'triangle', 0.06, 1100);
+    } else if (!(S.guard > 0) && r.vel.length() > T.crashSpeed) { r.pos.z = l.z - 0.7; r.vel.multiplyScalar(0.3); r.grind = null; crash(); }
+  }
+}
+
+// Blaze races you to a gate 300 m down. His speed depends only on the leg, never on where you are.
+const BLAZE = { on: false, x: 0, y: 0, z: 0, vy: 0, sv: 0, air: false, head: 0, lane: 0, v: 0, gate: 0, t: 0, res: '', M: makeRider({ j: 2, b: 3, h: 0, c: 2 }), tag: nameTag('BLAZE', 1), n: new THREE.Vector3(0, 1, 0) };
+BLAZE.M.root.visible = BLAZE.tag.visible = false;
+const LINES = {
+  go: ['Beat me to the gate!', 'You again? Race me!', 'Last one down buys cocoa!', 'Try to keep up!'],
+  win: ['What?! Lucky line!', 'My board was cold!', 'Next time, rookie!', 'Okay. That was fast.'],
+  lose: ['Too slow!', 'Eat my powder!', 'Was that a race?', 'See you at the next gate!'],
+};
+const line = k => LINES[k][Math.floor(Math.random() * LINES[k].length)];
+const blazeSpeed = leg => Math.min(T.blazeMax, T.blazeV * Math.sqrt(tanS / 0.268) + leg * T.blazeUp); // steeper maps are faster for everyone
+function startBlaze(e, leg) {
+  const u = r.pos.x - cx(r.pos.z);
+  Object.assign(BLAZE, { on: true, z: r.pos.z, lane: u > 0 ? u - 5 : u + 5, v: blazeSpeed(leg), gate: e.z1, t: 0, res: '', air: false, vy: 0, sv: 0 });
+  BLAZE.x = cx(BLAZE.z) + BLAZE.lane; BLAZE.y = ground(BLAZE.x, BLAZE.z).h;
+  say(leg === 0 ? LINES.go[0] : line('go')); sfx.tone(523, 0.12, 'square', 0.06); sfx.tone(784, 0.2, 'square', 0.06, 784, 0.12);
+}
+function endBlaze(won) {
+  BLAZE.res = won ? 'win' : 'lose';
+  if (won) {
+    const pts = 2000 * flowMul(); Combo.score += pts; S.rivals++;
+    popup('BLAZE BEATEN', pts, 0, 'perfect'); sfx.bank();
+  } else { popup('BLAZE WINS', 0, 0, 'bail'); sfx.tone(330, 0.3, 'sawtooth', 0.05, 160); }
+  say(line(won ? 'win' : 'lose')); BLAZE.t = 0;
+}
+function tickBlaze(dt) {
+  const B = BLAZE;
+  if (!B.on) return;
+  B.t += dt;
+  // both can cross in the same frame: whoever is further past the gate got there first
+  const mine = r.pos.z >= B.gate, his = B.z + B.v * dt >= B.gate;
+  B.z += B.v * dt;
+  if (!B.res && S.phase === 'run' && (mine || his)) endBlaze(mine && (!his || r.pos.z >= B.z));
+  if (B.res && B.t > 4) { B.on = false; B.M.root.visible = B.tag.visible = false; return; }
+  // his line: weaves a little, stays on the run and goes round rails
+  let lane = clamp(B.lane + Math.sin(B.z * 0.035) * 3, -halfW(B.z) + 4, halfW(B.z) - 4);
+  for (const rl of rails) if (rl.z1 > B.z - 2 && rl.z0 < B.z + 30 && Math.abs(cx(B.z) + lane - rl.x) < 2) lane = rl.x - cx(B.z) + 2.6;
+  const ox = B.x; B.x += clamp(cx(B.z) + lane - B.x, -14 * dt, 14 * dt);
+  const g = ground(B.x, B.z), up = dt ? (g.h - B.y) / dt : 0;
+  if (B.air) { B.vy -= T.G * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; emit(v1.set(B.x, B.y, B.z), v2.set(0, 0, B.v * 0.3), 14, 2, 2); } }
+  else if (B.sv && up < B.sv - 5) { B.air = true; B.vy = B.sv; B.y += B.vy * dt; }
+  else { B.sv = up; B.y = g.h; }
+  B.n.lerp(B.air ? UP : g.n, Math.min(1, dt * 12)).normalize();
+  if (dt) B.head = lerp(B.head, Math.atan2(B.x - ox, B.v * dt), Math.min(1, dt * 6));
+  const M = B.M, turn = Math.sin(B.z * 0.035 + 1.5);
+  M.root.visible = true; M.root.position.set(B.x, B.y, B.z);
+  basisQuat(B.n, B.head, q1); M.pivot.quaternion.slerp(q1.multiply(q2.setFromAxisAngle(AZ, turn * 0.2)), Math.min(1, dt * 12));
+  poseRider(M, dt || 0.016, { st: B.air ? 'air' : 'ground', c: B.air ? 0.5 : 0.3, tuck: 0.35, ix: turn * 0.5, grab: B.air ? 'indy' : null, ga: B.air ? 1 : 0, bal: 0 });
+  B.tag.visible = true; B.tag.position.set(B.x, B.y + 2.4, B.z);
+  if (!B.air && Math.random() < 0.5) emit(v1.set(B.x, B.y, B.z - 0.6), v2.set(0, 0, B.v * 0.3), 1, 1.2, 1.2);
+}
+
+// Powers last until the next checkpoint.
+function airJump() {
+  if (S.power !== 'double' || r.dj || r.state !== 'air' || !(r.popped || r.since > T.coyote) || S.phase !== 'run') return;
+  r.dj = true; r.popped = true; r.vel.y = Math.max(r.vel.y, 0) + 8.5; r.crV -= 5; sfx.pop(); sfx.tone(520, 0.18, 'triangle', 0.08, 1100);
+  emit(r.pos, v1.copy(r.vel).multiplyScalar(0.4), 16, 2.5, 1);
+}
+// A shielded crash: the shield breaks, you keep riding, and nothing can hit you for a moment.
+function shieldSave() {
+  if (S.power !== 'shield' || !journeyOn() || S.phase !== 'run') return false;
+  S.power = null; S.guard = 1.8; S.shake = 0.35;
+  const c = cx(r.pos.z), w = halfW(r.pos.z) - 3;
+  r.pos.x = clamp(r.pos.x, c - w, c + w);
+  const g = ground(r.pos.x, r.pos.z); r.pos.y = g.h; r.normal.copy(g.n);
+  r.state = 'ground'; r.air = newAir(); r.grab = null; r.grabTime = 0; r.grind = null; r.since = 0;
+  r.heading = Math.atan(cxSlope(r.pos.z + 8));
+  r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(15); r.vel.addScaledVector(g.n, -r.vel.dot(g.n));
+  popup('SHIELD SAVED YOU', 0, 0, 'perfect'); sfx.tone(1400, 0.4, 'triangle', 0.1, 400); sfx.hit(0.4, 0.4, 3000);
+  emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 40, 5, 4);
+  return true;
+}
+function magnetCoins(dt) {
+  if (S.power !== 'magnet') return;
+  for (const s of stars) {
+    if (s.got) continue;
+    const dz = s.z - r.pos.z;
+    if (!s.pull && (dz > 16 || dz < -2 || Math.abs(s.x - r.pos.x) > 13)) continue;
+    s.pull = true;
+    const k = 1 - Math.exp(-9 * dt);
+    s.x += (r.pos.x - s.x) * k + r.vel.x * dt; s.y += (r.pos.y + 0.9 - s.y) * k + r.vel.y * dt; s.z += (r.pos.z - s.z) * k + r.vel.z * dt;
+  }
+}
+function passCheckpoint(L) {
+  S.leg = L.i + 1;
+  let got = null, best = 4.3;
+  for (const q of L.arches) { const d = Math.abs(r.pos.x - q.x); if (d < best) { best = d; got = q.p; } }
+  S.power = got;
+  const life = S.lives > 0 && S.lives < T.lives;
+  if (life) S.lives++;
+  AVA.z = Math.min(AVA.z, r.pos.z - T.avaLead); AVA.grace = T.avaGrace;
+  banner(got ? POWERS[got].name + '!' : 'CHECKPOINT!', got ? POWERS[got].tip : 'You missed the arches: no power this time', got ? POWERS[got].css : '');
+  if (life) popup('+1 LIFE', 0, 0, 'perfect');
+  popup('LEG ' + (S.leg + 1) + '  ·  ' + (legAt(L.z1 + 5).zone === 'ice' ? 'ICE CAVES' : 'PINE FOREST'), 0, 0, 'bank');
+  sfx.bank();
+  emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 30, 5, 4);
+}
+const EV_TXT = {
+  logs: ['LOGS', 'FALLEN LOGS!', 'Jump over or go round'], rock: ['ROCKFALL', 'ROCKFALL!', 'Dodge the red marks'],
+  ice: ['ICEFALL', 'ICEFALL!', 'Dodge the red marks'], rival: ['BLAZE', '', ''],
+};
+// The avalanche hangs back during falling hazards and around checkpoints, then pushes hard again.
+function avaCalm() {
+  const z = r.pos.z, L = legAt(z);
+  return z > L.z1 - 100 || (L.i > 0 && z < L.z0 + 80) || L.ev.some(e => (e.kind === 'rock' || e.kind === 'ice') && z > e.z0 - 30 && z < e.z1 + 10);
+}
+let bannerT = 0, sayT = 0;
+function banner(title, sub, css) {
+  ui.evt.textContent = title; ui.evs.textContent = sub; ui.event.style.setProperty('--c', css || 'var(--pink)');
+  ui.event.classList.remove('on'); void ui.event.offsetWidth; ui.event.classList.add('on'); bannerT = 2.2;
+}
+function say(text) { ui.saytext.textContent = text; ui.say.classList.remove('on'); void ui.say.offsetWidth; ui.say.classList.add('on'); sayT = 2.6; }
+function journeyReset() {
+  HZ.length = 0; boulders.count = icicles.count = marks.count = beams.count = 0;
+  BLAZE.on = false; BLAZE.M.root.visible = BLAZE.tag.visible = false;
+  Object.assign(S, { leg: 0, power: null, guard: 0, rivals: 0 }); r.dj = false;
+  bannerT = sayT = 0; ui.event.classList.remove('on'); ui.say.classList.remove('on'); ui.leg.classList.remove('on');
+}
+function tickJourney(dt) {
+  if (!journeyOn() || (S.phase !== 'run' && S.phase !== 'done')) { if (ui.leg.classList.contains('on')) ui.leg.classList.remove('on'); return; }
+  if (bannerT > 0 && (bannerT -= dt) <= 0) ui.event.classList.remove('on');
+  if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on');
+  tickHazards(dt); tickBlaze(dt);
+  if (S.phase !== 'run') { ui.leg.classList.remove('on'); return; }
+  S.guard = Math.max(0, S.guard - dt);
+  rider.visible = !(S.guard > 0) || Math.sin(S.guard * 40) > -0.3;
+  tickLogs(); magnetCoins(dt);
+  const L = legAt(S.leg * LEG + T.startZ + 1), z = r.pos.z;
+  if (z >= L.z1) passCheckpoint(L);
+  for (const e of L.ev) {
+    if (e.kind === 'rival') { if (!e.told && z >= e.z0 && z < e.z1 - 100 && r.state !== 'crash') { e.told = true; startBlaze(e, L.i); } }
+    else if (!e.told && z >= e.z0 - 35) { e.told = true; banner(EV_TXT[e.kind][1], EV_TXT[e.kind][2]); sfx.beep(false); }
+  }
+  // what is coming next, and how far
+  let txt;
+  ui.leg.classList.toggle('vs', BLAZE.on && !BLAZE.res);
+  if (BLAZE.on && !BLAZE.res) { const d = Math.round(z - BLAZE.z); txt = 'GATE  ' + Math.max(0, Math.round(BLAZE.gate - z)) + ' M  ·  ' + (d >= 0 ? 'YOU LEAD' : 'BLAZE +' + -d + ' M'); }
+  else {
+    const now = L.ev.find(e => e.kind !== 'rival' && z >= e.z0 && z < e.z1), nx = L.ev.find(e => e.z0 > z);
+    txt = now ? EV_TXT[now.kind][0] : nx ? EV_TXT[nx.kind][0] + '  ' + Math.round(nx.z0 - z) + ' M' : 'CHECKPOINT  ' + Math.max(0, Math.round(L.z1 - z)) + ' M';
+  }
+  put(ui.legnow, 'lg', txt); put(ui.legn, 'ln', 'LEG ' + (S.leg + 1));
+  ui.legbar.style.width = clamp((z - L.z0) / LEG, 0, 1) * 100 + '%'; ui.leg.classList.add('on');
+  if (last.pw !== S.power) {
+    last.pw = S.power; ui.power.hidden = !S.power;
+    if (S.power) { const P = POWERS[S.power]; ui.power.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' + P.d + '"/></svg>'; ui.power.style.color = P.css; ui.power.setAttribute('aria-label', 'Power: ' + P.name); }
+  }
 }
 
 function step(dt) {
@@ -3415,6 +3803,7 @@ function step(dt) {
   else if (r.state === 'grind') tickGrind(sim, inp);
   else tickCrash(sim);
   if (S.phase === 'run') { if (ENDLESS) { collectStars(); closeCalls(); } else hitPads(); }
+  tickJourney(sim);
   S.lastZ = r.pos.z;
   S.padFx = Math.max(0, (S.padFx || 0) - dt);
 
@@ -3490,7 +3879,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
-  AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  JN, HZ, BLAZE, legAt, rowSpots, HZ_R, WARN, keepClear, blazeSpeed, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
