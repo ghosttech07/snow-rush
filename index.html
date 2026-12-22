@@ -7,7 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Snow Rush</title>
-<meta name="claude:search" content="Snow Rush is a 3D arcade snowboarding game for the browser on PC and phones. An animated title leads to a main menu with three maps (Sunset Peak, Midnight Glacier, Bluebird Bowl), jacket colours, solo play and live multiplayer where friends join a race with a four-letter room code. Launch off kickers, spin, flip, grab and grind rails, collect gold coins and land clean to build combos before the timer runs out. Keyboard, gamepad and touch controls with an on-screen thumbstick.">
+<meta name="claude:search" content="Snow Rush is a 3D arcade snowboarding game for the browser on PC and phones. Ride five endless mountains in Classic Mode, race the computer across five levels from Easy to GOAT, and race friends with a room code. Launch off kickers, spin, flip, grab and grind rails, hit speed pads, and change your jacket, board and headwear. Keyboard, gamepad and touch controls.">
+<meta name="description" content="Arcade snowboarding in your browser. Ride endless mountains, land tricks, and race the computer or your friends.">
+<meta property="og:title" content="Snow Rush">
+<meta property="og:description" content="Arcade snowboarding in your browser. Ride endless mountains, land tricks, and race the computer or your friends.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a0d3a'/%3E%3Cpath d='M6 50 26 18l10 16 6-8 16 24z' fill='%23fff'/%3E%3Cpath d='M26 18l-5 8 5-3 4 4z' fill='%238cff14'/%3E%3Crect x='10' y='52' width='44' height='5' rx='2.5' fill='%23ff1470'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -2236,7 +2241,7 @@ function renderMp() {
   const ok = MP.ready && !!MP.room && !MP.busy;
   $('mpcreate').disabled = $('mpjoinbtn').disabled = !ok;
   if (!MP.ready) setMpMsg('Connecting to multiplayer…');
-  else if (!MP.room) setMpMsg('Multiplayer needs this game opened from its Claude link while signed in. Solo play works everywhere.');
+  else if (!MP.room) setMpMsg(window.claude?.use ? 'Multiplayer needs this game opened from its Claude link while signed in. Solo play works everywhere.' : 'Online multiplayer isn\u2019t available on this version of the game yet. Classic Mode and VS Computer work.');
   else if (!MP.busy && $('mpmsg').dataset.keep !== '1') setMpMsg('');
 }
 async function mpEnter(code, create) {
@@ -2763,7 +2768,7 @@ async function accInit() {
       ACC.db = db; ACC.uid = db && user ? await user.id() : null;
     } else if (q.has('mockdb')) { ACC.db = mockDb(); ACC.uid = (q.get('uid') || 'tester').replace(/[^\w-]/g, '').slice(0, 40) || 'tester'; }
   } catch { ACC.db = null; }
-  if (!ACC.db || !ACC.uid) { ACC.offline = 'Sign in to Claude with access to this game to save scores and see the leaderboard.'; ACC.ready = true; accRender(); return; }
+  if (!ACC.db || !ACC.uid) { ACC.offline = window.claude?.use ? 'Sign in to Claude with access to this game to save scores and see the leaderboard.' : 'Accounts and the leaderboard aren\u2019t available on this version of the game yet.'; ACC.ready = true; accRender(); return; }
   try {
     const s = await ACC.db.doc('players/' + ACC.uid).get();
     if (s.exists) accSetMe(s.data());
