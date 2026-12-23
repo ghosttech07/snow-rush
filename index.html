@@ -416,7 +416,7 @@ body.touch .hint,body.touch #speed{display:none}
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">Race an avalanche down an endless mountain. Bowl over snowmen to fill your boost, then boost to smash through rocks, trees and logs. Beat Blaze to the gate and pick a power at each checkpoint. Three lives.</p>
+    <p class="note">Five rivals, one avalanche, no warnings. Rocks, trees and ice come down without notice, and the ground can split: jump it. Finish high enough at each checkpoint to win a power and a life. Boost smashes through obstacles and rivals, but every hit burns it. Three lives.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -591,7 +591,7 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, blazeV: 38, blazeUp: 1.5, blazeMax: 52, avaV0: 24, avaRamp: 0.006, avaMax: 48, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, avaV0: 28, avaRamp: 0.006, avaMax: 54, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
@@ -599,8 +599,8 @@ const T = {
 
 // Classic Mode rides much faster than the races: extra push downhill, snappier jumps, quick recovery.
 const RUSH = {
-  push: 4.2, pushLeg: 0.9, pushMax: 9, kick: 12, start: 18, count: 1.5, startBoost: 0.6, maxBoost: 58, padMax: 60, fill: 0.03,
-  turnFast: 1.6, grip: 7, airG: 26, pop: 1.2, impact: 38, crashTime: 0.9, back: 17, railMin: 14, railMax: 30, smash: 0.45,
+  push: 4.6, pushLeg: 0.9, pushMax: 10, kick: 12, start: 18, count: 1.5, startBoost: 0.6, maxBoost: 58, padMax: 60, fill: 0.015,
+  turnFast: 1.6, grip: 7, airG: 26, pop: 1.2, impact: 38, crashTime: 0.9, back: 17, railMin: 14, railMax: 50, smash: 0.45, smashCost: 0.08,
 };
 
 // ------------------------------------------------------------------ tricks & combo (port of TrickSystem.cpp)
@@ -938,7 +938,7 @@ for (let x = 48; x <= 320; x += 8) xsCols.push(x);
 // ------------------------------------------------------------------ the journey (Classic Mode)
 // The endless run is a chain of 1,000 m legs. Each leg has a zone, two events, a race against a rival and a
 // checkpoint. A leg is planned before its stretch of mountain is built, from its own random numbers.
-const LEG = 1000, EV_LEN = { logs: 200, rock: 200, ice: 200, rival: 300 };
+const LEG = 1000, EV_LEN = { logs: 200, rock: 200, ice: 200, crack: 130 };
 const JN = { legs: [], seed: 1 };
 const jr = () => { let s = JN.seed = JN.seed + 0x6D2B79F5 | 0; s = Math.imul(s ^ s >>> 15, 1 | s); s = s + Math.imul(s ^ s >>> 7, 61 | s) ^ s; return ((s ^ s >>> 14) >>> 0) / 4294967296; };
 const jrr = (a, b) => a + (b - a) * jr();
@@ -950,26 +950,26 @@ const POWERS = {
 };
 function planLeg(i) {
   const z0 = T.startZ + i * LEG, zone = i % 2 ? 'ice' : 'forest';
-  const L = { i, z0, z1: z0 + LEG, zone, ev: [], logs: [], rows: [], arches: [] };
-  // The first leg always runs in the same order because it teaches; later ones are shuffled.
-  L.pads = []; const at = i === 0 ? [['logs', 100], ['rock', 350], ['rival', 630]] : (() => {
-    let z = 60;
-    return shuffled(['rival', zone === 'ice' ? 'ice' : 'rock', zone === 'ice' && jr() < 0.5 ? 'rock' : 'logs']).map(k => { const p = [k, z]; z += EV_LEN[k] + 80; return p; });
-  })();
+  const L = { i, z0, z1: z0 + LEG, zone, ev: [], logs: [], rows: [], cracks: [], arches: [] };
+  // What happens, in what order and where is different every run, and nothing tells you beforehand.
+  L.pads = [];
+  let zz = jrr(70, 100);
+  const at = shuffled(['crack', zone === 'ice' ? 'ice' : 'rock', zone === 'ice' && jr() < 0.5 ? 'rock' : 'logs']).map(k => { const p = [k, zz]; zz += EV_LEN[k] + jrr(65, 100); return p; });
   for (const [kind, o] of at) {
     const e = { kind, z0: z0 + o, z1: z0 + o + EV_LEN[kind], told: false, state: 0 };
     L.ev.push(e);
-    // speed pads: three down the race, one on the way out of everything else
-    for (const d of kind === 'rival' ? [30, 120, 210] : [EV_LEN[kind] + 14]) { const z = e.z0 + d; L.pads.push({ x: cx(z) + jrr(-0.45, 0.45) * halfW(z), z, len: 9, hw: 2.8 }); }
+    { const z = e.z1 + 14; L.pads.push({ x: cx(z) + jrr(-0.45, 0.45) * halfW(z), z, len: 9, hw: 2.8 }); }
     if (kind === 'logs') {
       let side = jr() < 0.5 ? -1 : 1;
-      for (let z = e.z0 + 20; z < e.z1 - 10; z += 55) {
-        const w = halfW(z), hl = Math.min(w * 0.55, jrr(7, 9) + i * 0.6);
-        L.logs.push({ x: cx(z) + side * (w - hl - 1) * jrr(0.25, 0.9), z, hl, ice: zone === 'ice' }); side = -side;
+      for (let z = e.z0 + 25; z < e.z1 - 5; z += 65) {
+        const w = halfW(z), hl = w * Math.min(0.6, 0.42 + 0.04 * i);
+        L.logs.push({ x: cx(z) + side * (w - hl + 1), z, hl, side, t: -1, ice: zone === 'ice' }); side = -side; // a dead trunk at the edge that comes down across the run
       }
-    } else if (kind !== 'rival') {
+    } else if (kind === 'crack') {
+      for (const d of [35, 100]) L.cracks.push({ z: e.z0 + d, t: -1 });
+    } else {
       const gap = kind === 'ice' ? 34 : 40;
-      for (let z = e.z0 + 25; z <= e.z1; z += gap) L.rows.push({ kind, z, n: Math.min(4, 2 + Math.floor(i / 2) + (jr() < 0.4 ? 1 : 0)), done: false });
+      for (let z = e.z0 + 25; z <= e.z1; z += gap) L.rows.push({ kind, z, n: Math.min(5, 3 + Math.floor(i / 2) + (jr() < 0.4 ? 1 : 0)), done: false });
     }
   }
   const off = Math.min(12, halfW(L.z1) - 5.5);
@@ -987,7 +987,7 @@ const menGeo = (() => {
     colored(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 8).translate(0, 2.45, 0), c => c.copy(K)), colored(new THREE.CylinderGeometry(0.27, 0.29, 0.42, 8).translate(0, 2.66, 0), c => c.copy(K))]));
 })();
 function planMen(L) {
-  const busy = z => L.ev.some(e => (e.kind === 'rock' || e.kind === 'ice') && z > e.z0 - 5 && z < e.z1) || z > L.z1 - 50;
+  const busy = z => L.ev.some(e => (e.kind !== 'logs') && z > e.z0 - 5 && z < e.z1) || z > L.z1 - 50;
   let u = jrr(-0.3, 0.3);
   for (let z = L.z0 + (L.i ? 40 : 50); z < L.z1 - 50; z += jrr(40, 60)) {
     if (busy(z)) continue;
@@ -1005,9 +1005,9 @@ const zoneIce = z => ENDLESS && legAt(z).zone === 'ice';
 // 0 on snow, 1 on ice, blended over 30 m where one zone meets the next.
 const iceAmt = z => !ENDLESS ? 0 : ((zoneIce(z - 15) ? 1 : 0) + (zoneIce(z - 5) ? 1 : 0) + (zoneIce(z + 5) ? 1 : 0) + (zoneIce(z + 15) ? 1 : 0)) / 4;
 // Stretches where the normal course must stay out of the way. Returns the end of the one that [a, b] touches, or 0.
-function keepClear(a, b, trees) {
+function keepClear(a, b) {
   for (const L of new Set([legAt(a), legAt(b)])) {
-    for (const e of L.ev) if ((trees || e.kind !== 'rival') && b > e.z0 - 12 && a < e.z1 + 8) return e.z1 + 8;
+    for (const e of L.ev) if (b > e.z0 - 12 && a < e.z1 + 8) return e.z1 + 8;
     if (b > L.z1 - 45 && a < L.z1 + 30) return L.z1 + 30;
     if (L.i && a < L.z0 + 30) return L.z0 + 30;
   }
@@ -1031,6 +1031,12 @@ function powerSign(p) {
 }
 const archGeo = new THREE.TorusGeometry(3.7, 0.3, 8, 24, Math.PI);
 const logMat = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95 }), logEndMat = new THREE.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.9 });
+const crackMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+// p: 0 standing at the edge of the run, 1 lying across it
+function poseLog(l, p) {
+  const a = l.rot * p;
+  l.m.rotation.z = a; l.m.position.set(l.px - Math.sin(a) * l.hl, l.py + Math.cos(a) * l.hl, l.z);
+}
 const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.16, metalness: 0.05, flatShading: true, emissive: 0x1d5d8c, emissiveIntensity: 0.35 });
 const spikeGeo = shared(new THREE.ConeGeometry(1, 3.4, 6).translate(0, 1.4, 0));
 const icicleGeo = new THREE.ConeGeometry(0.75, 4.4, 7).rotateX(Math.PI);
@@ -1105,19 +1111,25 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
   for (const L of new Set([legAt(a), legAt(Math.min(b, a + STRETCH / 2)), legAt(b)])) {
     for (const l of L.logs) {
       if (!here(l.z)) continue;
-      const yl = baseH(l.x - l.hl, l.z), yr = baseH(l.x + l.hl, l.z), y = (yl + yr) / 2;
+      const yl = baseH(l.x - l.hl, l.z), yr = baseH(l.x + l.hl, l.z);
       l.y0 = yl; l.y1 = yr;
       const m = l.m = put3(own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
-      m.position.set(l.x, y + 0.3, l.z); m.rotation.z = Math.PI / 2 + Math.atan2(yr - yl, l.hl * 2); m.castShadow = m.receiveShadow = true;
-      flag(l.x - l.hl - 0.6, l.z, 0xffd60a); flag(l.x + l.hl + 0.6, l.z, 0xffd60a);
-      for (let k = -1; k <= 1; k++) { const z = l.z + k * 5; stars.push({ x: l.x, y: baseH(l.x, z) + (k ? 1.7 : 2.2), z }); }
+      m.castShadow = m.receiveShadow = true; l.rot = Math.atan2(yr - yl, l.hl * 2) + (l.side > 0 ? Math.PI / 2 : -Math.PI / 2);
+      l.px = l.x + l.side * l.hl; l.py = (l.side > 0 ? yr : yl) + 0.3; poseLog(l, 0);
     }
-    for (const e of L.ev) {
-      if (e.kind !== 'rival' || !here(e.z1)) continue;
-      const z = e.z1, c = cx(z), half = halfW(z) + 2;
-      for (const s of [-1, 1]) { const x = c + s * half, p = put3(own(new THREE.BoxGeometry(1.2, 10, 1.2)), mat(0x1a1830)); p.position.set(x, baseH(x, z) + 4.5, z); p.castShadow = true; }
-      const face = own(new THREE.MeshStandardMaterial({ map: bannerTex('BLAZE  ·  FINISH GATE', '#d8281e'), roughness: 0.6 })), dk = mat(0x1a1830);
-      const bn = put3(own(new THREE.BoxGeometry(half * 2 + 1.2, 2.4, 0.6)), [dk, dk, dk, dk, face, face]); bn.position.set(c, baseH(c, z) + 9.2, z);
+    for (const c of L.cracks) {
+      if (!here(c.z)) continue;
+      const W = halfW(c.z) + 9, nx = 36, pos = [], col = [], idx = [], y0 = baseH(cx(c.z), c.z);
+      for (let i = 0; i <= nx; i++) {
+        const x = cx(c.z) - W + 2 * W * i / nx, j = (hash3(i, c.z, 1) - 0.5) * 1.6;
+        for (const [d, k] of [[-4.4, 0], [-3.5, 1], [0.2, 2], [3.5, 1], [4.4, 0]]) {
+          const z = d + j; pos.push(x, baseH(x, c.z + z) - y0 + 0.13, z); col.push(...[[0.75, 0.93, 1], [0.05, 0.22, 0.42], [0.005, 0.015, 0.04]][k]);
+        }
+      }
+      for (let i = 0; i < nx; i++) for (let k = 0; k < 4; k++) { const p = i * 5 + k, q = p + 5; idx.push(p, p + 1, q, q, p + 1, q + 1); }
+      const g = own(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+      c.m = put3(g, crackMat); c.m.position.set(0, y0, c.z); c.m.visible = false; c.m.renderOrder = 1;
     }
     if (here(L.z1)) for (const q of L.arches) {
       const y = baseH(q.x, L.z1), P = POWERS[q.p];
@@ -1144,7 +1156,7 @@ function genRange(a, b) {
   gen.to = b;
   const span = z => Math.max(3, halfW(z) - 12), newK = [], newR = [], newL = [];
   // The endless run packs trees and rocks closer the further you get.
-  const busy = z => !ENDLESS ? 1 : z < T.startZ + LEG ? 1.5 : Math.max(0.33, 1 - z / 3000);
+  const busy = z => !ENDLESS ? 1 : Math.max(0.3, 0.95 - z / 3500);
 
   const gap = (p, k) => {
     // Rails sit in most gaps between kickers; the other gaps get a slalom line of coins.
@@ -1164,7 +1176,7 @@ function genRange(a, b) {
     rails.push(rl); newR.push(rl);
   };
   while (gen.kz < Math.min(b, T.length - 120)) {
-    const hop = ENDLESS && keepClear(gen.kz - 10, gen.kz + 48, false);
+    const hop = ENDLESS && keepClear(gen.kz - 10, gen.kz + 48);
     if (hop) { gen.kz = hop + 12; gen.prevK = null; continue; }
     const z = gen.kz, s = Math.floor(rnd() * 3);
     const run = [7, 10, 13][s], w = [10, 12, 15][s], ang = [18, 22, 27][s] * D2R;
@@ -1267,7 +1279,7 @@ function genRange(a, b) {
     const half = T.width / 2 - 2;
     for (const s of [-1, 1]) {
       const p = put3(own(new THREE.BoxGeometry(1.6, 10, 1.6)), mat(0x1a1830)); p.position.set(s * half, baseH(s * half, z) + 4.5, z); p.castShadow = true;
-      obstacles.push({ x: s * half, z, r: 1.1, top: Infinity });
+      obstacles.push({ x: s * half, z, r: 1.1, y: baseH(s * half, z), h: 9.5 });
     }
     const face = own(new THREE.MeshStandardMaterial({ map: bannerTex(text, bg), roughness: 0.6 }));
     const b = put3(own(new THREE.BoxGeometry(half * 2 + 1.6, 2.4, 0.8)), [mat(0x1a1830), mat(0x1a1830), mat(0x1a1830), mat(0x1a1830), face, face]);
@@ -1289,14 +1301,14 @@ function genRange(a, b) {
     const blocked = x => kickers.some(k => z > k.z0 - 22 && z < k.z1 + (ENDLESS ? 85 : 42) && Math.abs(x - k.x - (cx(z) === 0 ? 0 : cxSlope(k.z1) * (z - k.z1) * 0.5)) < k.hw + 5)
       || rails.some(rl => z > rl.z0 - 10 && z < rl.z1 + 10 && Math.abs(x - rl.x) < 5)
       || starLines.some(s => z > s.z - 6 && z < s.z + 36 && Math.abs(x - s.x) < 9)
-      || (z < T.startZ + 40) || (ENDLESS && keepClear(z - 2, z + 2, true) > 0);
+      || (z < T.startZ + 40) || (ENDLESS && keepClear(z - 2, z + 2) > 0);
     const ow = halfW(z) * 0.86, oc = cx(z);
     let x = oc + rr(-ow, ow), tries = 0;
     while (blocked(x) && tries++ < 4) x = oc + rr(-ow, ow);
     if (blocked(x)) continue;
-    if (zoneIce(z)) { const s = rr(0.8, 1.2); const o = { x, z, r: 1 * s, top: baseH(x, z) + 3 * s, name: 'ICE SMASH!' }; spikes.push([x, z, s, o]); obstacles.push(o); }
-    else if (rnd() < 0.6) { const s = rr(0.8, 1.15); const o = { x, z, r: 0.9 * s, top: Infinity, name: 'TIMBER!' }; pines.push([x, z, s, o]); obstacles.push(o); }
-    else { const s = rr(0.9, 1.6); const o = { x, z, r: 1.15 * s, top: baseH(x, z) + 1.1 * s, name: 'ROCK SMASH!' }; rocks.push([x, z, s, o]); obstacles.push(o); }
+    if (zoneIce(z)) { const s = rr(0.8, 1.2); const o = { x, z, r: 1 * s, y: baseH(x, z), h: 2.9 * s * (0.9 + hash3(x, z, 2) * 0.5), cone: true, name: 'ICE SMASH!' }; spikes.push([x, z, s, o]); obstacles.push(o); }
+    else if (rnd() < 0.6) { const s = rr(0.8, 1.15); const o = { x, z, r: 1.25 * s, y: baseH(x, z), h: 6.8 * s * (0.9 + hash3(x, z, 1) * 0.25), cone: true, name: 'TIMBER!' }; pines.push([x, z, s, o]); obstacles.push(o); }
+    else { const s = rr(0.9, 1.6); const o = { x, z, r: 1.15 * s, y: baseH(x, z), h: 1.1 * s, name: 'ROCK SMASH!' }; rocks.push([x, z, s, o]); obstacles.push(o); }
   }
   function instanced(geo, material, list, place, shadow = true) {
     const m = new THREE.InstancedMesh(geo.userData.shared ? geo : own(geo), material, Math.max(1, list.length));
@@ -1354,7 +1366,8 @@ function genRange(a, b) {
     mesh.count = list.length; mesh.renderOrder = 2; cur.group.add(mesh); own(mesh);
   };
   if (ENDLESS) layPads([...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.pads).filter(p => p.z >= a && p.z < b
-    && !kickers.some(k => p.z + p.len > k.z0 - 2 && p.z < k.z1 + 2 && Math.abs(p.x - k.x) < k.hw + 3) && !rails.some(rl => p.z + p.len > rl.z0 && p.z < rl.z1 && Math.abs(p.x - rl.x) < 3)));
+    && !kickers.some(k => p.z + p.len > k.z0 - 2 && p.z < k.z1 + 2 && Math.abs(p.x - k.x) < k.hw + 3) && !rails.some(rl => p.z + p.len > rl.z0 && p.z < rl.z1 && Math.abs(p.x - rl.x) < 3)
+    && !obstacles.some(o => o.z > p.z - 8 && o.z < p.z + 55 && Math.abs(o.x - p.x - (cx(o.z) - cx(p.z))) < o.r + 3)));
   if (ENDLESS) {
     const men = [...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.men.filter(m => m.z >= a && m.z < b
       && !kickers.some(k => m.z > k.z0 - 4 && m.z < k.z1 + 4 && Math.abs(m.x - k.x) < k.hw + 1.5) && !rails.some(rl => m.z > rl.z0 - 6 && m.z < rl.z1 + 2 && Math.abs(m.x - rl.x) < 2)
@@ -1936,24 +1949,36 @@ function keepOnRun() {
 const noM = new THREE.Matrix4().makeScale(0, 0, 0);
 function smashed(x, y, z, name) {
   Combo.add({ clean: true, points: 200, tricks: 1 }); gainFlow(0.5); popup(name, 200, Combo.mult(), 'perfect');
-  r.boost = Math.min(1, r.boost + 0.06); S.shake = Math.max(S.shake, 0.3); S.slow = Math.max(S.slow, 0.05); S.padFx = Math.max(S.padFx || 0, 0.3);
+  r.boost = Math.max(0, r.boost - RUSH.smashCost); S.shake = Math.max(S.shake, 0.3); S.slow = Math.max(S.slow, 0.05); S.padFx = Math.max(S.padFx || 0, 0.3);
   emit(v1.set(x, y + 1, z), v2.copy(r.vel).multiplyScalar(0.8), 40, 7, 5);
   sfx.hit(0.5, 0.35, 1400); sfx.tone(160, 0.25, 'square', 0.08, 60);
 }
-function smashObstacle(o) {
+// Takes an obstacle out of the world: nothing can see it or touch it any more.
+function removeObstacle(o) {
   if (o.m) { o.m.setMatrixAt(o.i, noM); o.m.instanceMatrix.needsUpdate = true; }
-  if (o.h) { const i = HZ.indexOf(o.h); if (i >= 0) HZ.splice(i, 1); }
-  o.r = -9; o.near = true; // gone: nothing can touch it now
-  smashed(o.x, baseH(o.x, o.z), o.z, o.h ? 'SMASH!' : o.name);
+  if (o.hz) { const i = HZ.indexOf(o.hz); if (i >= 0) HZ.splice(i, 1); }
+  o.gone = o.near = true; o.r = -9;
+}
+// How wide an obstacle is at height y: trees and spikes narrow to a point, and falling things are solid all the way down.
+function widthAt(o, y) {
+  if (o.gone) return -1;
+  const h = y - o.y;
+  if (h > o.h || h < -1.7) return -1;
+  return o.cone ? o.r * Math.min(1, 1.15 - h / o.h) : o.r;
 }
 function hitObstacles() {
-  if (S.guard > 0) return false; // a broken shield protects you for a moment
   for (const o of obstacles) {
-    const dx = r.pos.x - o.x, dz = r.pos.z - o.z;
-    if (Math.abs(dz) > 3) continue;
-    const d = Math.hypot(dx, dz), min = o.r + 0.45;
-    if (d >= min || r.pos.y > o.top) continue;
-    if (S.smash > 0 && r.state !== 'crash' && (o.m || o.h)) { smashObstacle(o); continue; }
+    const dz = r.pos.z - o.z;
+    if (dz > 3 || dz < -3) continue;
+    const w = widthAt(o, r.pos.y);
+    if (w <= 0) continue;
+    const dx = r.pos.x - o.x, d = Math.hypot(dx, dz), min = w + 0.45;
+    if (d >= min) continue;
+    if (r.state !== 'crash' && (o.m || o.hz)) {
+      // just got up or shielded: knock it away instead of riding through it
+      if (S.guard > 0) { removeObstacle(o); emit(v1.set(o.x, o.y + 1, o.z), v2.copy(r.vel).multiplyScalar(0.6), 24, 5, 4); continue; }
+      if (S.smash > 0) { removeObstacle(o); smashed(o.x, o.y, o.z, o.hz ? 'SMASH!' : o.name); continue; }
+    }
     const nx = dx / (d || 1), nz = dz / (d || 1);
     r.pos.x = o.x + nx * min; r.pos.z = o.z + nz * min;
     const into = -(r.vel.x * nx + r.vel.z * nz);
@@ -2060,7 +2085,7 @@ function tickGround(dt, inp) {
   keepOnRun();
   if (hitObstacles()) return;
   const rl = railUnder(r.pos.x, r.pos.z);
-  if (rl && r.vel.z > 4 && Math.abs(Math.atan2(r.vel.x, r.vel.z)) < 0.8) { mountRail(rl); return; }
+  if (rl && r.vel.z > 4 && railY(rl, r.pos.z) - r.pos.y < 0.9 && Math.abs(Math.atan2(r.vel.x, r.vel.z)) < 0.8) { mountRail(rl); return; }
 
   g = ground(r.pos.x, r.pos.z);
   if (g.h - py > 0.7) {
@@ -2919,7 +2944,7 @@ function cpuGround(dt) {
   }
   for (const o of obstacles) {
     if (Math.abs(o.z - cpu.pos.z) > 2 || Math.hypot(cpu.pos.x - o.x, cpu.pos.z - o.z) > o.r + 0.45) continue;
-    if (cpu.pos.y <= o.top) { const s = cpu.pos.x >= o.x ? 1 : -1; cpu.pos.x = o.x + s * (o.r + 0.8); cpuCrash(); return; }
+    if (widthAt(o, cpu.pos.y) > 0) { const s = cpu.pos.x >= o.x ? 1 : -1; cpu.pos.x = o.x + s * (o.r + 0.8); cpuCrash(); return; }
   }
   const prevK = cpu.onK, g = ground(cpu.pos.x, cpu.pos.z);
   cpu.onK = g.k;
@@ -3530,7 +3555,7 @@ function restart(x = 0) {
   for (const p of pads) p.me = false;
   S.stars = 0;
   placeAtStart(x);
-  avaReset(); journeyReset();
+  avaReset(); journeyReset(); if (journeyOn()) packStart();
   Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, smash: 0, phase: 'count', countLeft: ENDLESS ? RUSH.count : T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
   if (ENDLESS) r.boost = RUSH.startBoost;
   updateCamera(0, true);
@@ -3567,7 +3592,7 @@ function endRun(finished) {
     $('results').classList.toggle('win', finished);
     $('reslbl').textContent = solo ? 'FINAL SCORE' : 'YOUR TIME';
     $('final').textContent = solo ? fmt(Combo.score) : finished ? fmtTime(S.raceT) : 'DNF';
-    $('bonus').textContent = !vs ? (solo ? 'Reached leg ' + (S.leg + 1) + (S.rivals ? '  ·  Blaze beaten ' + (S.rivals === 1 ? 'once' : S.rivals + ' times') : '') : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
+    $('bonus').textContent = !vs ? (solo ? 'Reached leg ' + (S.leg + 1) + (S.leg ? '  ·  Best checkpoint ' + ORD[S.best - 1] : '') + (S.kos ? '  ·  ' + S.kos + (S.kos === 1 ? ' knockout' : ' knockouts') : '') : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
     $('resstars').textContent = solo ? 'Coins  ' + S.stars + '  ·  ' + fmt(S.far - T.startZ) + ' m  ·  ' + MAP.name : 'Race  ·  ' + MAP.name;
     const nb = $('newbest'); nb.textContent = !solo ? '' : isBest ? 'NEW BEST ON THIS MAP!' : 'Best  ' + fmt(bests[mapId] || 0); nb.classList.toggle('yes', isBest);
     ui.standings.hidden = !mp && !vs;
@@ -3588,22 +3613,13 @@ function endRun(finished) {
 
 // ------------------------------------------------------------------ riding the journey (Classic Mode)
 const journeyOn = () => ENDLESS && mode === 'solo';
-const HZ = [], HZ_N = 48, WARN = 1.4;
+const HZ = [], HZ_N = 48, FALL = 0.7;
+// Seconds between something breaking loose and you reaching it: just enough to react, and less every leg.
+const lead = leg => Math.max(0.95, 1.35 - leg * 0.08);
 const hzM = new THREE.Object3D(), hzUp = new THREE.Vector3();
 const boulders = new THREE.InstancedMesh(rockGeometry(), rockMat, HZ_N), icicles = new THREE.InstancedMesh(icicleGeo, iceMat, HZ_N);
-const markTex = (() => {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(200,0,30,.5)'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
-  g.strokeStyle = '#ff2036'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 57, 0, 7); g.stroke();
-  g.fillStyle = '#ff2036'; g.fillRect(57, 30, 14, 42); g.fillRect(57, 82, 14, 14);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
-})();
-const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).rotateY(Math.PI),
-  new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), HZ_N);
-const beams = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 12, 1, true).translate(0, 4.5, 0),
-  new THREE.MeshBasicMaterial({ color: 0xff2036, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }), HZ_N);
-for (const m of [boulders, icicles, marks, beams]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
-boulders.castShadow = icicles.castShadow = true; marks.renderOrder = 3;
+for (const m of [boulders, icicles]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
+boulders.castShadow = icicles.castShadow = true;
 
 // Where one row of falling rocks or ice lands. The first aims at the rider's line, so standing still is never safe.
 // Every gap between two of them stays at least 6 m wide, so there is always a clear way through.
@@ -3616,55 +3632,76 @@ function rowSpots(row, lane, rand = Math.random) {
   }
   return out;
 }
+function dropRow(row, lane) {
+  const leg = S.leg, roll = row.kind === 'rock' && !row.single;
+  rowSpots(row, lane).forEach((u, i) => {
+    const x = cx(row.z) + u, y = baseH(x, row.z);
+    const h = { kind: row.kind, u, x, z: row.z, y, r: HZ_R[row.kind], t: -i * 0.06, side: u > 0 ? 1 : -1, down: false, ph: Math.random() * 6, roll: roll ? rr(3, 5 + Math.min(4, leg)) : 0 };
+    h.o = { hz: h, x: 1e5, z: row.z, r: h.r, y: y + 50, h: row.kind === 'ice' ? 2.6 : 2.2 };
+    HZ.push(h); obstacles.push(h.o);
+  });
+  S.shake = Math.max(S.shake, 0.16);
+  sfx.hit(0.35, 0.5, row.kind === 'ice' ? 2200 : 260);
+}
 function tickHazards(dt) {
-  const vz = Math.max(r.vel.z, 10);
-  if (S.phase === 'run' && r.state !== 'crash') for (const L of [legAt(r.pos.z), legAt(r.pos.z + 140)]) for (const row of L.rows) {
-    if (row.done || row.z - r.pos.z > vz * 2.5 + 4) continue;
-    row.done = true;
-    if (row.z - r.pos.z < vz * (WARN + 0.1)) continue; // too close to warn about: leave it out
-    const lane = r.pos.x - cx(r.pos.z);
-    rowSpots(row, lane).forEach((u, i) => {
-      const x = cx(row.z) + u;
-      HZ.push({ kind: row.kind, x, z: row.z, y: baseH(x, row.z), r: HZ_R[row.kind], t: -i * 0.08, side: u + lane > 0 ? 1 : -1, down: false, ph: Math.random() * 6 });
-    });
-    sfx.tone(row.kind === 'ice' ? 2400 : 900, 0.5, 'triangle', 0.05, row.kind === 'ice' ? 1500 : 300);
+  const vz = Math.max(r.vel.z, 10), z = r.pos.z, up = S.phase === 'run' && r.state !== 'crash';
+  if (up) {
+    const reach = vz * lead(S.leg), lane = r.pos.x + r.vel.x * 0.5 - cx(z + vz * 0.5);
+    for (const L of new Set([legAt(z), legAt(z + 100)])) {
+      for (const row of L.rows) if (!row.done && row.z - z < reach) { row.done = true; if (row.z - z > vz * 0.75) dropRow(row, lane); }
+      for (const l of L.logs) if (l.t < 0 && l.m && l.z - z < reach + vz * 0.1) { l.t = 0; sfx.hit(0.4, 0.5, 700); sfx.tone(140, 0.5, 'sawtooth', 0.05, 60); }
+      for (const c of L.cracks) if (c.t < 0 && c.m && c.z - z < reach + vz * 0.15) {
+        c.t = 0; c.m.visible = true; S.shake = Math.max(S.shake, 0.3); sfx.hit(0.5, 0.6, 3000); sfx.tone(90, 0.6, 'sawtooth', 0.08, 40);
+        if (!S.crackSeen) { S.crackSeen = true; banner('JUMP!', 'Boost will not save you'); }
+      }
+    }
+    // Ambushes: a rock or a block of ice can come down on your line at any moment.
+    if (z > S.ambZ) {
+      const at = z + reach, L = legAt(at);
+      S.ambZ = z + rr(90, 190) * Math.max(0.5, 1 - S.leg * 0.1);
+      const free = r.state === 'ground' && z > T.startZ + 60 && !keepClear(at - 12, at + 12) && !kickers.some(k => at > k.z0 - 12 && at < k.z1 + 6) && !rails.some(k => at > k.z0 - 6 && at < k.z1 + 6)
+        && !obstacles.some(o => Math.abs(o.z - at) < 9);
+      if (free) dropRow({ kind: L.zone === 'ice' ? 'ice' : 'rock', z: at, n: S.leg > 1 ? 2 : 1, single: true }, lane);
+      else S.ambZ = z + 25;
+    }
   }
-  let nb = 0, ni = 0, nm = 0;
+  for (const L of new Set([legAt(Math.max(T.startZ, z - 60)), legAt(z + 100)])) {
+    for (const l of L.logs) if (l.t >= 0 && l.t < FALL && l.m) {
+      l.t += dt; const p = Math.min(1, l.t / FALL); poseLog(l, p * p);
+      if (p === 1) { S.shake = Math.max(S.shake, 0.25); sfx.hit(0.5, 0.4, 300); for (let k = -2; k <= 2; k++) { const x = l.x + k * l.hl * 0.45; emit(v1.set(x, baseH(x, l.z) + 0.3, l.z), v2.set(0, 0, 0), 7, 4, 3); } }
+    }
+    for (const c of L.cracks) if (c.t >= 0 && c.t < 1 && c.m) { c.t += dt * 2.5; const s = Math.min(1, 0.1 + c.t); c.m.scale.set(1, s, s); }
+  }
+  let nb = 0, ni = 0;
   for (let i = HZ.length - 1; i >= 0; i--) {
-    const h = HZ[i]; h.t += dt;
-    if (h.z < r.pos.z - 40) { HZ.splice(i, 1); continue; }
-    if (!h.down && h.t >= WARN) {
+    const h = HZ[i], o = h.o; h.t += dt;
+    if (h.z < z - 40) { HZ.splice(i, 1); o.gone = true; continue; }
+    const p = clamp(h.t / FALL, 0, 1), q = 1 - p;
+    let px = h.x, py = h.y, pz = h.z;
+    if (h.kind === 'rock') {
+      // tumbles in from the side of the run, bouncing once, then rolls on a little
+      if (h.down && h.roll > 0) { h.z += h.roll * dt; h.roll -= 3.5 * dt; h.ph += h.roll * dt * 0.8; h.x = px = cx(h.z) + h.u; pz = h.z; h.y = py = baseH(px, pz); }
+      const up = Math.abs(Math.cos(p * Math.PI * 1.5)) * q * 14 + q * 4;
+      px += h.side * q * 26; pz -= q * 12; py = Math.max(h.y + up, baseH(px, pz));
+      if (nb < HZ_N) {
+        hzM.position.set(px, py + 0.75, pz); hzM.rotation.set(-q * 9 + h.ph, h.ph * 0.3, h.side * q * 9); hzM.scale.setScalar(h.r * 1.05);
+        hzM.updateMatrix(); boulders.setMatrixAt(nb++, hzM.matrix);
+      }
+    } else {
+      py = h.y + 17 * (1 - p * p);
+      if (ni < HZ_N) { hzM.position.set(px, py + 1.5, pz); hzM.rotation.set(0, h.ph, h.down ? 0.12 : 0); hzM.scale.set(1.1, 1, 1.1); hzM.updateMatrix(); icicles.setMatrixAt(ni++, hzM.matrix); }
+    }
+    o.x = px; o.y = py; o.z = pz; // what you see is what you hit, in the air too
+    if (!h.down && p === 1) {
       h.down = true;
-      obstacles.push({ h, x: h.x, z: h.z, r: h.r, top: h.y + (h.kind === 'ice' ? 2.6 : 2.1) });
       const near = clamp(1 - Math.abs(h.z - r.pos.z) / 60, 0, 1);
-      S.shake = Math.max(S.shake, near * (h.kind === 'ice' ? 0.12 : 0.22));
+      S.shake = Math.max(S.shake, near * (h.kind === 'ice' ? 0.14 : 0.24));
       sfx.hit(0.35 * near + 0.05, 0.4, h.kind === 'ice' ? 2600 : 320);
       emit(v1.set(h.x, h.y + 0.4, h.z), v2.set(0, 0, 0), 14, 5, 4);
     }
   }
-  for (const h of HZ) {
-    const p = clamp(h.t / WARN, 0, 1);
-    if (!h.down && nm < HZ_N) {
-      hzUp.copy(ground(h.x, h.z).n);
-      hzM.position.set(h.x, h.y + 0.08, h.z); hzM.quaternion.setFromUnitVectors(UP, hzUp); hzM.scale.setScalar((h.r + 0.6) * (0.55 + 0.45 * Math.min(1, p * 4)));
-      hzM.updateMatrix(); marks.setMatrixAt(nm, hzM.matrix);
-      hzM.quaternion.identity(); hzM.scale.set(h.r, 1 - 0.75 * p, h.r); hzM.updateMatrix(); beams.setMatrixAt(nm++, hzM.matrix); // shrinks as the time runs out
-    }
-    if (h.kind === 'rock' && nb < HZ_N) {
-      // tumbles in from the side of the run, bouncing once, and stops on its mark
-      const q = 1 - p, hop = Math.abs(Math.cos(p * Math.PI * 1.5)) * q * 14;
-      hzM.position.set(h.x + h.side * q * 26, h.y + 0.75 + hop + q * 4, h.z - q * 12);
-      hzM.rotation.set(-q * 9 + h.ph, h.ph, h.side * q * 9); hzM.scale.setScalar(h.r * 1.05);
-      hzM.updateMatrix(); boulders.setMatrixAt(nb++, hzM.matrix);
-    } else if (h.kind === 'ice' && ni < HZ_N) {
-      // hangs and trembles, cracks loose, then drops
-      const f = clamp((p - 0.5) / 0.5, 0, 1), sh = p < 0.5 ? Math.sin(h.t * 70) * 0.09 * p * 2 : 0;
-      hzM.position.set(h.x + sh, h.y + 1.5 + 13 * (1 - f * f), h.z); hzM.rotation.set(0, h.ph, h.down ? 0.12 : 0); hzM.scale.set(1.1, 1, 1.1);
-      hzM.updateMatrix(); icicles.setMatrixAt(ni++, hzM.matrix);
-    }
-  }
-  boulders.count = nb; icicles.count = ni; marks.count = beams.count = nm;
-  for (const m of [boulders, icicles, marks, beams]) m.instanceMatrix.needsUpdate = true;
+  boulders.count = nb; icicles.count = ni;
+  boulders.instanceMatrix.needsUpdate = icicles.instanceMatrix.needsUpdate = true;
 }
 
 // Bowling over snowmen: points and boost, worth more the longer the streak.
@@ -3687,71 +3724,155 @@ function hitMen(dt) {
   }
 }
 
-// Fallen logs: jump over or steer round.
+// Fallen trunks: jump, boost through, or get round the end. A crack crosses the whole run: jump it.
 function tickLogs() {
   if (S.lastZ == null) return;
-  for (const l of legAt(r.pos.z).logs) {
+  const L = legAt(r.pos.z);
+  for (const c of L.cracks) {
+    if (c.done || c.z <= S.lastZ || c.z > r.pos.z) continue;
+    c.done = true;
+    if (c.t < 0 || r.state === 'crash') continue;
+    if (r.state === 'ground' && !(S.guard > 0)) {
+      r.vel.multiplyScalar(0.3); crash(); r.pos.z = c.z + 5; r.pos.y = ground(r.pos.x, r.pos.z).h; // out on the far side
+      if (r.state === 'crash') popup('INTO THE CRACK', 0, 0, 'bail');
+    } else if (r.state === 'air') { Combo.add({ clean: true, points: 250, tricks: 1 }); gainFlow(1); popup('CRACK JUMP', 250, Combo.mult(), 'perfect'); sfx.tone(700, 0.14, 'triangle', 0.07, 1300); }
+  }
+  for (const l of L.logs) {
     if (l.done || l.z <= S.lastZ || l.z > r.pos.z) continue;
     l.done = true;
     const u = r.pos.x - l.x;
-    if (Math.abs(u) > l.hl + 0.25 || r.state === 'crash') continue;
-    const top = lerp(l.y0, l.y1, clamp((u + l.hl) / (2 * l.hl), 0, 1)) + 0.55;
+    if (l.t < FALL * 0.85 || Math.abs(u) > l.hl + 0.25 || r.state === 'crash') continue;
+    const top = lerp(l.y0, l.y1, clamp((u + l.hl) / (2 * l.hl), 0, 1)) + 0.65;
+    const burst = () => { l.m.visible = false; for (let k = -2; k <= 2; k++) emit(v1.set(l.x + k * l.hl * 0.4, r.pos.y + 0.5, l.z), v2.copy(r.vel).multiplyScalar(0.6), 10, 5, 4); };
     if (r.pos.y >= top) {
       Combo.add({ clean: true, points: 150, tricks: 1 }); gainFlow(0.5); popup('LOG JUMP', 150, Combo.mult(), ''); sfx.tone(700, 0.12, 'triangle', 0.06, 1100);
-    } else if (S.smash > 0) { l.m.visible = false; smashed(r.pos.x, r.pos.y, l.z, 'LOG SMASH!'); }
-    else if (!(S.guard > 0) && r.vel.length() > T.crashSpeed) { r.pos.z = l.z - 0.7; r.vel.multiplyScalar(0.3); r.grind = null; crash(); }
+    } else if (S.smash > 0) { burst(); smashed(r.pos.x, r.pos.y, l.z, 'LOG SMASH!'); }
+    else if (S.guard > 0) burst();
+    else if (r.vel.length() > T.crashSpeed) { r.vel.multiplyScalar(0.3); r.grind = null; crash(); burst(); } // it breaks, so you never slide through it
   }
 }
 
-// Blaze races you to a gate 300 m down. His speed depends only on the leg, never on where you are.
-const BLAZE = { on: false, x: 0, y: 0, z: 0, vy: 0, sv: 0, air: false, head: 0, lane: 0, v: 0, gate: 0, t: 0, res: '', M: makeRider({ j: 2, b: 3, h: 0, c: 2 }), tag: nameTag('BLAZE', 1), n: new THREE.Vector3(0, 1, 0) };
-BLAZE.M.root.visible = BLAZE.tag.visible = false;
+// The pack: five rivals ride the whole mountain with you. Each has their own pace. They steer round trouble, jump
+// trunks and cracks, fall when they get it wrong, and barge you when you ride beside them.
+const ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
+const cutFor = leg => Math.max(1, 4 - leg); // the place you need at the checkpoint
+const PACK = [['TANK', 36, 3, 0.7], ['NOVA', 38, 1, 0.2], ['FROST', 39.5, 4, 0.4], ['VIPER', 41, 0, 0.9], ['BLAZE', 42.5, 2, 0.8]].map(([name, pace, j, mean], i) => {
+  const M = makeRider({ j, b: (i + 1) % 4, h: i % 3, c: (i + 2) % 3 }), tag = nameTag(name, j);
+  const casters = []; M.root.traverse(o => { if (o.castShadow) { casters.push(o); o.castShadow = false; } });
+  M.root.visible = tag.visible = false;
+  return { name, pace, mean, M, tag, i, casters, shadow: false, n: new THREE.Vector3(0, 1, 0), x: 0, y: 0, z: 0, v: 0, vy: 0, sv: 0, air: false, head: 0, lane: 0, down: 0, safe: 0, cool: 0, think: 0 };
+});
 const LINES = {
-  go: ['Beat me to the gate!', 'You again? Race me!', 'Last one down buys cocoa!', 'Try to keep up!'],
-  win: ['What?! Lucky line!', 'My board was cold!', 'Next time, rookie!', 'Okay. That was fast.'],
-  lose: ['Too slow!', 'Eat my powder!', 'Was that a race?', 'See you at the next gate!'],
+  pass: ['Too slow!', 'Eat my powder!', 'Move over!', 'See you at the bottom!', 'Is that all you have?'],
+  hit: ['Watch it!', 'My line!', 'Out of my way!'],
+  ko: ['Hey!', 'You will pay for that!', 'Oof!'],
 };
 const line = k => LINES[k][Math.floor(Math.random() * LINES[k].length)];
-const blazeSpeed = leg => Math.min(T.blazeMax, T.blazeV * Math.sqrt(tanS / 0.268) + leg * T.blazeUp); // steeper maps are faster for everyone
-function startBlaze(e, leg) {
-  const u = r.pos.x - cx(r.pos.z);
-  Object.assign(BLAZE, { on: true, z: r.pos.z, lane: u > 0 ? u - 5 : u + 5, v: blazeSpeed(leg), gate: e.z1, t: 0, res: '', air: false, vy: 0, sv: 0 });
-  BLAZE.x = cx(BLAZE.z) + BLAZE.lane; BLAZE.y = ground(BLAZE.x, BLAZE.z).h;
-  say(leg === 0 ? LINES.go[0] : line('go')); sfx.tone(523, 0.12, 'square', 0.06); sfx.tone(784, 0.2, 'square', 0.06, 784, 0.12);
+let sayCool = 0;
+function packHide() { for (const B of PACK) B.M.root.visible = B.tag.visible = false; }
+function packStart() {
+  PACK.forEach((B, i) => {
+    const u = [-12, -7.5, 5, 9.5, -3.5][i], z = T.startZ + 5 + i * 5; // you start last
+    Object.assign(B, { x: cx(z) + u, z, lane: u, v: 21, vy: 0, sv: 0, air: false, head: 0, down: 0, safe: 0, cool: 0, think: 0, ph: Math.random() * 6 });
+    B.y = ground(B.x, z).h; B.n.set(0, 1, 0);
+  });
+  sayCool = 4;
 }
-function endBlaze(won) {
-  BLAZE.res = won ? 'win' : 'lose';
-  if (won) {
-    const pts = 2000 * flowMul(); Combo.score += pts; S.rivals++;
-    popup('BLAZE BEATEN', pts, 0, 'perfect'); sfx.bank();
-  } else { popup('BLAZE WINS', 0, 0, 'bail'); sfx.tone(330, 0.3, 'sawtooth', 0.05, 160); }
-  say(line(won ? 'win' : 'lose')); BLAZE.t = 0;
+const packPlace = z => 1 + PACK.filter(B => B.z > z).length;
+// Look about a second and a half ahead and pick the emptiest lane near the one they are in.
+function packLane(B) {
+  const w = halfW(B.z) - 3, u0 = B.x - cx(B.z), look = B.v * 1.4, near = [];
+  for (const o of obstacles) if (!o.gone && o.z > B.z - 1 && o.z < B.z + look) near.push(o);
+  const dz = r.pos.z - B.z, chase = B.mean > 0.5 && Math.abs(dz) < 7 && r.state === 'ground' && B.cool <= 0 ? r.pos.x - cx(r.pos.z) : null;
+  let best = 1e9, out = u0;
+  for (let u = -w; u <= w; u += 2) {
+    let c = Math.abs(u - u0) * 0.1 + Math.abs(u) * 0.04 + Math.abs(u - Math.sin(B.z * 0.012 + B.ph) * w * 0.6) * 0.05;
+    if (chase != null) c += Math.abs(u - chase) * 0.25;
+    for (const o of near) { const g = Math.abs(cx(o.z) + u - o.x) - o.r; if (g < 1.6) c += (1.6 - g) * 6; }
+    for (const q of PACK) if (q !== B && Math.abs(q.z - B.z) < 6) { const g = Math.abs(q.x - cx(B.z) - u); if (g < 2.2) c += (2.2 - g) * 1.5; }
+    if (c < best) { best = c; out = u; }
+  }
+  B.lane = out;
 }
-function tickBlaze(dt) {
-  const B = BLAZE;
-  if (!B.on) return;
-  B.t += dt;
-  // both can cross in the same frame: whoever is further past the gate got there first
-  const mine = r.pos.z >= B.gate, his = B.z + B.v * dt >= B.gate;
-  B.z += B.v * dt;
-  if (!B.res && S.phase === 'run' && (mine || his)) endBlaze(mine && (!his || r.pos.z >= B.z));
-  if (B.res && B.t > 4) { B.on = false; B.M.root.visible = B.tag.visible = false; return; }
-  // his line: weaves a little, stays on the run and goes round rails
-  let lane = clamp(B.lane + Math.sin(B.z * 0.035) * 3, -halfW(B.z) + 4, halfW(B.z) - 4);
-  for (const rl of rails) if (rl.z1 > B.z - 2 && rl.z0 < B.z + 30 && Math.abs(cx(B.z) + lane - rl.x) < 2) lane = rl.x - cx(B.z) + 2.6;
-  const ox = B.x; B.x += clamp(cx(B.z) + lane - B.x, -14 * dt, 14 * dt);
-  const g = ground(B.x, B.z), up = dt ? (g.h - B.y) / dt : 0;
-  if (B.air) { B.vy -= RUSH.airG * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; emit(v1.set(B.x, B.y, B.z), v2.set(0, 0, B.v * 0.3), 14, 2, 2); } }
+function packFall(B, t) { B.down = t; B.v *= 0.35; B.air = false; emit(v1.set(B.x, B.y + 0.5, B.z), v2.set(0, 0, B.v), 26, 4, 3); }
+function packStep(B, dt) {
+  B.cool = Math.max(0, B.cool - dt); B.safe = Math.max(0, B.safe - dt);
+  const gap = B.z - r.pos.z;
+  if (B.down > 0) {
+    B.down -= dt; B.v = Math.max(5, B.v - 20 * dt);
+    if (B.down <= 0) { B.safe = 1.2; B.v = 20; B.M.pivot.rotation.set(0, 0, 0); }
+  } else {
+    // Own pace, faster each leg. Far ahead they ease off a little; far behind they dig in, so the race stays close.
+    const catchUp = S.phase === 'done' ? 1 : gap > 0 ? 1 - clamp((gap - 35) / 160, 0, 0.3) : 1 + clamp((-gap - 4) / 90, 0, 0.22);
+    const want = (B.pace + Math.min(S.leg, 8) * 1.7) * Math.sqrt(Math.sqrt(tanS / 0.268)) * (1 + 0.05 * Math.sin(B.z * 0.011 + B.ph)) * catchUp;
+    B.v += clamp(want - B.v, -10 * dt, 13 * dt);
+  }
+  const z0 = B.z; B.z += B.v * dt;
+  if (B.z < r.pos.z - 30) B.z = r.pos.z - 30; // behind the camera: never out of the race
+  if ((B.think -= dt) <= 0) { B.think = 0.12; packLane(B); }
+  const ox = B.x; B.x += clamp(cx(B.z) + B.lane - B.x, -13 * dt, 13 * dt);
+  // jump trunks and cracks
+  if (!B.air && B.down <= 0) for (const L of [legAt(B.z), legAt(B.z + 12)]) {
+    if (L.logs.some(l => l.z > B.z && l.z - B.z < 7 && l.m?.visible && Math.abs(l.x - B.x) < l.hl + 1) || L.cracks.some(c => c.t >= 0 && c.z > B.z && c.z - B.z < 7)) {
+      B.air = true; B.vy = (B.y - (B.py ?? B.y)) / dt + 8.5; break;
+    }
+  }
+  if (B.down <= 0 && B.safe <= 0) for (const o of obstacles) {
+    if (o.z < z0 - 1.5 || o.z > B.z + 1.5 || Math.abs(o.x - B.x) > 3) continue;
+    const w = widthAt(o, B.y); if (w > 0 && Math.hypot(o.x - B.x, o.z - B.z) < w + 0.3) { packFall(B, 1.3); break; }
+  }
+  for (const m of MEN) if (!m.hit && m.z > z0 - 0.8 && m.z <= B.z + 0.8 && Math.abs(m.x - B.x) < 1.2 && B.y < baseH(m.x, m.z) + 2) {
+    m.hit = true; m.m.setMatrixAt(m.i, noM); m.m.instanceMatrix.needsUpdate = true; emit(v1.set(m.x, B.y + 1, m.z), v2.set(0, 0, B.v * 0.7), 14, 4, 3); // they take snowmen too
+  }
+  B.py = B.y;
+  const g = ground(B.x, B.z), up = (g.h - B.y) / dt;
+  if (B.air) { B.vy -= RUSH.airG * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; } }
   else if (B.sv && up < B.sv - 5) { B.air = true; B.vy = B.sv; B.y += B.vy * dt; }
   else { B.sv = up; B.y = g.h; }
   B.n.lerp(B.air ? UP : g.n, Math.min(1, dt * 12)).normalize();
-  if (dt) B.head = lerp(B.head, Math.atan2(B.x - ox, B.v * dt), Math.min(1, dt * 6));
-  const M = B.M, turn = Math.sin(B.z * 0.035 + 1.5);
-  M.root.visible = true; M.root.position.set(B.x, B.y, B.z);
-  basisQuat(B.n, B.head, q1); M.pivot.quaternion.slerp(q1.multiply(q2.setFromAxisAngle(AZ, turn * 0.2)), Math.min(1, dt * 12));
-  poseRider(M, dt || 0.016, { st: B.air ? 'air' : 'ground', c: B.air ? 0.5 : 0.3, tuck: 0.35, ix: turn * 0.5, grab: B.air ? 'indy' : null, ga: B.air ? 1 : 0, bal: 0 });
-  B.tag.visible = true; B.tag.position.set(B.x, B.y + 2.4, B.z);
-  if (!B.air && Math.random() < 0.5) emit(v1.set(B.x, B.y, B.z - 0.6), v2.set(0, 0, B.v * 0.3), 1, 1.2, 1.2);
+  B.head = lerp(B.head, Math.atan2(B.x - ox, Math.max(5, B.v) * dt), Math.min(1, dt * 7));
+}
+// You and a rival at the same spot: boosting knocks them out, otherwise you both get shoved.
+function packContact(B) {
+  if (B.cool > 0 || B.down > 0 || r.state === 'crash' || r.state === 'grind' || S.guard > 0 || S.phase !== 'run') return;
+  const dx = r.pos.x - B.x, dz = r.pos.z - B.z;
+  if (Math.abs(dx) > 1.15 || Math.abs(dz) > 1.6 || Math.abs(r.pos.y - B.y) > 1.5) return;
+  B.cool = 1;
+  if (S.smash > 0) {
+    packFall(B, 2.2); S.kos++; r.boost = Math.max(0, r.boost - RUSH.smashCost);
+    const pts = 750 * flowMul(); Combo.score += pts; gainFlow(1); popup('KNOCKOUT  ' + B.name, pts, 0, 'perfect'); say(line('ko'), B.name);
+    S.shake = Math.max(S.shake, 0.35); S.slow = Math.max(S.slow, 0.08); sfx.hit(0.6, 0.3, 900); sfx.tone(200, 0.3, 'square', 0.08, 70);
+  } else {
+    const s = Math.sign(dx) || 1;
+    r.vel.x += s * (9 + Math.min(4, S.leg)); r.vel.multiplyScalar(0.92); B.x -= s * 0.8; B.v *= 0.95; r.wobble = 0.9;
+    S.shake = Math.max(S.shake, 0.25); sfx.hit(0.45, 0.2, 600);
+    if (sayCool <= 0) { say(line('hit'), B.name); sayCool = 6; }
+  }
+}
+function tickPack(dt) {
+  sayCool -= dt;
+  if (dt) for (const B of PACK) for (let n = Math.max(1, Math.ceil(B.v * dt / 0.9)), h = dt / n; n > 0; n--) packStep(B, h);
+  for (const B of PACK) {
+    if (dt) packContact(B);
+    const d = B.z - r.pos.z, show = d > -14 && d < 260, M = B.M;
+    M.root.visible = show; B.tag.visible = show && d < 120;
+    if (!show) continue;
+    if (B.shadow !== (!coarse && d < 30)) { B.shadow = !B.shadow; for (const o of B.casters) o.castShadow = B.shadow; } // only nearby rivals cast shadows
+    M.root.position.set(B.x, B.y, B.z); B.tag.position.set(B.x, B.y + 2.4, B.z);
+    const turn = clamp(-(B.head - Math.atan(cxSlope(B.z))) * 2, -1, 1), st = B.down > 0 ? 'crash' : B.air ? 'air' : 'ground';
+    if (B.down > 0) { M.pivot.rotation.x += 7 * dt * Math.min(1, B.down); M.pivot.rotation.z += 5 * dt * Math.min(1, B.down); }
+    else { basisQuat(B.n, B.head, q1); M.pivot.quaternion.slerp(q1.multiply(q2.setFromAxisAngle(AZ, turn * 0.35)), Math.min(1, (dt || 1) * 12)); }
+    poseRider(M, dt || 0.016, { st, c: B.air ? 0.5 : 0.3, tuck: S.phase === 'count' ? 0 : 0.35, ix: turn, grab: B.air ? 'indy' : null, ga: B.air ? 1 : 0, bal: 0 });
+    if (dt && !B.air && d < 90 && Math.random() < 0.4) emit(v1.set(B.x, B.y, B.z - 0.6), v2.set(0, 0, B.v * 0.3), 1, 1.2, 1.2);
+  }
+  if (!dt || S.phase !== 'run') return;
+  const p = packPlace(r.pos.z);
+  if (p > S.place && sayCool <= 0 && r.state !== 'crash') {
+    const B = PACK.filter(q => q.z > r.pos.z).sort((a, b) => a.z - b.z)[0];
+    if (B && B.z - r.pos.z < 12) { say(line('pass'), B.name); sayCool = 5; }
+  }
+  if (p === 1 && S.place > 1) { popup('YOU TAKE THE LEAD', 0, 0, 'perfect'); sfx.tone(660, 0.12, 'square', 0.05); sfx.tone(990, 0.18, 'square', 0.05, 990, 0.1); }
+  S.place = p;
 }
 
 // Powers last until the next checkpoint.
@@ -3786,63 +3907,57 @@ function magnetCoins(dt) {
   }
 }
 function passCheckpoint(L) {
-  S.leg = L.i + 1;
+  const place = packPlace(L.z1), need = cutFor(L.i), in_ = place <= need;
+  S.leg = L.i + 1; S.best = Math.min(S.best, place);
   let got = null, best = 4.3;
-  for (const q of L.arches) { const d = Math.abs(r.pos.x - q.x); if (d < best) { best = d; got = q.p; } }
-  S.power = got;
-  const life = S.lives > 0 && S.lives < T.lives;
+  for (const q of L.arches) {
+    const d = Math.abs(r.pos.x - q.x);
+    if (d < best) { best = d; got = q.p; }
+    if (Math.abs(d - 3.7) < 0.6 && r.pos.y < baseH(q.x, L.z1) + 3) { r.vel.x += Math.sign(r.pos.x - q.x) * (d < 3.7 ? -5 : 5); r.vel.multiplyScalar(0.85); S.shake = 0.3; sfx.hit(0.4, 0.2, 500); } // clipped a post
+  }
+  S.power = in_ ? got : null;
+  const life = in_ && S.lives > 0 && S.lives < T.lives;
   if (life) S.lives++;
+  const pts = [3000, 1800, 1000, 500, 200, 0][place - 1] * flowMul(); Combo.score += pts;
   AVA.z = Math.min(AVA.z, r.pos.z - T.avaLead); AVA.grace = T.avaGrace;
-  banner(got ? POWERS[got].name + '!' : 'CHECKPOINT!', got ? POWERS[got].tip : 'You missed the arches: no power this time', got ? POWERS[got].css : '');
+  const nx = cutFor(S.leg), goal = nx === 1 ? 'Next: finish FIRST' : 'Next: finish in the TOP ' + nx;
+  banner(ORD[place - 1] + ' PLACE', !in_ ? 'Needed ' + (need === 1 ? '1ST' : 'TOP ' + need) + ': no power or life' : (got ? POWERS[got].name + '  ·  ' : '') + goal, in_ ? (got ? POWERS[got].css : 'var(--lime)') : '');
+  popup('CHECKPOINT  ' + ORD[place - 1], pts, 0, in_ ? 'perfect' : 'bail');
   if (life) popup('+1 LIFE', 0, 0, 'perfect');
-  popup('LEG ' + (S.leg + 1) + '  ·  ' + (legAt(L.z1 + 5).zone === 'ice' ? 'ICE CAVES' : 'PINE FOREST'), 0, 0, 'bank');
-  sfx.bank();
+  if (in_) sfx.bank(); else sfx.tone(330, 0.4, 'sawtooth', 0.05, 140);
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 30, 5, 4);
 }
-const EV_TXT = {
-  logs: ['LOGS', 'FALLEN LOGS!', 'Jump, go round or boost through'], rock: ['ROCKFALL', 'ROCKFALL!', 'Dodge the red marks'],
-  ice: ['ICEFALL', 'ICEFALL!', 'Dodge the red marks'], rival: ['BLAZE', '', ''],
-};
-// The avalanche hangs back during falling hazards and around checkpoints, then pushes hard again.
+// The avalanche hangs back only around checkpoints, then pushes hard again.
 function avaCalm() {
   const z = r.pos.z, L = legAt(z);
-  return z > L.z1 - 100 || (L.i > 0 && z < L.z0 + 80) || L.ev.some(e => (e.kind === 'rock' || e.kind === 'ice') && z > e.z0 - 30 && z < e.z1 + 10);
+  return z > L.z1 - 60 || (L.i > 0 && z < L.z0 + 60);
 }
 let bannerT = 0, sayT = 0;
 function banner(title, sub, css) {
   ui.evt.textContent = title; ui.evs.textContent = sub; ui.event.style.setProperty('--c', css || 'var(--pink)');
   ui.event.classList.remove('on'); void ui.event.offsetWidth; ui.event.classList.add('on'); bannerT = 2.2;
 }
-function say(text) { ui.saytext.textContent = text; ui.say.classList.remove('on'); void ui.say.offsetWidth; ui.say.classList.add('on'); sayT = 2.6; }
+function say(text, who = 'BLAZE') { ui.say.firstChild.textContent = who; ui.saytext.textContent = text; ui.say.classList.remove('on'); void ui.say.offsetWidth; ui.say.classList.add('on'); sayT = 2.6; }
 function journeyReset() {
-  HZ.length = 0; boulders.count = icicles.count = marks.count = beams.count = 0;
-  BLAZE.on = false; BLAZE.M.root.visible = BLAZE.tag.visible = false;
-  Object.assign(S, { leg: 0, power: null, guard: 0, rivals: 0, menN: 0, menT: 0, menRow: null }); r.dj = false;
+  HZ.length = 0; boulders.count = icicles.count = 0; packHide();
+  Object.assign(S, { leg: 0, power: null, guard: 0, best: 6, kos: 0, place: 6, ambZ: T.startZ + 90, menN: 0, menT: 0, menRow: null }); r.dj = false;
   bannerT = sayT = 0; ui.event.classList.remove('on'); ui.say.classList.remove('on'); ui.leg.classList.remove('on');
 }
 function tickJourney(dt) {
-  if (!journeyOn() || (S.phase !== 'run' && S.phase !== 'done')) { if (ui.leg.classList.contains('on')) ui.leg.classList.remove('on'); return; }
+  if (!journeyOn() || (S.phase !== 'run' && S.phase !== 'done')) { if (ui.leg.classList.contains('on')) ui.leg.classList.remove('on'); if (journeyOn() && S.phase === 'count') tickPack(0); return; }
   if (bannerT > 0 && (bannerT -= dt) <= 0) ui.event.classList.remove('on');
   if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on');
-  tickHazards(dt); tickBlaze(dt);
+  tickHazards(dt); tickPack(dt);
   if (S.phase !== 'run') { ui.leg.classList.remove('on'); return; }
   S.guard = Math.max(0, S.guard - dt); S.smash = Math.max(0, S.smash - dt);
   rider.visible = !(S.guard > 0) || Math.sin(S.guard * 40) > -0.3;
   tickLogs(); hitMen(dt); magnetCoins(dt);
   const L = legAt(S.leg * LEG + T.startZ + 1), z = r.pos.z;
   if (z >= L.z1) passCheckpoint(L);
-  for (const e of L.ev) {
-    if (e.kind === 'rival') { if (!e.told && z >= e.z0 && z < e.z1 - 100 && r.state !== 'crash') { e.told = true; startBlaze(e, L.i); } }
-    else if (!e.told && z >= e.z0 - 35) { e.told = true; banner(EV_TXT[e.kind][1], EV_TXT[e.kind][2]); sfx.beep(false); }
-  }
-  // what is coming next, and how far
-  let txt;
-  ui.leg.classList.toggle('vs', BLAZE.on && !BLAZE.res);
-  if (BLAZE.on && !BLAZE.res) { const d = Math.round(z - BLAZE.z); txt = 'GATE  ' + Math.max(0, Math.round(BLAZE.gate - z)) + ' M  ·  ' + (d >= 0 ? 'YOU LEAD' : 'BLAZE +' + -d + ' M'); }
-  else {
-    const now = L.ev.find(e => e.kind !== 'rival' && z >= e.z0 && z < e.z1), nx = L.ev.find(e => e.z0 > z);
-    txt = now ? EV_TXT[now.kind][0] : nx ? EV_TXT[nx.kind][0] + '  ' + Math.round(nx.z0 - z) + ' M' : 'CHECKPOINT  ' + Math.max(0, Math.round(L.z1 - z)) + ' M';
-  }
+  // where you stand, and what the checkpoint asks for. What is coming is for you to find out.
+  const now = legAt(z), need = cutFor(now.i), left = Math.max(0, Math.round(now.z1 - z));
+  const txt = ORD[S.place - 1] + ' / 6  ·  ' + (need === 1 ? 'NEED 1ST' : 'NEED TOP ' + need) + '  ·  ' + left + ' M';
+  ui.leg.classList.add('vs'); ui.legnow.style.color = S.place <= need ? 'var(--lime)' : '#ff7aa8';
   put(ui.legnow, 'lg', txt); put(ui.legn, 'ln', 'LEG ' + (S.leg + 1));
   ui.legbar.style.width = clamp((z - L.z0) / LEG, 0, 1) * 100 + '%'; ui.leg.classList.add('on');
   if (last.pw !== S.power) {
@@ -3864,7 +3979,7 @@ function step(dt) {
     if (S.countLeft <= 0) {
       Object.assign(S, { phase: 'run', control: true, hold: false, goFlash: 1 });
       r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.start : 4);
-      if (ENDLESS) banner(coarse ? 'HOLD BOOST!' : 'HOLD SHIFT!', 'Boost smashes rocks, trees and logs', 'var(--lime)');
+      if (ENDLESS) banner('FINISH TOP 4!', coarse ? 'Hold BOOST to pass and smash' : 'Hold SHIFT to pass and smash', 'var(--lime)');
       sfx.beep(true);
     }
   } else if (S.phase === 'run') {
@@ -3884,10 +3999,12 @@ function step(dt) {
   tickAvalanche(sim);
 
   const inp = control();
-  if (r.state === 'ground') tickGround(sim, inp);
-  else if (r.state === 'air') tickAir(sim, inp);
-  else if (r.state === 'grind') tickGrind(sim, inp);
-  else tickCrash(sim);
+  for (let n = Math.max(1, Math.ceil(r.vel.length() * sim / 0.9)), h = sim / n; n > 0; n--) {
+    if (r.state === 'ground') tickGround(h, inp);
+    else if (r.state === 'air') tickAir(h, inp);
+    else if (r.state === 'grind') tickGrind(h, inp);
+    else tickCrash(h);
+  }
   if (S.phase === 'run') { hitPads(); if (ENDLESS) { collectStars(); closeCalls(); } }
   tickJourney(sim);
   S.lastZ = r.pos.z;
@@ -3965,7 +4082,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
-  RUSH, MEN, JN, HZ, BLAZE, legAt, rowSpots, HZ_R, WARN, keepClear, blazeSpeed, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  RUSH, MEN, JN, HZ, PACK, packPlace, cutFor, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
