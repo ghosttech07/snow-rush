@@ -54,9 +54,7 @@ body:not(.endless) #flow{display:none}
 #event b{display:block;font:400 clamp(30px,5.6vw,68px)/1.05 'Russo One',sans-serif;color:#fff;text-shadow:0 4px 0 rgba(10,8,28,.75),0 0 22px rgba(10,8,28,.6)}
 #event span{display:inline-block;margin-top:8px;padding:5px 14px 4px;background:var(--panel);border-left:5px solid var(--c);font:700 clamp(13px,1.5vw,18px) Rubik,sans-serif}
 @keyframes evin{0%{opacity:0;transform:scale(1.35)}100%{opacity:1;transform:none}}
-#say{position:absolute;left:50%;top:39%;transform:translateX(-50%);display:none;white-space:nowrap;font:700 clamp(15px,1.8vw,22px) Rubik,sans-serif}#say.on{display:flex;animation:sayin .2s ease-out}
-#say b{background:#ff1470;padding:8px 12px 7px;font:400 .85em/1.3 'Russo One',sans-serif}#say span{background:var(--panel);padding:8px 14px 7px}
-@keyframes sayin{0%{opacity:0;translate:0 10px}}
+
 #power{display:inline-flex;width:30px;height:30px;padding:4px;background:var(--panel);box-sizing:border-box}#power[hidden]{display:none}#power svg{width:100%;height:100%;fill:currentColor}
 #ava{position:absolute;left:50%;top:calc(var(--top) + 46px);transform:translateX(-50%);display:none;padding:6px 16px;background:var(--panel);border-bottom:4px solid #9fc4ff;font:800 italic clamp(13px,1.6vw,20px) Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap}
 #ava.on{display:block}
@@ -326,7 +324,7 @@ body.touch .hint,body.touch #speed{display:none}
 @media (max-height:520px){
   #score{font-size:30px}#scorebox .tag{font-size:12px}#boost{margin-top:6px}#stars{margin-top:4px;font-size:16px}#combo{margin-top:6px;font-size:15px}
   #timerbox{font-size:22px;padding:6px 12px 6px 10px}#topbtns{top:calc(var(--top) + 50px)}#board{top:calc(var(--top) + 104px);width:170px;font-size:12px}.ranks li{padding:3px 8px}
-  #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}#say{top:56%}#ava{padding:3px 10px;left:41%;font-size:12px}
+  #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}#ava{padding:3px 10px;left:41%;font-size:12px}
   #feed{bottom:auto;top:calc(var(--top) + 178px);gap:5px}.row span{font-size:14px;padding:4px 9px 3px}
   #air{top:50%;font-size:22px}#count{top:18%;font-size:76px}#balance,#charge{top:62%}
   #touch .big{width:84px;height:84px}#touch .mid{width:60px;height:60px}#stick{top:calc(100% - 96px - var(--sb))}
@@ -343,7 +341,7 @@ body.touch .hint,body.touch #speed{display:none}
   #play{min-height:50px;font-size:22px}#vs-open,#multi{font-size:15px;min-height:44px}
   #lb-open,#acc-open,#howto{font-size:12px;min-height:38px;margin-top:0}#lb-open,#acc-open{grid-column:span 3}#howto{grid-column:span 6}
 }
-@media (prefers-reduced-motion:reduce){.row,#event.on,#say.on{animation:none}#intro .logo b,#intro .logo::after,.tagline,.press,#intro.out .introbox{animation:none;opacity:1;transform:none}#intro .logo::after{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.row,#event.on{animation:none}#intro .logo b,#intro .logo::after,.tagline,.press,#intro.out .introbox{animation:none;opacity:1;transform:none}#intro .logo::after{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -355,7 +353,6 @@ body.touch .hint,body.touch #speed{display:none}
   <div id="leg"><p><span id="legn">LEG 1</span><b id="legnow"></b></p><i><u id="legbar"></u></i></div>
   <div id="ava"><span id="avatext">AVALANCHE</span></div>
   <div id="event"><b id="evt"></b><span id="evs"></span></div>
-  <div id="say"><b>BLAZE</b><span id="saytext"></span></div>
   <div id="scorebox">
     <span class="tag">SCORE</span>
     <div id="score" class="num">0</div>
@@ -416,7 +413,7 @@ body.touch .hint,body.touch #speed{display:none}
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">Five rivals, one avalanche, no warnings. Rocks, trees and ice come down without notice, and the ground can split: jump it. Finish high enough at each checkpoint to win a power and a life. Boost smashes through obstacles and rivals, but every hit burns it. Three lives.</p>
+    <p class="note">Just you, the mountain and an avalanche. Rocks, trees and ice come down without warning, and the ground can split: jump it. Boost smashes through obstacles, but every hit burns it. Pick a power at each checkpoint, and ride a whole leg without falling to win back a life. Three lives.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -591,7 +588,7 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, avaV0: 28, avaRamp: 0.006, avaMax: 54, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, avaV0: 28, avaRamp: 0.004, avaMax: 47, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
@@ -936,7 +933,7 @@ for (let x = -40; x <= 40; x += coarse ? 2 : 1.25) xsCols.push(x); // phones: a 
 for (let x = 48; x <= 320; x += 8) xsCols.push(x);
 
 // ------------------------------------------------------------------ the journey (Classic Mode)
-// The endless run is a chain of 1,000 m legs. Each leg has a zone, two events, a race against a rival and a
+// The endless run is a chain of 1,000 m legs. Each leg has a zone, three events and a
 // checkpoint. A leg is planned before its stretch of mountain is built, from its own random numbers.
 const LEG = 1000, EV_LEN = { logs: 200, rock: 200, ice: 200, crack: 130 };
 const JN = { legs: [], seed: 1 };
@@ -2091,8 +2088,11 @@ function tickGround(dt, inp) {
   if (g.h - py > 0.7) {
     // Rode into the side of a kicker.
     r.pos.set(px, py, pz);
-    // Classic Mode's run bends, so you often meet a kicker at an angle: glance off its side instead of bailing.
-    if (ENDLESS && Math.abs(r.vel.x) > 1) { r.pos.z += r.vel.z * dt; r.vel.x *= -0.3; r.vel.multiplyScalar(0.85); S.shake = Math.max(S.shake, 0.1); sfx.land(false); }
+    // Classic Mode's run bends, so you often meet a kicker at an angle: slide off its side instead of bailing.
+    if (ENDLESS && g.k) {
+      const s = Math.sign(px - g.k.x) || 1;
+      r.pos.x = g.k.x + s * (g.k.hw + 0.3); r.pos.z += r.vel.z * dt; r.pos.y = ground(r.pos.x, r.pos.z).h;
+      r.vel.x = s * Math.max(2, Math.abs(r.vel.x) * 0.3); r.vel.multiplyScalar(0.92); S.shake = Math.max(S.shake, 0.1); sfx.land(false); }
     else if (speed > T.crashSpeed) crash(); else r.vel.multiplyScalar(0.3);
     return;
   }
@@ -2186,7 +2186,7 @@ function crash() {
   S.shake = 0.45;
   const lost = Combo.fail();
   let left = '';
-  if (ENDLESS && S.phase === 'run') { S.lives--; left = S.lives > 0 ? '  ' + S.lives + (S.lives === 1 ? ' LIFE LEFT' : ' LIVES LEFT') : '  RUN OVER'; }
+  if (ENDLESS && S.phase === 'run') { S.lives--; S.falls++; left = S.lives > 0 ? '  ' + S.lives + (S.lives === 1 ? ' LIFE LEFT' : ' LIVES LEFT') : '  RUN OVER'; }
   if (S.flow > 1) { left = '  FLOW LOST' + left; }
   S.flow = 1; S.flowXP = 0;
   popup((lost > 0 ? 'BAIL!  -' + fmt(lost) : 'BAIL!') + left, 0, 0, 'bail');
@@ -2217,7 +2217,7 @@ function tickCrash(dt) {
       r.heading = Math.atan(cxSlope(r.pos.z + 8));
     }
     r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.back : 3.5);
-    if (ENDLESS) S.guard = Math.max(S.guard || 0, 0.8);
+    if (ENDLESS) S.guard = Math.max(S.guard || 0, 1.5);
     r.state = 'ground'; r.air = newAir();
   }
 }
@@ -2333,7 +2333,7 @@ const put = (el, key, text) => { if (last[key] !== text) { last[key] = text; el.
 if (coarse) $('balhint').textContent = 'STEER TO KEEP IT CENTRED';
 
 ui.lives = $('lives');
-for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'say', 'saytext', 'power']) ui[id] = $(id);
+for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'power']) ui[id] = $(id);
 ui.scoretag = document.querySelector('#scorebox .tag');
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 const fmtTime = (s, d = 2) => Math.floor(s / 60) + ':' + (s % 60).toFixed(d).padStart(d + 3, '0');
@@ -3555,7 +3555,7 @@ function restart(x = 0) {
   for (const p of pads) p.me = false;
   S.stars = 0;
   placeAtStart(x);
-  avaReset(); journeyReset(); if (journeyOn()) packStart();
+  avaReset(); journeyReset();
   Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, smash: 0, phase: 'count', countLeft: ENDLESS ? RUSH.count : T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
   if (ENDLESS) r.boost = RUSH.startBoost;
   updateCamera(0, true);
@@ -3592,7 +3592,7 @@ function endRun(finished) {
     $('results').classList.toggle('win', finished);
     $('reslbl').textContent = solo ? 'FINAL SCORE' : 'YOUR TIME';
     $('final').textContent = solo ? fmt(Combo.score) : finished ? fmtTime(S.raceT) : 'DNF';
-    $('bonus').textContent = !vs ? (solo ? 'Reached leg ' + (S.leg + 1) + (S.leg ? '  ·  Best checkpoint ' + ORD[S.best - 1] : '') + (S.kos ? '  ·  ' + S.kos + (S.kos === 1 ? ' knockout' : ' knockouts') : '') : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
+    $('bonus').textContent = !vs ? (solo ? 'Reached leg ' + (S.leg + 1) + (S.clean ? '  ·  ' + S.clean + (S.clean === 1 ? ' clean leg' : ' clean legs') : '') : 'Your time') : !cpu.fin ? 'The CPU did not finish' : cpu.won ? 'You won by ' + (cpu.final - S.raceT).toFixed(2) + ' s' : finished ? 'The CPU won by ' + (S.raceT - cpu.final).toFixed(2) + ' s' : 'The CPU finished in ' + fmtTime(cpu.final);
     $('resstars').textContent = solo ? 'Coins  ' + S.stars + '  ·  ' + fmt(S.far - T.startZ) + ' m  ·  ' + MAP.name : 'Race  ·  ' + MAP.name;
     const nb = $('newbest'); nb.textContent = !solo ? '' : isBest ? 'NEW BEST ON THIS MAP!' : 'Best  ' + fmt(bests[mapId] || 0); nb.classList.toggle('yes', isBest);
     ui.standings.hidden = !mp && !vs;
@@ -3643,14 +3643,25 @@ function dropRow(row, lane) {
   S.shake = Math.max(S.shake, 0.16);
   sfx.hit(0.35, 0.5, row.kind === 'ice' ? 2200 : 260);
 }
+// Where the rider touches down if they do nothing: right here on the ground, further down the hill in the air.
+function landing() {
+  if (r.state !== 'air') return r.pos.z;
+  let { x, y, z } = r.pos, vy = r.vel.y;
+  for (let i = 0; i < 80 && y > baseH(x, z); i++) { vy -= RUSH.airG * 0.05; x += r.vel.x * 0.05; y += vy * 0.05; z += r.vel.z * 0.05; }
+  return z;
+}
 function tickHazards(dt) {
   const vz = Math.max(r.vel.z, 10), z = r.pos.z, up = S.phase === 'run' && r.state !== 'crash';
   if (up) {
+    const safe = landing() + vz * (r.state === 'air' ? 0.6 : 0), fair = at => at > safe && !(S.guard > 0); // always time to see it and act
     const reach = vz * lead(S.leg), lane = r.pos.x + r.vel.x * 0.5 - cx(z + vz * 0.5);
     for (const L of new Set([legAt(z), legAt(z + 100)])) {
-      for (const row of L.rows) if (!row.done && row.z - z < reach) { row.done = true; if (row.z - z > vz * 0.75) dropRow(row, lane); }
-      for (const l of L.logs) if (l.t < 0 && l.m && l.z - z < reach + vz * 0.1) { l.t = 0; sfx.hit(0.4, 0.5, 700); sfx.tone(140, 0.5, 'sawtooth', 0.05, 60); }
-      for (const c of L.cracks) if (c.t < 0 && c.m && c.z - z < reach + vz * 0.15) {
+      for (const row of L.rows) if (!row.done && row.z - z < reach) { row.done = true; if (row.z - z > vz * 0.75 && fair(row.z)) dropRow(row, lane); }
+      for (const l of L.logs) if (l.t < 0 && !l.done && l.m && l.z - z < reach + vz * 0.1) {
+        if (!fair(l.z)) { l.done = true; continue; }
+        l.t = 0; sfx.hit(0.4, 0.5, 700); sfx.tone(140, 0.5, 'sawtooth', 0.05, 60); }
+      for (const c of L.cracks) if (c.t < 0 && c.m && c.z - z < reach + vz * 0.15 && !c.done) {
+        if (!fair(c.z)) { c.done = true; continue; }
         c.t = 0; c.m.visible = true; S.shake = Math.max(S.shake, 0.3); sfx.hit(0.5, 0.6, 3000); sfx.tone(90, 0.6, 'sawtooth', 0.08, 40);
         if (!S.crackSeen) { S.crackSeen = true; banner('JUMP!', 'Boost will not save you'); }
       }
@@ -3661,7 +3672,7 @@ function tickHazards(dt) {
       S.ambZ = z + rr(90, 190) * Math.max(0.5, 1 - S.leg * 0.1);
       const free = r.state === 'ground' && z > T.startZ + 60 && !keepClear(at - 12, at + 12) && !kickers.some(k => at > k.z0 - 12 && at < k.z1 + 6) && !rails.some(k => at > k.z0 - 6 && at < k.z1 + 6)
         && !obstacles.some(o => Math.abs(o.z - at) < 9);
-      if (free) dropRow({ kind: L.zone === 'ice' ? 'ice' : 'rock', z: at, n: S.leg > 1 ? 2 : 1, single: true }, lane);
+      if (free && fair(at)) dropRow({ kind: L.zone === 'ice' ? 'ice' : 'rock', z: at, n: S.leg > 1 ? 2 : 1, single: true }, lane);
       else S.ambZ = z + 25;
     }
   }
@@ -3752,129 +3763,6 @@ function tickLogs() {
   }
 }
 
-// The pack: five rivals ride the whole mountain with you. Each has their own pace. They steer round trouble, jump
-// trunks and cracks, fall when they get it wrong, and barge you when you ride beside them.
-const ORD = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
-const cutFor = leg => Math.max(1, 4 - leg); // the place you need at the checkpoint
-const PACK = [['TANK', 36, 3, 0.7], ['NOVA', 38, 1, 0.2], ['FROST', 39.5, 4, 0.4], ['VIPER', 41, 0, 0.9], ['BLAZE', 42.5, 2, 0.8]].map(([name, pace, j, mean], i) => {
-  const M = makeRider({ j, b: (i + 1) % 4, h: i % 3, c: (i + 2) % 3 }), tag = nameTag(name, j);
-  const casters = []; M.root.traverse(o => { if (o.castShadow) { casters.push(o); o.castShadow = false; } });
-  M.root.visible = tag.visible = false;
-  return { name, pace, mean, M, tag, i, casters, shadow: false, n: new THREE.Vector3(0, 1, 0), x: 0, y: 0, z: 0, v: 0, vy: 0, sv: 0, air: false, head: 0, lane: 0, down: 0, safe: 0, cool: 0, think: 0 };
-});
-const LINES = {
-  pass: ['Too slow!', 'Eat my powder!', 'Move over!', 'See you at the bottom!', 'Is that all you have?'],
-  hit: ['Watch it!', 'My line!', 'Out of my way!'],
-  ko: ['Hey!', 'You will pay for that!', 'Oof!'],
-};
-const line = k => LINES[k][Math.floor(Math.random() * LINES[k].length)];
-let sayCool = 0;
-function packHide() { for (const B of PACK) B.M.root.visible = B.tag.visible = false; }
-function packStart() {
-  PACK.forEach((B, i) => {
-    const u = [-12, -7.5, 5, 9.5, -3.5][i], z = T.startZ + 5 + i * 5; // you start last
-    Object.assign(B, { x: cx(z) + u, z, lane: u, v: 21, vy: 0, sv: 0, air: false, head: 0, down: 0, safe: 0, cool: 0, think: 0, ph: Math.random() * 6 });
-    B.y = ground(B.x, z).h; B.n.set(0, 1, 0);
-  });
-  sayCool = 4;
-}
-const packPlace = z => 1 + PACK.filter(B => B.z > z).length;
-// Look about a second and a half ahead and pick the emptiest lane near the one they are in.
-function packLane(B) {
-  const w = halfW(B.z) - 3, u0 = B.x - cx(B.z), look = B.v * 1.4, near = [];
-  for (const o of obstacles) if (!o.gone && o.z > B.z - 1 && o.z < B.z + look) near.push(o);
-  const dz = r.pos.z - B.z, chase = B.mean > 0.5 && Math.abs(dz) < 7 && r.state === 'ground' && B.cool <= 0 ? r.pos.x - cx(r.pos.z) : null;
-  let best = 1e9, out = u0;
-  for (let u = -w; u <= w; u += 2) {
-    let c = Math.abs(u - u0) * 0.1 + Math.abs(u) * 0.04 + Math.abs(u - Math.sin(B.z * 0.012 + B.ph) * w * 0.6) * 0.05;
-    if (chase != null) c += Math.abs(u - chase) * 0.25;
-    for (const o of near) { const g = Math.abs(cx(o.z) + u - o.x) - o.r; if (g < 1.6) c += (1.6 - g) * 6; }
-    for (const q of PACK) if (q !== B && Math.abs(q.z - B.z) < 6) { const g = Math.abs(q.x - cx(B.z) - u); if (g < 2.2) c += (2.2 - g) * 1.5; }
-    if (c < best) { best = c; out = u; }
-  }
-  B.lane = out;
-}
-function packFall(B, t) { B.down = t; B.v *= 0.35; B.air = false; emit(v1.set(B.x, B.y + 0.5, B.z), v2.set(0, 0, B.v), 26, 4, 3); }
-function packStep(B, dt) {
-  B.cool = Math.max(0, B.cool - dt); B.safe = Math.max(0, B.safe - dt);
-  const gap = B.z - r.pos.z;
-  if (B.down > 0) {
-    B.down -= dt; B.v = Math.max(5, B.v - 20 * dt);
-    if (B.down <= 0) { B.safe = 1.2; B.v = 20; B.M.pivot.rotation.set(0, 0, 0); }
-  } else {
-    // Own pace, faster each leg. Far ahead they ease off a little; far behind they dig in, so the race stays close.
-    const catchUp = S.phase === 'done' ? 1 : gap > 0 ? 1 - clamp((gap - 35) / 160, 0, 0.3) : 1 + clamp((-gap - 4) / 90, 0, 0.22);
-    const want = (B.pace + Math.min(S.leg, 8) * 1.7) * Math.sqrt(Math.sqrt(tanS / 0.268)) * (1 + 0.05 * Math.sin(B.z * 0.011 + B.ph)) * catchUp;
-    B.v += clamp(want - B.v, -10 * dt, 13 * dt);
-  }
-  const z0 = B.z; B.z += B.v * dt;
-  if (B.z < r.pos.z - 30) B.z = r.pos.z - 30; // behind the camera: never out of the race
-  if ((B.think -= dt) <= 0) { B.think = 0.12; packLane(B); }
-  const ox = B.x; B.x += clamp(cx(B.z) + B.lane - B.x, -13 * dt, 13 * dt);
-  // jump trunks and cracks
-  if (!B.air && B.down <= 0) for (const L of [legAt(B.z), legAt(B.z + 12)]) {
-    if (L.logs.some(l => l.z > B.z && l.z - B.z < 7 && l.m?.visible && Math.abs(l.x - B.x) < l.hl + 1) || L.cracks.some(c => c.t >= 0 && c.z > B.z && c.z - B.z < 7)) {
-      B.air = true; B.vy = (B.y - (B.py ?? B.y)) / dt + 8.5; break;
-    }
-  }
-  if (B.down <= 0 && B.safe <= 0) for (const o of obstacles) {
-    if (o.z < z0 - 1.5 || o.z > B.z + 1.5 || Math.abs(o.x - B.x) > 3) continue;
-    const w = widthAt(o, B.y); if (w > 0 && Math.hypot(o.x - B.x, o.z - B.z) < w + 0.3) { packFall(B, 1.3); break; }
-  }
-  for (const m of MEN) if (!m.hit && m.z > z0 - 0.8 && m.z <= B.z + 0.8 && Math.abs(m.x - B.x) < 1.2 && B.y < baseH(m.x, m.z) + 2) {
-    m.hit = true; m.m.setMatrixAt(m.i, noM); m.m.instanceMatrix.needsUpdate = true; emit(v1.set(m.x, B.y + 1, m.z), v2.set(0, 0, B.v * 0.7), 14, 4, 3); // they take snowmen too
-  }
-  B.py = B.y;
-  const g = ground(B.x, B.z), up = (g.h - B.y) / dt;
-  if (B.air) { B.vy -= RUSH.airG * dt; B.y += B.vy * dt; if (B.y <= g.h) { B.y = g.h; B.air = false; B.sv = 0; } }
-  else if (B.sv && up < B.sv - 5) { B.air = true; B.vy = B.sv; B.y += B.vy * dt; }
-  else { B.sv = up; B.y = g.h; }
-  B.n.lerp(B.air ? UP : g.n, Math.min(1, dt * 12)).normalize();
-  B.head = lerp(B.head, Math.atan2(B.x - ox, Math.max(5, B.v) * dt), Math.min(1, dt * 7));
-}
-// You and a rival at the same spot: boosting knocks them out, otherwise you both get shoved.
-function packContact(B) {
-  if (B.cool > 0 || B.down > 0 || r.state === 'crash' || r.state === 'grind' || S.guard > 0 || S.phase !== 'run') return;
-  const dx = r.pos.x - B.x, dz = r.pos.z - B.z;
-  if (Math.abs(dx) > 1.15 || Math.abs(dz) > 1.6 || Math.abs(r.pos.y - B.y) > 1.5) return;
-  B.cool = 1;
-  if (S.smash > 0) {
-    packFall(B, 2.2); S.kos++; r.boost = Math.max(0, r.boost - RUSH.smashCost);
-    const pts = 750 * flowMul(); Combo.score += pts; gainFlow(1); popup('KNOCKOUT  ' + B.name, pts, 0, 'perfect'); say(line('ko'), B.name);
-    S.shake = Math.max(S.shake, 0.35); S.slow = Math.max(S.slow, 0.08); sfx.hit(0.6, 0.3, 900); sfx.tone(200, 0.3, 'square', 0.08, 70);
-  } else {
-    const s = Math.sign(dx) || 1;
-    r.vel.x += s * (9 + Math.min(4, S.leg)); r.vel.multiplyScalar(0.92); B.x -= s * 0.8; B.v *= 0.95; r.wobble = 0.9;
-    S.shake = Math.max(S.shake, 0.25); sfx.hit(0.45, 0.2, 600);
-    if (sayCool <= 0) { say(line('hit'), B.name); sayCool = 6; }
-  }
-}
-function tickPack(dt) {
-  sayCool -= dt;
-  if (dt) for (const B of PACK) for (let n = Math.max(1, Math.ceil(B.v * dt / 0.9)), h = dt / n; n > 0; n--) packStep(B, h);
-  for (const B of PACK) {
-    if (dt) packContact(B);
-    const d = B.z - r.pos.z, show = d > -14 && d < 260, M = B.M;
-    M.root.visible = show; B.tag.visible = show && d < 120;
-    if (!show) continue;
-    if (B.shadow !== (!coarse && d < 30)) { B.shadow = !B.shadow; for (const o of B.casters) o.castShadow = B.shadow; } // only nearby rivals cast shadows
-    M.root.position.set(B.x, B.y, B.z); B.tag.position.set(B.x, B.y + 2.4, B.z);
-    const turn = clamp(-(B.head - Math.atan(cxSlope(B.z))) * 2, -1, 1), st = B.down > 0 ? 'crash' : B.air ? 'air' : 'ground';
-    if (B.down > 0) { M.pivot.rotation.x += 7 * dt * Math.min(1, B.down); M.pivot.rotation.z += 5 * dt * Math.min(1, B.down); }
-    else { basisQuat(B.n, B.head, q1); M.pivot.quaternion.slerp(q1.multiply(q2.setFromAxisAngle(AZ, turn * 0.35)), Math.min(1, (dt || 1) * 12)); }
-    poseRider(M, dt || 0.016, { st, c: B.air ? 0.5 : 0.3, tuck: S.phase === 'count' ? 0 : 0.35, ix: turn, grab: B.air ? 'indy' : null, ga: B.air ? 1 : 0, bal: 0 });
-    if (dt && !B.air && d < 90 && Math.random() < 0.4) emit(v1.set(B.x, B.y, B.z - 0.6), v2.set(0, 0, B.v * 0.3), 1, 1.2, 1.2);
-  }
-  if (!dt || S.phase !== 'run') return;
-  const p = packPlace(r.pos.z);
-  if (p > S.place && sayCool <= 0 && r.state !== 'crash') {
-    const B = PACK.filter(q => q.z > r.pos.z).sort((a, b) => a.z - b.z)[0];
-    if (B && B.z - r.pos.z < 12) { say(line('pass'), B.name); sayCool = 5; }
-  }
-  if (p === 1 && S.place > 1) { popup('YOU TAKE THE LEAD', 0, 0, 'perfect'); sfx.tone(660, 0.12, 'square', 0.05); sfx.tone(990, 0.18, 'square', 0.05, 990, 0.1); }
-  S.place = p;
-}
-
 // Powers last until the next checkpoint.
 function airJump() {
   if (S.power !== 'double' || r.dj || r.state !== 'air' || !(r.popped || r.since > T.coyote) || S.phase !== 'run') return;
@@ -3907,24 +3795,22 @@ function magnetCoins(dt) {
   }
 }
 function passCheckpoint(L) {
-  const place = packPlace(L.z1), need = cutFor(L.i), in_ = place <= need;
-  S.leg = L.i + 1; S.best = Math.min(S.best, place);
+  const clean = S.falls === 0;
+  S.leg = L.i + 1; S.falls = 0; if (clean) S.clean++;
   let got = null, best = 4.3;
   for (const q of L.arches) {
     const d = Math.abs(r.pos.x - q.x);
     if (d < best) { best = d; got = q.p; }
     if (Math.abs(d - 3.7) < 0.6 && r.pos.y < baseH(q.x, L.z1) + 3) { r.vel.x += Math.sign(r.pos.x - q.x) * (d < 3.7 ? -5 : 5); r.vel.multiplyScalar(0.85); S.shake = 0.3; sfx.hit(0.4, 0.2, 500); } // clipped a post
   }
-  S.power = in_ ? got : null;
-  const life = in_ && S.lives > 0 && S.lives < T.lives;
+  S.power = got || S.power;
+  const life = clean && S.lives > 0 && S.lives < T.lives;
   if (life) S.lives++;
-  const pts = [3000, 1800, 1000, 500, 200, 0][place - 1] * flowMul(); Combo.score += pts;
+  const pts = (clean ? 2000 : 500) * flowMul(); Combo.score += pts;
   AVA.z = Math.min(AVA.z, r.pos.z - T.avaLead); AVA.grace = T.avaGrace;
-  const nx = cutFor(S.leg), goal = nx === 1 ? 'Next: finish FIRST' : 'Next: finish in the TOP ' + nx;
-  banner(ORD[place - 1] + ' PLACE', !in_ ? 'Needed ' + (need === 1 ? '1ST' : 'TOP ' + need) + ': no power or life' : (got ? POWERS[got].name + '  ·  ' : '') + goal, in_ ? (got ? POWERS[got].css : 'var(--lime)') : '');
-  popup('CHECKPOINT  ' + ORD[place - 1], pts, 0, in_ ? 'perfect' : 'bail');
-  if (life) popup('+1 LIFE', 0, 0, 'perfect');
-  if (in_) sfx.bank(); else sfx.tone(330, 0.4, 'sawtooth', 0.05, 140);
+  banner(clean ? 'CLEAN LEG!' : 'CHECKPOINT', (got ? POWERS[got].name + '  ·  ' : '') + (life ? '+1 LIFE' : clean ? 'Not one fall' : 'Ride clean to win a life'), got ? POWERS[got].css : 'var(--lime)');
+  popup(clean ? 'CLEAN LEG' : 'CHECKPOINT', pts, 0, 'perfect');
+  sfx.bank();
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 30, 5, 4);
 }
 // The avalanche hangs back only around checkpoints, then pushes hard again.
@@ -3932,32 +3818,30 @@ function avaCalm() {
   const z = r.pos.z, L = legAt(z);
   return z > L.z1 - 60 || (L.i > 0 && z < L.z0 + 60);
 }
-let bannerT = 0, sayT = 0;
+let bannerT = 0;
 function banner(title, sub, css) {
   ui.evt.textContent = title; ui.evs.textContent = sub; ui.event.style.setProperty('--c', css || 'var(--pink)');
   ui.event.classList.remove('on'); void ui.event.offsetWidth; ui.event.classList.add('on'); bannerT = 2.2;
 }
-function say(text, who = 'BLAZE') { ui.say.firstChild.textContent = who; ui.saytext.textContent = text; ui.say.classList.remove('on'); void ui.say.offsetWidth; ui.say.classList.add('on'); sayT = 2.6; }
 function journeyReset() {
-  HZ.length = 0; boulders.count = icicles.count = 0; packHide();
-  Object.assign(S, { leg: 0, power: null, guard: 0, best: 6, kos: 0, place: 6, ambZ: T.startZ + 90, menN: 0, menT: 0, menRow: null }); r.dj = false;
-  bannerT = sayT = 0; ui.event.classList.remove('on'); ui.say.classList.remove('on'); ui.leg.classList.remove('on');
+  HZ.length = 0; boulders.count = icicles.count = 0;
+  Object.assign(S, { leg: 0, power: null, guard: 0, falls: 0, clean: 0, beat: false, ambZ: T.startZ + 90, menN: 0, menT: 0, menRow: null }); r.dj = false;
+  bannerT = 0; ui.event.classList.remove('on'); ui.leg.classList.remove('on');
 }
 function tickJourney(dt) {
-  if (!journeyOn() || (S.phase !== 'run' && S.phase !== 'done')) { if (ui.leg.classList.contains('on')) ui.leg.classList.remove('on'); if (journeyOn() && S.phase === 'count') tickPack(0); return; }
+  if (!journeyOn() || (S.phase !== 'run' && S.phase !== 'done')) { if (ui.leg.classList.contains('on')) ui.leg.classList.remove('on'); return; }
   if (bannerT > 0 && (bannerT -= dt) <= 0) ui.event.classList.remove('on');
-  if (sayT > 0 && (sayT -= dt) <= 0) ui.say.classList.remove('on');
-  tickHazards(dt); tickPack(dt);
+  tickHazards(dt);
   if (S.phase !== 'run') { ui.leg.classList.remove('on'); return; }
   S.guard = Math.max(0, S.guard - dt); S.smash = Math.max(0, S.smash - dt);
   rider.visible = !(S.guard > 0) || Math.sin(S.guard * 40) > -0.3;
   tickLogs(); hitMen(dt); magnetCoins(dt);
   const L = legAt(S.leg * LEG + T.startZ + 1), z = r.pos.z;
   if (z >= L.z1) passCheckpoint(L);
-  // where you stand, and what the checkpoint asks for. What is coming is for you to find out.
-  const now = legAt(z), need = cutFor(now.i), left = Math.max(0, Math.round(now.z1 - z));
-  const txt = ORD[S.place - 1] + ' / 6  ·  ' + (need === 1 ? 'NEED 1ST' : 'NEED TOP ' + need) + '  ·  ' + left + ' M';
-  ui.leg.classList.add('vs'); ui.legnow.style.color = S.place <= need ? 'var(--lime)' : '#ff7aa8';
+  // how far to the checkpoint, and whether this leg is still clean. What is coming is for you to find out.
+  const now = legAt(z), txt = (S.falls ? '' : 'CLEAN  ·  ') + Math.max(0, Math.round(now.z1 - z)) + ' M';
+  ui.legnow.style.color = S.falls ? '#fff' : 'var(--lime)';
+  if (!S.beat && bests[mapId] > 0 && Combo.score > bests[mapId]) { S.beat = true; popup('NEW BEST ON THIS MAP', 0, 0, 'perfect'); sfx.tone(660, 0.12, 'square', 0.05); sfx.tone(990, 0.18, 'square', 0.05, 990, 0.1); }
   put(ui.legnow, 'lg', txt); put(ui.legn, 'ln', 'LEG ' + (S.leg + 1));
   ui.legbar.style.width = clamp((z - L.z0) / LEG, 0, 1) * 100 + '%'; ui.leg.classList.add('on');
   if (last.pw !== S.power) {
@@ -3979,7 +3863,7 @@ function step(dt) {
     if (S.countLeft <= 0) {
       Object.assign(S, { phase: 'run', control: true, hold: false, goFlash: 1 });
       r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.start : 4);
-      if (ENDLESS) banner('FINISH TOP 4!', coarse ? 'Hold BOOST to pass and smash' : 'Hold SHIFT to pass and smash', 'var(--lime)');
+      if (ENDLESS) banner('AVALANCHE!', coarse ? 'Hold BOOST to smash through' : 'Hold SHIFT to smash through', 'var(--lime)');
       sfx.beep(true);
     }
   } else if (S.phase === 'run') {
@@ -4082,7 +3966,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
-  RUSH, MEN, JN, HZ, PACK, packPlace, cutFor, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  RUSH, MEN, JN, HZ, landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
