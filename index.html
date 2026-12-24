@@ -648,35 +648,35 @@ const MAPS = {
     kick: [75, 105], rail: 0.7, obst: [35, 65], forest: 0.8,
     sky: { top: [0.16, 0.08, 0.34], mid: [0.86, 0.28, 0.52], hor: [1, 0.62, 0.36], low: [0.95, 0.6, 0.5], glow: [1, 0.72, 0.4], stars: 0 },
     sunDir: [0.18, 0.11, 1], sun: [0xffb27a, 2.6], hemi: [0xa9b8ff, 0xffd2bc, 1.15], fog: [0xf0a07a, 140, 1300],
-    exposure: 1.05, snowfall: 1, snow: 0xffffff, pine: 0x1f5442, mtn: 0xd8d0f0,
+    cloud: 0.42, exposure: 1.05, snowfall: 1, snow: 0xffffff, pine: 0x1f5442, mtn: 0xd8d0f0,
   },
   glacier: {
     name: 'MIDNIGHT GLACIER', tag: 'Steep and fast under the moon', diff: 'HARD', seed: 4242, slope: 17, width: 44, time: 70,
     kick: [58, 82], rail: 0.85, obst: [30, 55], forest: 0.6,
     sky: { top: [0.01, 0.02, 0.07], mid: [0.03, 0.07, 0.2], hor: [0.12, 0.3, 0.5], low: [0.08, 0.14, 0.28], glow: [0.62, 0.78, 1], stars: 1 },
     sunDir: [-0.35, 0.32, 1], sun: [0xa8c8ff, 1.8], hemi: [0x7090e0, 0x22305a, 1.0], fog: [0x14224a, 70, 900],
-    exposure: 1.12, snowfall: 1.7, snow: 0xdfe8ff, pine: 0x163d3a, mtn: 0x5a6c9c,
+    cloud: 0.5, exposure: 1.12, snowfall: 1.7, snow: 0xdfe8ff, pine: 0x163d3a, mtn: 0x5a6c9c,
   },
   bluebird: {
     name: 'BLUEBIRD BOWL', tag: 'Wide, sunny and full of rails', diff: 'EASY', seed: 777, slope: 13, width: 58, time: 80,
     kick: [85, 120], rail: 0.95, obst: [30, 52], forest: 1,
     sky: { top: [0.12, 0.32, 0.78], mid: [0.32, 0.56, 0.95], hor: [0.78, 0.88, 1], low: [0.86, 0.9, 0.98], glow: [1, 0.97, 0.85], stars: 0 },
     sunDir: [0.4, 0.55, 1], sun: [0xfff3dc, 3.0], hemi: [0xc4dcff, 0xffffff, 1.0], fog: [0xcfe0ff, 170, 1500],
-    exposure: 1.0, snowfall: 0, snow: 0xffffff, pine: 0x24603e, mtn: 0xe8eefc,
+    cloud: 0.55, exposure: 1.0, snowfall: 0.25, snow: 0xffffff, pine: 0x24603e, mtn: 0xe8eefc,
   },
   storm: {
     name: 'STORM SUMMIT', tag: 'Whiteout, heavy snow and tight trees', seed: 2026, slope: 16, width: 48, time: 75,
     kick: [70, 100], rail: 0.6, obst: [26, 48], forest: 0.9,
     sky: { top: [0.34, 0.38, 0.46], mid: [0.56, 0.6, 0.68], hor: [0.8, 0.83, 0.88], low: [0.76, 0.78, 0.84], glow: [0.95, 0.95, 1], stars: 0 },
     sunDir: [0.1, 0.6, 1], sun: [0xdfe6f2, 1.6], hemi: [0xc8d2e4, 0xe8ecf4, 1.25], fog: [0xc2c8d4, 60, 700],
-    exposure: 1.05, snowfall: 2.4, snow: 0xf4f6fa, pine: 0x1d3f36, mtn: 0x9aa4b8,
+    cloud: 0.16, exposure: 1.05, snowfall: 2.4, snow: 0xf4f6fa, pine: 0x1d3f36, mtn: 0x9aa4b8,
   },
   aurora: {
     name: 'AURORA RIDGE', tag: 'Northern lights over a long ridge', seed: 9001, slope: 14, width: 52, time: 75,
     kick: [65, 95], rail: 0.8, obst: [32, 58], forest: 0.7,
     sky: { top: [0.02, 0.05, 0.12], mid: [0.05, 0.35, 0.32], hor: [0.25, 0.75, 0.55], low: [0.06, 0.16, 0.2], glow: [0.55, 1, 0.75], stars: 1 },
     sunDir: [0.3, 0.28, 1], sun: [0xb4ffd8, 1.7], hemi: [0x6ad0b0, 0x1c2c48, 1.05], fog: [0x123a44, 80, 950],
-    exposure: 1.15, snowfall: 0.6, snow: 0xe4f4ff, pine: 0x123c34, mtn: 0x4c6a84,
+    cloud: 0.6, aur: 0.75, exposure: 1.15, snowfall: 0.6, snow: 0xe4f4ff, pine: 0x123c34, mtn: 0x4c6a84,
   },
 };
 let MAP = MAPS.sunset, mapId = 'sunset';
@@ -752,19 +752,36 @@ Object.assign(window, { renderer, scene });
 const sunDir = new THREE.Vector3(0.18, 0.11, 1).normalize();
 const V3 = a => new THREE.Vector3(...a);
 // Sky dome: a four-stop gradient, a glow and disc for the sun (or moon), and stars at night.
-const skyU = { sun: { value: sunDir }, top: { value: V3([0, 0, 0]) }, mid: { value: V3([0, 0, 0]) }, hor: { value: V3([0, 0, 0]) }, low: { value: V3([0, 0, 0]) }, glow: { value: V3([1, 1, 1]) }, stars: { value: 0 } };
+const skyU = { sun: { value: sunDir }, top: { value: V3([0, 0, 0]) }, mid: { value: V3([0, 0, 0]) }, hor: { value: V3([0, 0, 0]) }, low: { value: V3([0, 0, 0]) }, glow: { value: V3([1, 1, 1]) }, stars: { value: 0 }, cloud: { value: 0.6 }, aur: { value: 0 }, time: { value: 0 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `varying vec3 vD; uniform vec3 sun, top, mid, hor, low, glow; uniform float stars;
+  defines: { OCT: coarse ? 3 : 5 },
+  fragmentShader: `varying vec3 vD; uniform vec3 sun, top, mid, hor, low, glow; uniform float stars, cloud, aur, time;
+    float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+    float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < OCT; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; } return s; }
     void main(){
-      float y = vD.y;
+      vec3 D = normalize(vD); float y = D.y;
       vec3 c = y > 0.0 ? mix(hor, mix(mid, top, smoothstep(0.12,0.6,y)), smoothstep(0.0,0.14,y)) : mix(hor, low, smoothstep(0.0,-0.2,y));
-      float d = max(dot(vD, sun), 0.0);
-      c += glow * pow(d, 18.0) * 0.6 + vec3(1.0,0.97,0.9) * smoothstep(0.9985,0.9993,d);
-      float h = fract(sin(dot(floor(vD * 320.0), vec3(12.9898,78.233,45.164))) * 43758.5453);
+      float d = max(dot(D, sun), 0.0);
+      float h = fract(sin(dot(floor(D * 320.0), vec3(12.9898,78.233,45.164))) * 43758.5453);
       c += stars * step(0.9972, h) * smoothstep(0.04, 0.3, y) * (0.5 + 0.5 * fract(h * 91.7));
-      gl_FragColor = vec4(c,1.0);
+      if (aur > 0.0 && y > 0.03) {
+        vec2 q = D.xz / (y + 0.3); float w = fb(q * 1.3 + time * 0.012);
+        float b = pow(1.0 - abs(fract(q.x * 0.55 + w * 1.5) - 0.5) * 2.0, 5.0), ray = 0.55 + 0.45 * n2(vec2(q.y * 16.0 + w * 8.0, time * 0.25));
+        c += aur * b * ray * mix(vec3(0.1, 0.95, 0.5), vec3(0.45, 0.25, 0.9), smoothstep(0.2, 0.62, y)) * smoothstep(0.03, 0.2, y) * (1.0 - smoothstep(0.6, 0.95, y));
+      }
+      float veil = 0.0;
+      if (y > 0.0 && cloud < 0.9) {
+        vec2 q = D.xz / (y + 0.16) * vec2(0.9, 1.25) + time * 0.004;
+        float w = fb(q * 0.7 + 7.0), n = fb(q + w * 0.9), k = fb(q + w * 0.9 + sun.xz * 0.16);
+        float lit = clamp(0.62 + (n - k) * 4.0, 0.0, 1.0); veil = smoothstep(cloud, cloud + 0.26, n) * smoothstep(0.015, 0.16, y);
+        vec3 lo = mix(mid, hor, 0.55) * 0.82, hi = mix(hor, vec3(1.0), 0.45) * (0.9 + 0.2 * (1.0 - stars)) + glow * pow(d, 6.0) * 0.35;
+        c = mix(c, mix(lo, mix(hi, hor * 0.9, stars * 0.75), lit), veil * 0.88);
+      }
+      c += glow * pow(d, 18.0) * 0.6 + (vec3(1.0,0.97,0.9) * smoothstep(0.9985,0.9993,d) + glow * pow(d, 420.0) * 0.45) * (1.0 - veil * 0.75);
+      gl_FragColor = vec4(c, 0.0); // alpha 0 tells the final picture this is already a finished colour
     }`,
 }));
 scene.add(sky);
@@ -773,11 +790,55 @@ const hemi = new THREE.HemisphereLight(0xa9b8ff, 0xffd2bc, 1.15);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb27a, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300 });
-sun.shadow.bias = -0.0006;
+const SHADOW = { n: coarse ? 1024 : 4096, half: 38 };
+sun.shadow.mapSize.set(SHADOW.n, SHADOW.n);
+Object.assign(sun.shadow.camera, { left: -SHADOW.half, right: SHADOW.half, top: SHADOW.half, bottom: -SHADOW.half, near: 1, far: 300 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 // Image-based light baked from each map's sky: snow, metal and fabric pick up its colours.
+// Haze glows where you look toward the sun, as it does over real snow.
+{ const C = THREE.ShaderChunk;
+  C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogV;');
+  C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\nvFogV = mvPosition.xyz;');
+  C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogV;');
+  C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogC = fogColor;
+    #if defined( STANDARD ) && ( NUM_DIR_LIGHTS > 0 )
+      float fogS = pow( max( dot( normalize( vFogV ), directionalLights[ 0 ].direction ), 0.0 ), 5.0 );
+      fogC += directionalLights[ 0 ].color * fogS * 0.09;
+    #endif
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );`); }
+// The final picture on computers: soft glow round bright light, a touch of contrast, darker corners. Phones draw straight to the screen.
+const post = (() => {
+  if (coarse || !renderer.extensions.has('EXT_color_buffer_float')) return null;
+  const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
+  const full = rt({ depthBuffer: true, samples: 4 }), A = [rt(), rt()], B = [rt(), rt()];
+  const cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
+  const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vUv;' + fs });
+  const pick = mk(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { vec4 c = min(texture2D(t, vUv + px * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)), 8.0); s += max(c.rgb - mix(0.98, 1.5, c.a), 0.0); } gl_FragColor = vec4(s * 0.25, 1.0); }`, { t: null, px: new THREE.Vector2() });
+  const blur = mk(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227; s += (texture2D(t, vUv + px * 1.385).rgb + texture2D(t, vUv - px * 1.385).rgb) * 0.316 + (texture2D(t, vUv + px * 3.231).rgb + texture2D(t, vUv - px * 3.231).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }`, { t: null, px: new THREE.Vector2() });
+  const last = mk(`uniform sampler2D t, a, b; void main(){
+      vec4 s = texture2D(t, vUv); vec3 g = texture2D(a, vUv).rgb * 0.35 + texture2D(b, vUv).rgb * 0.65;
+      gl_FragColor = vec4(s.rgb + g * 0.5, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      vec3 c = mix(s.rgb + g * 0.3, gl_FragColor.rgb, clamp(s.a, 0.0, 1.0));
+      c = clamp(c, 0.0, 1.0); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, 1.05), 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.10);
+      vec2 q = vUv - 0.5; c *= 1.0 - 0.2 * smoothstep(0.25, 0.95, dot(q, q) * 2.0);
+      gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0, 1.0);
+    }`, { t: full.texture, a: A[0].texture, b: B[0].texture });
+  const size = new THREE.Vector2(), run = (m, src, dst, x, y) => { if (src) { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(x, y); } quad.material = m; renderer.setRenderTarget(dst); renderer.render(sc, cam2); };
+  return { on: true, draw() {
+    renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
+    if (full.width !== w || full.height !== h) { full.setSize(w, h); for (const [L, k] of [[A, 4], [B, 16]]) for (const x of L) x.setSize(Math.ceil(w / k), Math.ceil(h / k)); }
+    renderer.setRenderTarget(full); renderer.render(scene, camera);
+    const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+    run(pick, full, A[0], 1 / w, 1 / h); run(blur, A[0], A[1], 4 / w, 0); run(blur, A[1], A[0], 0, 4 / h);
+    run(blur, A[0], B[1], 16 / w, 0); run(blur, B[1], B[0], 0, 16 / h); run(blur, B[0], B[1], 32 / w, 0); run(blur, B[1], B[0], 0, 32 / h);
+    run(last, null, null); renderer.shadowMap.autoUpdate = auto;
+  } };
+})();
+const draw = () => { if (post?.on) post.draw(); else renderer.render(scene, camera); };
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
 let envRT = null;
@@ -790,6 +851,13 @@ function bakeEnv() {
   scene.environment = rt.texture;
   scene.environmentIntensity = 0.6;
 }
+
+// Sprites for snow in the air. Soft dots until the pictures rendered in Blender have loaded (four in a row).
+const fxTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d');
+  for (let i = 0; i < 4; i++) { const x = 16 + i * 32, gr = g.createRadialGradient(x, 16, 0, x, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(i * 32, 0, 32, 32); }
+  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return { puff: { value: x }, flake: { value: x }, lit: { value: new THREE.Color(1, 1, 1) }, res: { value: 700 } }; })();
+// How bright a white thing in the air is on this map.
+function litColor(m) { const L = fxTex.lit.value, c = new THREE.Color(); L.set(m.sun[0]).multiplyScalar(m.sun[1] * 0.2); L.add(c.set(m.hemi[0]).multiplyScalar(m.hemi[2] * 0.2)); L.add(c.setRGB(...m.sky.hor).multiplyScalar(0.34)); const w = (L.r + L.g + L.b) / 3; L.lerp(c.setRGB(w, w * 1.02, w * 1.1), 0.55).multiplyScalar(1.12); }
 
 const matCache = {};
 const mat = (c, o = {}) => matCache[c + JSON.stringify(o)] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o });
@@ -807,19 +875,37 @@ function stripeTex() {
 }
 const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, map: stripeTex() });
 snowMat.bumpMap = snowMat.map; snowMat.bumpScale = 0.8;
+const snowU = { uGroom: { value: null }, uPow: { value: null }, uOn: { value: 0 } };
 snowMat.onBeforeCompile = sh => {
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+  Object.assign(sh.uniforms, snowU);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sn; varying vec2 vSn; varying vec3 vWPos;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSn = sn; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vWPos; varying vec2 vSn; uniform sampler2D uGroom, uPow;
+    float glint(vec2 p, float n, float rare, vec3 V) { // one ice crystal per cell, lit only from the right angle
+      vec2 q = p * n, c = floor(q); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 o = 0.3 + 0.4 * vec2(fract(h * 57.3), fract(h * 113.7));
+      return step(rare, h) * smoothstep(0.84, 1.0, fract(h * 91.7 + dot(V, vec3(2.3, 1.1, 3.7)) * 3.0)) * smoothstep(0.2, 0.03, length(fract(q) - o));
+    }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+    #ifdef SNOWTEX
+      vec2 sP = vWPos.xz; vec3 sB = texture2D(uPow, sP.yx / 43.0 + 0.3).xyz;
+      float sG = vSn.x * (1.0 - 0.65 * smoothstep(0.70, 0.88, sB.z)) * (1.0 - vSn.y);
+      vec3 sT = mix(texture2D(uPow, sP / 6.0).xyz, texture2D(uGroom, sP / 3.0).xyz, sG);
+      diffuseColor.rgb *= mix(vec3(0.70, 0.78, 0.93), vec3(1.07, 1.06, 1.04), smoothstep(0.35, 0.95, sT.z)) * mix(0.93, 1.05, sB.z);
+    #endif`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vSn.y * 0.85);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    #ifdef SNOWTEX
+      float sF = 1.0 / (1.0 + length(cameraPosition - vWPos) * 0.035);
+      vec2 sS = (sT.xy * 2.0 - 1.0) * mix(0.5 + 0.7 * sF, 1.15, sG) * (1.0 - 0.7 * vSn.y) + (sB.xy * 2.0 - 1.0) * 0.6;
+      normal = normalize(normal + (viewMatrix * vec4(sS.x, 0.0, sS.y, 0.0)).xyz);
+    #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     {
-      vec2 q = vWPos.xz * 7.0; vec2 cell = floor(q);
-      float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-      vec3 V = normalize(cameraPosition - vWPos);
-      float tw = fract(h * 91.7 + dot(V, vec3(2.3, 1.1, 3.7)) * 3.0);
-      float d = length(fract(q) - 0.5);
-      float fade = 1.0 - smoothstep(5.0, 26.0, length(cameraPosition - vWPos));
-      totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * step(0.975, h) * smoothstep(0.82, 1.0, tw) * smoothstep(0.16, 0.04, d) * fade * 1.6;
+      vec3 V = normalize(cameraPosition - vWPos); float far = length(cameraPosition - vWPos);
+      float g = glint(vWPos.xz, 11.0, 0.95, V) * (1.0 - smoothstep(8.0, 34.0, far)) + glint(vWPos.xz + 3.7, 29.0, 0.93, V) * (1.0 - smoothstep(3.0, 11.0, far));
+      totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * g * 2.6;
     }`);
 };
 const pineMat = mat(0x1f5442, { flatShading: true, roughness: 0.9 });
@@ -855,13 +941,37 @@ let applyArt = () => {};
     const get = n => loader.loadAsync('models/' + n + '.glb');
     await Promise.all([
       Promise.all([get('rider'), fetch('models/falls.json').then(x => x.json())]).then(([g, falls]) => { ART.rider = riderArt(g, SK.clone); ART.rider.falls = falls; applyArt(); }),
-      Promise.all(['trees', 'rocks', 'mountains'].map(get)).then(([t, r, m]) => { ART.env = envArt(t, r, m); applyArt(); }),
+      Promise.all(['trees', 'rocks', 'mountains', 'logs'].map(get)).then(([t, r, m, l]) => { ART.env = envArt(t, r, m, l); applyArt(); }),
+      Promise.all(['snow_groomed', 'snow_powder', 'puffs', 'flakes'].map(n => new THREE.TextureLoader().loadAsync('models/' + n + '.webp'))).then(([a, b, c, d]) => {
+        for (const x of [a, b]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = coarse ? 4 : 12; }
+        for (const x of [c, d]) x.colorSpace = THREE.SRGBColorSpace;
+        snowU.uGroom.value = a; snowU.uPow.value = b; snowU.uOn.value = 1; snowMat.map = snowMat.bumpMap = null; snowMat.defines.SNOWTEX = 1; snowMat.needsUpdate = true;
+        fxTex.puff.value = c; fxTex.flake.value = d;
+      }),
     ]);
   } catch (e) { console.warn('Snow Rush: using the built-in shapes.', e); }
 })();
-function envArt(trees, rocks, mountains) {
+// Cracks, ledges and wind-blown snow at every scale, laid over the painted mountains from two sides so nothing stretches.
+function cragMat(m) {
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, snowU);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN;').replace('#include <project_vertex>', '#include <project_vertex>\nmat4 wM = modelMatrix;\n#ifdef USE_INSTANCING\nwM = modelMatrix * instanceMatrix;\n#endif\nvWP = (wM * vec4(transformed, 1.0)).xyz; vWN = mat3(wM) * objectNormal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN; uniform sampler2D uPow; uniform float uOn;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 cN = normalize(vWN), cW = pow(abs(cN), vec3(3.0)); cW /= cW.x + cW.y + cW.z;
+        vec3 cA = texture2D(uPow, vWP.zy / vec2(38.0, 90.0)).xyz * cW.x + texture2D(uPow, vWP.xz / 60.0).xyz * cW.y + texture2D(uPow, vWP.xy / vec2(38.0, 90.0)).xyz * cW.z;
+        vec3 cB = texture2D(uPow, vWP.zy / vec2(9.0, 17.0)).xyz * cW.x + texture2D(uPow, vWP.xz / 13.0).xyz * cW.y + texture2D(uPow, vWP.xy / vec2(9.0, 17.0)).xyz * cW.z;
+        float cL = dot(diffuseColor.rgb, vec3(0.333)), cS = smoothstep(0.30, 0.62, cL + (cA.z - 0.72) * 0.9 + (cB.z - 0.72) * 0.5 + (cN.y - 0.55) * 0.35);
+        vec3 cR = diffuseColor.rgb * mix(1.0, 0.75, cS); cR = mix(min(cR, vec3(0.34, 0.33, 0.34)) * mix(0.45, 1.5, cA.z) * mix(0.5, 1.45, cB.z), vec3(0.86, 0.89, 0.95) * mix(0.85, 1.05, cB.z), cS);
+        diffuseColor.rgb = mix(diffuseColor.rgb, cR * mix(vec3(1.0), diffuse, 0.6), uOn);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec2 g = ((cA.xy - 0.5) * 3.2 + (cB.xy - 0.5) * 2.2) * mix(1.0, 0.45, cS) * uOn; vec3 T = normalize(cross(vec3(0.0, 1.0, 0.02), cN)), B = cross(cN, T); normal = normalize(normal + (viewMatrix * vec4(T * g.x + B * g.y, 0.0)).xyz); }`);
+  };
+  return m;
+}
+function envArt(trees, rocks, mountains, logs) {
   const geo = {}, map = {};
-  for (const g of [trees, rocks, mountains]) g.scene.traverse(o => {
+  for (const g of [trees, rocks, mountains, logs]) g.scene.traverse(o => {
     if (!o.isMesh) return;
     geo[o.name.replace(/[._]?\d{3}$/, '')] = shared(o.geometry); map[o.material.name] = o.material;
   });
@@ -873,10 +983,15 @@ function envArt(trees, rocks, mountains) {
   const rock = map.Rock; rock.roughness = 0.92; rock.metalness = 0; rock.envMapIntensity = 0.8;
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const ice = iceMat.clone(); ice.vertexColors = true; ice.color.set(0xd6f1ff); ice.emissiveIntensity = 0.25;
-  return { near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list('Rock', 2), mtn: list('Mountain', 4), man: geo.Snowman, spike: geo.Spike,
+  const bark = map.Bark; bark.roughness = 0.94; bark.metalness = 0; bark.normalScale.set(1.5, 1.5); bark.map.anisotropy = 8;
+  // The same trunk frozen solid for the Ice Caves: the bark shows through a skin of clear ice.
+  const Glass = coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial;
+  const frozen = new Glass({ map: bark.map, normalMap: bark.normalMap, color: 0xa8dcff, roughness: 0.3, emissive: 0x2a78ad, emissiveIntensity: 0.3 }); frozen.normalScale.set(0.7, 0.7);
+  if (!coarse) Object.assign(frozen, { clearcoat: 1, clearcoatRoughness: 0.06 });
+  return { log: { bark: geo.LogBark, wood: geo.LogWood, stumpBark: geo.StumpBark, stumpWood: geo.StumpWood, barkM: bark, frozen }, near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list('Rock', 2), mtn: list('Mountain', 4), man: geo.Snowman, spike: geo.Spike,
     bits: { rock: list('RockBit', 4), wood: list('WoodBit', 3), fir: [geo.FirBit] },
     fir: leaf(map.Fir, { vertexColors: true, alphaTest: 0.42 }), firFar: leaf(map.FirFar, { alphaTest: 0.36 }), rockM: rock, paint, ice,
-    mtnM: new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1, envMapIntensity: 0.6 }) };
+    mtnM: cragMat(new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1 })) };
 }
 
 // Pines and rocks are coloured per face: needles, snow lying on the branches, bark, granite.
@@ -1065,6 +1180,14 @@ function powerSign(p) {
 const archGeo = new THREE.TorusGeometry(3.7, 0.3, 8, 24, Math.PI);
 const logMat = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95 }), logEndMat = new THREE.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.9 });
 const crackMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+crackMat.onBeforeCompile = s => { // layered ice walls going down into the dark
+  Object.assign(s.uniforms, snowU);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uPow; uniform float uOn;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      { float a = texture2D(uPow, vWP.xz / vec2(2.3, 9.0)).z, b = texture2D(uPow, vWP.xz / vec2(7.0, 2.1) + 0.4).z, e = smoothstep(0.02, 0.75, diffuseColor.g);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(0.25, 1.75, a) * mix(0.45, 1.5, b) + vec3(0.5, 0.75, 0.85) * smoothstep(0.86, 1.0, a) * e * 0.5, uOn * (1.0 - smoothstep(0.75, 1.0, e))); }`);
+};
 // p: 0 standing at the edge of the run, 1 lying across it
 function poseLog(l, p) {
   const a = l.rot * p;
@@ -1072,12 +1195,17 @@ function poseLog(l, p) {
 }
 const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.16, metalness: 0.05, flatShading: true, emissive: 0x1d5d8c, emissiveIntensity: 0.35 });
 const spikeGeo = shared(new THREE.ConeGeometry(1, 3.4, 6).translate(0, 1.4, 0));
-const icicleGeo = new THREE.ConeGeometry(0.75, 4.4, 7).rotateX(Math.PI);
+// Icicles grown in rings, like real ones: rippled, slightly bent, wide where they broke off.
+const icicleGeo = (() => { const g = new THREE.ConeGeometry(0.75, 4.4, 12, 16), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), f = (y + 2.2) / 4.4, a = Math.atan2(p.getZ(i), p.getX(i)), k = (1 + 0.1 * Math.sin(y * 7) + 0.07 * Math.sin(y * 17 + a * 2) + 0.14 * Math.sin(a * 3 + y)) * (0.75 + 0.25 * (1 - f)); p.setX(i, p.getX(i) * k + 0.1 * f * f); p.setZ(i, p.getZ(i) * k); if (f < 0.01) p.setY(i, y + 0.12 * Math.sin(a * 5)); }
+  g.rotateX(Math.PI); g.computeVertexNormals(); return g; })();
+const icicleMat = new (coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: 0xb4e4ff, roughness: 0.1, emissive: 0x2d7fb4, emissiveIntensity: 0.4 });
+if (!coarse) Object.assign(icicleMat, { clearcoat: 1, clearcoatRoughness: 0.03 });
 
 function applyLook(m) {
   const s = m.sky;
   skyU.top.value.set(...s.top); skyU.mid.value.set(...s.mid); skyU.hor.value.set(...s.hor); skyU.low.value.set(...s.low);
-  skyU.glow.value.set(...s.glow); skyU.stars.value = s.stars;
+  skyU.glow.value.set(...s.glow); skyU.stars.value = s.stars; skyU.cloud.value = m.cloud ?? 0.6; skyU.aur.value = m.aur || 0; litColor(m);
   sunDir.set(...m.sunDir).normalize();
   sun.color.set(m.sun[0]); sun.intensity = m.sun[1];
   hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2] * 0.55;
@@ -1146,7 +1274,14 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
       if (!here(l.z)) continue;
       const yl = baseH(l.x - l.hl, l.z), yr = baseH(l.x + l.hl, l.z);
       l.y0 = yl; l.y1 = yr;
-      const m = l.m = put3(own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
+      const K = ART.env?.log;
+      const m = l.m = put3(K ? K.bark : own(new THREE.CylinderGeometry(0.42, 0.5, l.hl * 2, 10)), K ? (l.ice ? K.frozen : K.barkM) : l.ice ? iceMat : [logMat, logEndMat, logEndMat]);
+      if (K) {
+        // 24 m trunk stretched to fit, turned so its snow ends up on top; the broken stump stays where it stood
+        const w = new THREE.Mesh(K.wood, ART.env.paint); w.castShadow = w.receiveShadow = true; m.add(w); m.scale.y = l.hl / 12; m.rotation.order = 'ZYX'; m.rotation.y = l.side > 0 ? 0 : Math.PI;
+        const bx = l.x + l.side * l.hl;
+        for (const [g, mt] of [[K.stumpBark, l.ice ? K.frozen : K.barkM], [K.stumpWood, ART.env.paint]]) { const s = put3(g, mt); s.castShadow = s.receiveShadow = true; s.position.set(bx, baseH(bx, l.z) + 0.05, l.z); s.rotation.y = l.z; }
+      }
       m.castShadow = m.receiveShadow = true; l.rot = Math.atan2(yr - yl, l.hl * 2) + (l.side > 0 ? Math.PI / 2 : -Math.PI / 2);
       l.px = l.x + l.side * l.hl; l.py = (l.side > 0 ? yr : yl) + 0.3; poseLog(l, 0);
     }
@@ -1180,7 +1315,7 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
     for (let i = 0; i < p.count; i++) { const k = 1 + (hash3(p.getX(i) * 5, p.getY(i) * 5, p.getZ(i) * 40) - 0.5) * 0.09; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * 1.6); }
     g.computeVertexNormals();
     instanced(g, iceMat, ribs, (d, [x, z, R]) => { d.position.set(x, baseH(x, z) - 1, z); d.scale.set(R, R * 0.74, R); d.rotation.set(0, 0, 0); }, false);
-    instanced(shared(icicleGeo), iceMat, hang, (d, [x, y, z, s]) => { d.position.set(x, y - 2 * s, z); d.scale.setScalar(s); d.rotation.set(0, x, 0); }, false);
+    instanced(shared(icicleGeo), icicleMat, hang, (d, [x, y, z, s]) => { d.position.set(x, y - 2 * s, z); d.scale.setScalar(s); d.rotation.set(0, x, 0); }, false);
   }
 }
 function genRange(a, b) {
@@ -1226,7 +1361,7 @@ function genRange(a, b) {
   for (let c0 = a; c0 < b; c0 += 200) {
     const zs = []; for (let z = c0; z <= Math.min(b, c0 + 200) + 0.01; z += coarse ? 3 + 1 / 3 : 2) zs.push(z);
     const nx = xs.length, nz = zs.length;
-    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
+    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), sn = new Float32Array(nx * nz * 2);
     let i = 0, iceRow = 0;
     for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) {
       const x = xs[k], z = zs[j];
@@ -1236,6 +1371,7 @@ function genRange(a, b) {
       const off = Math.abs(x) > halfW(z) + 1;
       const n = 0.03 * Math.sin(x * 0.3 + z * 0.17) * Math.sin(z * 0.11);
       const ic = k ? iceRow : (iceRow = iceAmt(z)); // blue, glassy ground in the Ice Caves
+      sn[i * 2] = off ? 0 : 1; sn[i * 2 + 1] = ic; // groomed or powder, and how icy
       col[i * 3] = ((off ? 0.84 : 0.95) + n) * (1 - 0.42 * ic); col[i * 3 + 1] = ((off ? 0.86 : 0.96) + n) * (1 - 0.14 * ic); col[i * 3 + 2] = 1.0;
     }
     const idx = [];
@@ -1246,7 +1382,7 @@ function genRange(a, b) {
     const g = own(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('sn', new THREE.BufferAttribute(sn, 2));
     g.setIndex(idx); g.computeVertexNormals();
     put3(g, snowMat).receiveShadow = true;
   }
@@ -1442,26 +1578,53 @@ function updateStars(t) {
   starMesh.instanceMatrix.needsUpdate = true;
 }
 
-// Falling snow: flakes in a box that travels with the camera.
-const SN = 1400, snowBase = new Float32Array(SN * 4), snowPos = new Float32Array(SN * 3);
-for (let i = 0; i < SN; i++) { snowBase[i * 4] = rr(0, 90); snowBase[i * 4 + 1] = rr(0, 40); snowBase[i * 4 + 2] = rr(0, 90); snowBase[i * 4 + 3] = rr(1.2, 2.6); }
-const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-const flake = document.createElement('canvas'); flake.width = flake.height = 16;
-{ const g = flake.getContext('2d'), gr = g.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); }
-const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.11, map: new THREE.CanvasTexture(flake), transparent: true, depthWrite: false, color: 0xffffff, opacity: 0.85 }));
-snowPts.frustumCulled = false; scene.add(snowPts);
+// Falling snow: tumbling crystals and clumps in a box that travels with the camera. The graphics card moves them, and speed draws them into streaks.
+const SN = coarse ? 3200 : 13000, SBOX = [52, 30, 52];
+const snowGeo = new THREE.BufferGeometry();
+{ const p = new Float32Array(SN * 3), s = new Float32Array(SN * 4);
+  for (let i = 0; i < SN; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = Math.random() * SBOX[k]; s.set([Math.random(), Math.pow(Math.random(), 2.2), Math.random(), Math.random()], i * 4); }
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); snowGeo.setAttribute('seed', new THREE.BufferAttribute(s, 4)); }
+const snowUni = { flake: fxTex.flake, lit: fxTex.lit, res: fxTex.res, off: { value: new THREE.Vector3() }, box: { value: new THREE.Vector3(...SBOX) }, move: { value: new THREE.Vector3() }, t: { value: 0 }, drop: { value: 0 }, heavy: { value: 1 } };
+const snowPts = new THREE.Points(snowGeo, new THREE.ShaderMaterial({ uniforms: snowUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec4 seed; uniform vec3 off, box, move; uniform float t, res, drop, heavy; varying vec4 vS; varying vec3 vK;
+    void main(){
+      vec3 q = position + off - vec3(0.0, drop * (6.0 + floor(seed.x * 5.0)) / 8.0, 0.0);
+      q.xz += vec2(sin(t * (0.6 + seed.x) + seed.z * 40.0), cos(t * (0.5 + seed.w) + seed.x * 40.0)) * 0.5;
+      vec3 p = mod(q, box) - vec3(box.x * 0.5, box.y * 0.42, box.z * 0.5); // around the camera
+      vec4 a = viewMatrix * vec4(p, 0.0), b = viewMatrix * vec4(p + move, 0.0); a.w = b.w = 1.0;
+      float size = mix(0.036, 0.115, seed.y) * heavy, z = max(-a.z, 0.05), px = max(size * res / z, 1.6);
+      vec2 d = (a.xy / z - b.xy / max(-b.z, 0.05)) * res; float len = min(length(d), 90.0);
+      vK = vec3(len > 0.01 ? normalize(d) : vec2(1.0, 0.0), px / (px + len));
+      vS = vec4(floor(seed.w * 4.0) * step(0.25, seed.y) + 3.0 * step(seed.y, 0.25), (t * (seed.z - 0.5) * 3.0 + seed.x * 6.28), 1.0, 0.0);
+      vS.z = smoothstep(0.7, 2.2, z) * (1.0 - smoothstep(18.0, 26.0, z)) * min(1.0, size * res / z / 1.6 + 0.25) * mix(1.0, sqrt(vK.z), 0.55);
+      gl_PointSize = min(px + len, 220.0); gl_Position = projectionMatrix * a;
+      if (-a.z < 0.4) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    }`,
+  fragmentShader: `uniform sampler2D flake; uniform vec3 lit; varying vec4 vS; varying vec3 vK;
+    void main(){
+      vec2 p = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y);
+      vec2 q = vec2(dot(p, vK.xy), dot(p, vec2(-vK.y, vK.x)) / vK.z);
+      if (abs(q.y) > 0.5) discard;
+      float w = smoothstep(0.55, 0.95, vK.z), c = cos(vS.y * w), s = sin(vS.y * w); q = mat2(c, s, -s, c) * q; if (max(abs(q.x), abs(q.y)) > 0.5) discard;
+      vec4 T = texture2D(flake, vec2((clamp(q.x + 0.5, 0.02, 0.98) + vS.x) * 0.25, q.y + 0.5));
+      gl_FragColor = vec4(T.rgb * lit * 0.92, T.a * vS.z);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+snowPts.frustumCulled = false; snowPts.renderOrder = 3; scene.add(snowPts);
 const mod = (a, n) => ((a % n) + n) % n;
+const snowC = new THREE.Vector3(), snowD = new THREE.Vector3();
 function updateSnow(t) {
-  snowPts.visible = MAP.snowfall > 0;
+  const c = camera.position, fall = MAP.snowfall, u = snowUni;
+  snowPts.visible = fall > 0;
   if (!snowPts.visible) return;
-  const c = camera.position, fall = MAP.snowfall;
-  for (let i = 0; i < SN; i++) {
-    const b = i * 4;
-    snowPos[i * 3] = c.x - 45 + mod(snowBase[b] + Math.sin(t * 0.7 + i) * 0.6 - t * 0.8 * fall - c.x, 90);
-    snowPos[i * 3 + 1] = c.y - 18 + mod(snowBase[b + 1] - t * snowBase[b + 3] * fall - c.y, 40);
-    snowPos[i * 3 + 2] = c.z - 45 + mod(snowBase[b + 2] - c.z, 90);
-  }
-  snowGeo.attributes.position.needsUpdate = true;
+  snowGeo.setDrawRange(0, Math.floor(SN * Math.min(1, 0.12 + fall * 0.37)));
+  u.heavy.value = 0.95 + 0.25 * fall; u.t.value = t % 5000; fxTex.res.value = renderer.domElement.height / (2 * Math.tan(camera.fov * D2R / 2));
+  // wind across the hill, and the box follows the camera without its flakes following too
+  u.off.value.set(mod(-c.x - t * 1.1 * fall, SBOX[0]), mod(-c.y, SBOX[1]), mod(-c.z, SBOX[2])); u.drop.value = mod(t * (0.8 + 0.8 * fall), SBOX[1] * 8);
+  // how far the camera moved lately: long streaks at speed, none when standing still or with reduced motion
+  snowD.subVectors(c, snowC); snowC.copy(c); if (snowD.lengthSq() > 9 || S.phase !== 'run' || calm.matches) snowD.set(0, 0, 0);
+  u.move.value.lerp(snowD.multiplyScalar(0.3), 0.25);
 }
 
 // ------------------------------------------------------------------ rider
@@ -1663,6 +1826,78 @@ function poseRider(M, dt, P) {
 // Every frame the poses are mixed by what the rider is doing, then the legs are solved so the boots stay in the bindings.
 const BONES = ['Board', 'Nose', 'Tail', 'Hips', 'Spine', 'Chest', 'Neck', 'Head', ...['F', 'R'].flatMap(s => ['Thigh', 'Shin', 'Foot', 'Collar', 'UpperArm', 'ForeArm', 'Hand'].map(b => b + s))];
 const BI = Object.fromEntries(BONES.map((b, i) => [b, i])), BN = BONES.length;
+// Outfits: every jacket has its own cut and print, and every board its own graphic. They are drawn from the garment's
+// own shape rather than from a picture, so they stay sharp however close you look.
+const OUTFIT = [ // dark panel, accent, pants
+  [0x18244f, 0xff8a1f, 0x545d7a], [0x2a2434, 0xf4f1f6, 0x4a4757], [0x4c2716, 0xfff0d8, 0x786a57],
+  [0x173b27, 0xd8e04a, 0x62665a], [0x2a1b58, 0x38e0d8, 0x504d69], [0x133259, 0xffd23f, 0x61717d],
+].map(a => a.map(c => new THREE.Color(c)));
+const wordTex = (() => { // the name across the base of the board
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = new THREE.CanvasTexture(c); x.anisotropy = 8;
+  const paint = () => { const g = c.getContext('2d'); g.clearRect(0, 0, 1024, 160); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '150px "Russo One", Impact, sans-serif'; g.setTransform(1, 0, -0.18, 1, 14, 0); g.fillText('SNOW RUSH', 512, 86, 980); g.setTransform(1, 0, 0, 1, 0, 0); x.needsUpdate = true; };
+  paint(); document.fonts?.load('150px "Russo One"').then(paint, () => {}); return x; })();
+const RIDER_GLSL = `
+  varying vec3 vB, vBN; uniform vec3 uMain, uDark, uAcc; uniform int uStyle; uniform float uDust; uniform sampler2D uWord;
+  float rh(vec3 p){ p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y), mix(mix(rh(i + vec3(0,0,1)), rh(i + vec3(1,0,1)), f.x), mix(rh(i + vec3(0,1,1)), rh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float inn(float d){ return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0); } // 1 where d is below zero, one soft pixel at the edge
+  float tri(float x){ return abs(fract(x) - 0.5) * 2.0; }`;
+const RIDER_ART = {
+  Jacket: `float az = abs(vB.z), arm = smoothstep(0.2, 0.24, az), y = vB.y, yk = y + 0.25 * abs(az - 0.1); art = uMain;
+    if (uStyle == 0) { art = mix(art, uDark, inn(1.455 - yk)); art = mix(art, uAcc, inn(abs(yk - 1.441) - 0.007)); art = mix(art, uDark, inn(y - 1.0) * (1.0 - arm)); art = mix(art, uAcc, inn(abs(y - 1.008) - 0.004) * (1.0 - arm)); }
+    else if (uStyle == 1) { float d = y + vB.z * 0.55; art = mix(art, uDark, inn(d - 1.17)); art = mix(art, uAcc, inn(abs(d - 1.195) - 0.017)); art = mix(art, uAcc, inn(abs(d - 1.238) - 0.005)); art = mix(art, uDark, inn(1.60 - d)); }
+    else if (uStyle == 2) { art = mix(art, uDark, inn(abs(y - 1.325) - 0.062)); art = mix(art, uAcc, inn(abs(y - 1.325) - 0.030)); art = mix(art, vec3(0.75, 0.09, 0.02), inn(abs(y - 1.325) - 0.010)); }
+    else if (uStyle == 3) { vec3 q = vB * vec3(9.0, 13.0, 9.0); float n = rn(q) * 0.65 + rn(q * 2.3 + 4.0) * 0.35, k = rn(q * 1.2 + 11.0) * 0.6 + rn(q * 2.7) * 0.4; art = mix(art, uMain * 0.36, inn(0.53 - n)); art = mix(art, uDark, inn(0.62 - k)); art = mix(art, uAcc * 0.55, inn(k - 0.30)); }
+    else if (uStyle == 4) { float h = vB.z + vB.x * 0.5, a = 1.27 + 0.055 * tri(h * 4.6) + 0.022 * tri(h * 13.0 + 0.3), b = 1.17 + 0.05 * tri(h * 5.7 + 0.4) + 0.02 * tri(h * 17.0), c = 1.07 + 0.045 * tri(h * 5.1 + 0.15); float body = 1.0 - arm;
+      art = mix(art, mix(uMain, uDark, 0.65), inn(y - a) * body); art = mix(art, vec3(0.9), inn(abs(y - a + 0.012) - 0.012 - 0.008 * sin(h * 90.0)) * body); art = mix(art, uAcc, inn(y - b) * body); art = mix(art, uDark, inn(y - c) * body); art = mix(art, uAcc, arm * inn(abs(y - 1.33) - 0.008)); art = mix(art, uDark, arm * inn(y - 1.2)); }
+    else { float s = vB.z + 0.0; art = mix(art, uDark, inn(s) * (1.0 - arm)); art = mix(art, uDark, inn(-s) * arm); art = mix(art, uAcc, inn(abs(yk - 1.40) - 0.011)); art = mix(art, uAcc, inn(abs(y - 1.03) - 0.02) * (1.0 - arm)); }`,
+  JacketDark: 'art = uDark * 1.6 + uMain * 0.04;',
+  Pants: `float y = vB.y, az = abs(vB.z), cz = mix(0.25, 0.095, smoothstep(0.19, 1.03, y)), cx = 0.07 * (1.0 - abs(y - 0.61) / 0.42); art = uMain;
+    art = mix(art, uAcc * 0.8, inn(abs(vB.x - cx + 0.012) - 0.009) * step(cz + 0.02, az) * step(0.34, y));`,
+  Gaiter: 'art = uMain; art = mix(art, uDark, inn(tri(vB.y * 21.0 + 0.1 * tri(atan(vB.z, vB.x) * 2.2)) - 0.28) * 0.75);',
+  Hat: 'art = uMain; if (uStyle > 9) { float k = abs(vB.z); art = mix(art, uAcc, inn(abs(k - 0.052) - 0.0035) * step(1.76, vB.y)); art = mix(art, uDark, inn(k - 0.012) * step(1.76, vB.y) * step(vB.x, 0.12)); }',
+  HatDark: 'art = uMain;',
+  Deck: `vec2 p = vB.xz; float base = step(vBN.y, -0.3), z = p.y, x = p.x; vec3 ink = vec3(0.012, 0.013, 0.02), wh = vec3(0.86, 0.88, 0.92); art = uMain;
+    if (uStyle == 0) { art = mix(art, vec3(1.0, 0.16, 0.02), inn(length(vec2(x - 0.03, z - 0.44)) - 0.062)); art = mix(art, ink, inn(x - 0.10 * tri(z * 2.9) - 0.03 * tri(z * 7.7 + 0.2) + 0.055)); art = mix(art, wh, inn(x - 0.075 * tri(z * 3.3 + 0.4) - 0.02 * tri(z * 9.1) + 0.095)); }
+    else if (uStyle == 1) { float n = rn(vec3(p * vec2(9.0, 5.5), 2.0)) * 7.0; art = mix(art, vec3(0.02, 0.07, 0.35), inn(abs(fract(n) - 0.5) - 0.09)); art = mix(art, vec3(0.015, 0.08, 0.6), inn(0.50 - z - x * 0.8)); art = mix(art, vec3(1.0, 0.1, 0.05), inn(abs(z + x * 0.8 - 0.475) - 0.008)); }
+    else if (uStyle == 2) { float d = z + x * 1.7; art = mix(art, vec3(0.2, 0.95, 0.03), inn(tri(d * 2.6) - 0.10) ); art = mix(art, vec3(1.0, 0.02, 0.32), inn(tri(d * 2.6 + 0.16) - 0.06)); art = mix(art, vec3(0.02, 0.55, 1.0), inn(tri(d * 2.6 + 0.27) - 0.03)); }
+    else if (uStyle == 3) { float l = length(p - vec2(0.0, 0.46)), k = l * 15.0; art = mix(art, vec3(1.0, 0.30, 0.02), inn(k - 7.5)); art = mix(art, vec3(1.0, 0.62, 0.03), inn(k - 4.5)); art = mix(art, vec3(1.0, 0.93, 0.6), inn(k - 1.5)); art = mix(art, vec3(0.10, 0.01, 0.16), inn(abs(fract(k / 1.5) - 0.5) - 0.045) * step(1.4, k)); }
+    else if (uStyle == 4) { float w = sin(z * 21.0 + sin(x * 26.0) * 1.1 + 2.4 * rn(vec3(p * 7.0, 1.0))); art = mix(art, ink, inn(0.32 - w)); }
+    else { vec2 g = p * vec2(9.0, 6.0) + 0.6 * vec2(rn(vec3(p * 5.0, 3.0)), rn(vec3(p * 5.0, 8.0))), c = floor(g); vec2 f = fract(g); float s = f.x + f.y > 1.0 ? 1.0 : 0.0, h = rh(vec3(c, s)); art = uMain * (0.35 + h) + 0.25 * h * h; art = mix(art, wh, inn(min(min(f.x, f.y), abs(f.x + f.y - 1.0) * 0.7) - 0.03)); }
+    if (base > 0.5) { art = mix(uMain, ink, 0.0); float d = z + x * 0.6; art = mix(art, art * 0.35, inn(tri(d * 1.6) - 0.35)); vec2 w = vec2(0.5 + z / 1.12, 0.5 - x / 0.18); if (w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) { float l = texture2D(uWord, w).r, o = texture2D(uWord, w + vec2(0.006, 0.03)).r; art = mix(art, ink, o); art = mix(art, wh, l); } }`,
+};
+function riderMat(name, src) {
+  const shiny = !coarse && ['Jacket', 'Deck', 'Hat', 'Lens'].includes(name);
+  const m = shiny ? new THREE.MeshPhysicalMaterial() : src.clone();
+  if (shiny) { THREE.MeshStandardMaterial.prototype.copy.call(m, src); m.defines = { STANDARD: '', PHYSICAL: '' }; }
+  m.name = name; m.side = THREE.DoubleSide; m.metalness = m.roughness = 1;
+  for (const x of [m.map, m.normalMap, m.roughnessMap]) if (x) x.anisotropy = 8;
+  if (name === 'Lens') { Object.assign(m, { roughness: 0.04, metalness: 0.92, map: null }); m.color.set(0xff7a1a); m.emissive.set(0x3a1200); if (shiny) Object.assign(m, { iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 260, iridescenceThicknessMaximum: 260, clearcoat: 1, clearcoatRoughness: 0.02 }); return m; }
+  if (name === 'Deck' && shiny) Object.assign(m, { clearcoat: 0.9, clearcoatRoughness: 0.09 });
+  if (name === 'Jacket' && shiny) { m.sheen = 0.5; m.sheenRoughness = 0.45; m.sheenColor.set(0x8fa6c8); }
+  if (m.normalScale) m.normalScale.setScalar(name === 'Pants' || name === 'Jacket' ? 1.25 : 1);
+  m.color.set(0xffffff);
+  return m;
+}
+// Puts the outfit colours, the print and the snow that clings to it on one part of one rider.
+function dressUp(m, main, dark, acc, style, dust) {
+  const n = m.name;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uMain: { value: main }, uDark: { value: dark }, uAcc: { value: acc }, uStyle: { value: style }, uDust: dust, uWord: { value: wordTex } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB, vBN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position; vBN = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + RIDER_GLSL)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float paintOn = texture2D(roughnessMap, vRoughnessMapUv).r; vec3 art = vec3(1.0);
+        { ${RIDER_ART[n] || ''} }
+        diffuseColor.rgb *= mix(vec3(1.0), art, paintOn);
+        float frost = smoothstep(0.60, 0.92, rn(vB * 62.0) * 0.45 + rn(vB * 170.0) * 0.55 + 0.20 * smoothstep(0.45, 0.04, vB.y) - 0.12 + uDust * 0.75 * (rn(vB * 11.0 + 5.0) - 0.25)) * (0.7 + 0.3 * uDust);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.95), frost);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, frost);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - frost;');
+  };
+  m.customProgramCacheKey = () => 'rider-' + n;
+}
 function riderArt(gltf, clone) {
   const by = {}; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { by[o.name] = o; });
   const par = BONES.map(b => BI[by[b].parent.name] ?? -1), off = BONES.map(b => by[b].position.clone()), restQ = BONES.map(b => by[b].quaternion.clone());
@@ -1678,10 +1913,8 @@ function riderArt(gltf, clone) {
     clips[c.name] = { n, q, h };
   }
   const mats = {}; gltf.scene.traverse(o => { if (o.isMesh) mats[o.material.name] = o.material; });
-  for (const k in mats) { const m = mats[k]; m.metalness = 0; m.side = THREE.DoubleSide; if (m.map) m.map.anisotropy = 8; }
-  Object.assign(mats.Pants, { roughness: 0.92 }); mats.Pants.color.set(0x4b5068); mats.Pants.normalScale.set(1.2, 1.2);
-  Object.assign(mats.Gear, { roughness: 0.55 });
-  Object.assign(mats.Lens, { roughness: 0.05, metalness: 0.9, map: null }); mats.Lens.color.set(0xff7a1a); mats.Lens.emissive.set(0x3a1200);
+  for (const k in mats) mats[k] = riderMat(k, mats[k]);
+  gltf.scene.traverse(o => { if (o.isMesh) o.material = mats[o.material.name]; });
   const V = (a, b) => wP[BI[b]].clone().sub(wP[BI[a]]);
   const legs = ['F', 'R'].map(s => ({ t: BI['Thigh' + s], s: BI['Shin' + s], f: BI['Foot' + s], ank: wP[BI['Foot' + s]], L1: V('Thigh' + s, 'Shin' + s).length(), L2: V('Shin' + s, 'Foot' + s).length() }));
   return { scene: gltf.scene, clone, par, off, restQ, wQ, clips, mats, legs };
@@ -1690,7 +1923,8 @@ function makeRiderArt(look) {
   const A = ART.rider, L = lookOf(look), root = new THREE.Group(), pivot = new THREE.Group(), body = A.clone(A.scene), own = [];
   root.add(pivot); pivot.add(body); scene.add(root);
   const col = new THREE.Color(KIT[L.j]), hc = new THREE.Color(CAPCOL[L.c]);
-  const tint = { Jacket: [col, 0.66], JacketDark: [col.clone().multiplyScalar(0.42), 0.6], Gaiter: [new THREE.Color(L.j === 1 ? 0x1d4bff : 0xff1470), 0.88], Deck: [new THREE.Color(BOARD[L.b]), 0.36], Hat: [hc, L.h ? 0.92 : 0.26], HatDark: [hc.clone().multiplyScalar(0.62), 0.92] };
+  const [dark, acc, leg] = OUTFIT[L.j], white = new THREE.Color(1, 1, 1), dust = { value: 0 };
+  const tint = { Jacket: [col, L.j], JacketDark: [col, 0], Pants: [leg, 0], Gaiter: [new THREE.Color(L.j === 1 ? 0x1d4bff : 0xff1470), 0], Deck: [new THREE.Color(BOARD[L.b]), L.b], Hat: [hc, L.h ? 0 : 10], HatDark: [hc.clone().multiplyScalar(0.62), 0], Gear: [white, 0] };
   const made = {}, bones = {};
   const drop = []; body.traverse(o => { if (o.isBone) bones[o.name] = o; if (/^Hat\d$/.test(o.name) && o.name !== 'Hat' + L.h) drop.push(o); });
   for (const o of drop) o.removeFromParent();
@@ -1698,10 +1932,10 @@ function makeRiderArt(look) {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
     const t = tint[o.material.name]; if (!t) return;
-    if (!made[o.material.name]) { const m = made[o.material.name] = o.material.clone(); m.color.copy(t[0]); m.roughness = t[1]; own.push(m); }
+    if (!made[o.material.name]) { const m = made[o.material.name] = o.material.clone(); m.name = o.material.name; dressUp(m, t[0], dark, acc, t[1], dust); own.push(m); }
     o.material = made[o.material.name];
   });
-  const M = { art: true, root, pivot, body, kit: L.j, look: L, key: lookKey(L), bones: BONES.map(b => bones[b]), w: new Map(), q: BONES.map((b, i) => A.restQ[i].clone()), hip: new THREE.Vector3().copy(A.off[BI.Hips]), first: true,
+  const M = { art: true, dust, root, pivot, body, kit: L.j, look: L, key: lookKey(L), bones: BONES.map(b => bones[b]), w: new Map(), q: BONES.map((b, i) => A.restQ[i].clone()), hip: new THREE.Vector3().copy(A.off[BI.Hips]), first: true,
     Q: BONES.map(() => new THREE.Quaternion()), X: BONES.map(() => new THREE.Vector3()), t: Math.random() * 9, e: 0, eV: 0, land: 0, fall: 0, fallN: 0, st: '', flex: 0, flexV: 0, lc: 0,
     dispose() { scene.remove(root); body.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of own) m.dispose(); } };
   return M;
@@ -1717,6 +1951,7 @@ function poseArt(M, dt, P) {
     M.st = st;
   }
   M.land = Math.max(0, M.land - dt * 2.6); if (st === 'crash') M.fall += dt;
+  M.dust.value = st === 'crash' ? Math.min(1, M.dust.value + dt * 2.5) : Math.max(0, M.dust.value - dt * 0.12); // a fall leaves you caked in snow; it shakes off as you ride
   // The edge angle follows the steering like something with weight: quick to start, settling at the end.
   M.eV += ((clamp(P.ix, -1, 1) - M.e) * 260 - M.eV * 27) * Math.min(dt, 0.03); M.e += M.eV * Math.min(dt, 0.03);
   const e = M.e, ae = Math.min(1, Math.abs(e));
@@ -1798,32 +2033,46 @@ function setMyLook(look) {
 }
 
 // ------------------------------------------------------------------ snow spray particles
-const PN = 800, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN);
+// Two kinds: heavy grains that fly and drop, and clouds of fine powder that swell, drift and thin out.
+const PN = 900, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pA = new Float32Array(PN * 4), pSize = new Float32Array(PN);
 let pHead = 0;
-const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-const dot = document.createElement('canvas'); dot.width = dot.height = 32;
-{ const g = dot.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
-const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.28, map: new THREE.CanvasTexture(dot), transparent: true, depthWrite: false, color: 0xfff4f0 }));
-points.frustumCulled = false; scene.add(points);
+const puffMat = new THREE.ShaderMaterial({ uniforms: { puff: fxTex.puff, flake: fxTex.flake, lit: fxTex.lit, res: fxTex.res, near: { value: 1 } }, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec4 a; uniform float res, near; varying vec4 vA; void main(){ vA = a; vec4 m = modelViewMatrix * vec4(position, 1.0); float z = -m.z;
+    vA.y *= smoothstep(0.6 + a.x * 0.5 * near, 2.2 + a.x * 1.6 * near, z); gl_PointSize = clamp(a.x * res / max(z, 0.1), 1.0, 700.0); gl_Position = projectionMatrix * m; if (vA.y < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+  fragmentShader: `uniform sampler2D puff, flake; uniform vec3 lit; varying vec4 vA; void main(){
+      vec2 p = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y); float c = cos(vA.w), s = sin(vA.w); vec2 q = mat2(c, s, -s, c) * p; if (max(abs(q.x), abs(q.y)) > 0.49) discard;
+      bool grain = vA.z > 7.5; vec2 uv = vec2((q.x + 0.5 + (grain ? vA.z - 8.0 : vA.z)) * 0.25, q.y + 0.5);
+      vec4 P = texture2D(puff, uv), F = texture2D(flake, uv), T = grain ? F : vec4(mix(vec3(dot(P.rgb, vec3(0.333))) * 1.55, vec3(1.0), 0.6) * 1.22, P.a);
+      gl_FragColor = vec4(T.rgb * lit * (0.94 + 0.16 * p.y), T.a * vA.y);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('a', new THREE.BufferAttribute(pA, 4));
+const points = new THREE.Points(pGeo, puffMat);
+points.frustumCulled = false; points.renderOrder = 2; scene.add(points);
 function emit(p, v, n, spread, up) {
   for (let i = 0; i < n; i++) {
-    const k = pHead; pHead = (pHead + 1) % PN;
+    const k = pHead, cloud = Math.random() < 0.3, f = cloud ? 0.55 : 1.1; pHead = (pHead + 1) % PN;
     pPos[k * 3] = p.x + rr(-0.3, 0.3); pPos[k * 3 + 1] = p.y + rr(0, 0.25); pPos[k * 3 + 2] = p.z + rr(-0.5, 0.5);
-    pVel[k * 3] = v.x + rr(-spread, spread); pVel[k * 3 + 1] = up + rr(0, up); pVel[k * 3 + 2] = v.z + rr(-spread, spread);
-    pLife[k] = rr(0.35, 0.9);
+    pVel[k * 3] = v.x * (cloud ? 0.75 : 1) + rr(-spread, spread) * f; pVel[k * 3 + 1] = (up + rr(0, up)) * (cloud ? 0.5 : 1); pVel[k * 3 + 2] = v.z * (cloud ? 0.75 : 1) + rr(-spread, spread) * f;
+    pLife[k] = pMax[k] = cloud ? rr(0.6, 1.25) : rr(0.35, 0.9);
+    pSize[k] = cloud ? rr(0.3, 0.7) * (1 + Math.min(1.4, spread * 0.2)) : rr(0.04, 0.13); pA[k * 4 + 2] = Math.floor(Math.random() * 4) + (cloud ? 0 : 8); pA[k * 4 + 3] = Math.random() * 6.28;
   }
 }
 function updateParticles(dt) {
   for (let k = 0; k < PN; k++) {
     if (pLife[k] <= 0) continue;
     pLife[k] -= dt;
-    if (pLife[k] <= 0) { pPos[k * 3 + 1] = -1e5; continue; }
-    pVel[k * 3 + 1] -= 9 * dt;
-    const f = Math.exp(-2.2 * dt);
+    if (pLife[k] <= 0) { pPos[k * 3 + 1] = -1e5; pA[k * 4 + 1] = 0; continue; }
+    const cloud = pA[k * 4 + 2] < 8, q = 1 - pLife[k] / pMax[k];
+    pVel[k * 3 + 1] -= (cloud ? 2.6 : 9) * dt;
+    const f = Math.exp((cloud ? -2.8 : -1.6) * dt);
     pVel[k * 3] *= f; pVel[k * 3 + 2] *= f;
     pPos[k * 3] += pVel[k * 3] * dt; pPos[k * 3 + 1] += pVel[k * 3 + 1] * dt; pPos[k * 3 + 2] += pVel[k * 3 + 2] * dt;
+    pA[k * 4] = cloud ? pSize[k] * (0.35 + 1.55 * Math.sqrt(q)) : pSize[k]; pA[k * 4 + 1] = cloud ? 0.42 * Math.min(1, q * 7) * (1 - q) ** 1.5 : Math.min(1, (1 - q) * 3);
+    pA[k * 4 + 3] += dt * (cloud ? 0.5 : 5) * (k % 2 ? 1 : -1);
   }
-  pGeo.attributes.position.needsUpdate = true;
+  pGeo.attributes.position.needsUpdate = pGeo.attributes.a.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ board tracks
@@ -1834,7 +2083,7 @@ const tPos = new Float32Array(TN * 6), tNor = new Float32Array(TN * 6);
 for (let i = 0; i < TN * 2; i++) tNor[i * 3 + 1] = 1;
 trailGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 trailGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3));
-const trailMesh = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ color: 0x9aa8d4, roughness: 1, transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+const trailMesh = new THREE.Mesh(trailGeo, new THREE.MeshStandardMaterial({ color: 0xa4b2dc, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 trailMesh.frustumCulled = false; trailMesh.receiveShadow = true; scene.add(trailMesh);
 function trailReset() { trail.pts.length = 0; trail.has = false; trailGeo.setIndex([]); }
 function trailAdd(onSnow) {
@@ -1848,10 +2097,11 @@ function trailAdd(onSnow) {
   trail.pts.forEach((q, i) => {
     tPos[i * 6] = q[0]; tPos[i * 6 + 1] = ground(q[0], q[1]).h + 0.03; tPos[i * 6 + 2] = q[1];
     tPos[i * 6 + 3] = q[2]; tPos[i * 6 + 4] = ground(q[2], q[3]).h + 0.03; tPos[i * 6 + 5] = q[3];
+    const gx = (q[2] - q[0]) * 2.6, gz = (q[3] - q[1]) * 2.6; tNor.set([gx, 1, gz, -gx, 1, -gz], i * 6); // the two walls of the groove face each other
     if (i && !q[4]) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   });
   trailGeo.setIndex(idx);
-  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.attributes.position.needsUpdate = trailGeo.attributes.normal.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ sound (all synthesised)
@@ -2119,10 +2369,10 @@ function keepOnRun() {
 // What is left of a smashed tree, rock, log or snowman: pieces cut in Blender that fly, bounce down the hill and settle.
 const bits = { list: [], pools: null }, bitM = new THREE.Object3D(), bitQ = new THREE.Quaternion(), BIT_N = 16;
 function bitPools() {
-  const E = ART.env, snow = new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95, flatShading: true });
+  const E = ART.env, snow = new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 });
   const pool = (geos, mat) => geos.map(g => { const m = new THREE.InstancedMesh(g, mat, BIT_N); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return { m, items: [] }; });
   const wood = pool(E.bits.wood, E.paint);
-  return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool(E.bits.rock.slice(1), snow) };
+  return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool([avaGeo, avaGeo], snow) };
 }
 function breakUp(kind, x, y, z, n) {
   if (!ART.env) return;
@@ -2492,8 +2742,12 @@ function setFov(f, k = 1) {
 }
 function aimLights(p) {
   sky.position.copy(camera.position);
-  sun.target.position.copy(p);
-  sun.position.copy(p).addScaledVector(sunDir, 150);
+  // Move the shadow in whole texels so its edges never crawl.
+  const k = SHADOW.half * 2 / SHADOW.n, q = aimLights.q ||= new THREE.Quaternion(), m = aimLights.m ||= new THREE.Matrix4(), v = aimLights.v ||= new THREE.Vector3();
+  q.setFromRotationMatrix(m.lookAt(sunDir, v.set(0, 0, 0), THREE.Object3D.DEFAULT_UP));
+  v.copy(p).applyQuaternion(q.invert()); v.x = Math.round(v.x / k) * k; v.y = Math.round(v.y / k) * k; v.applyQuaternion(q.invert());
+  sun.target.position.copy(v);
+  sun.position.copy(v).addScaledVector(sunDir, 150);
 }
 const cam = { yaw: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
 function updateCamera(dt, instant) {
@@ -2635,15 +2889,24 @@ function gainFlow(n) {
 // are down after a crash, and if it reaches you it takes a life and falls back.
 const AVA = { on: false, z: -1e4, v: 0, puffT: 0, grace: 0 };
 const AVA_N = 80, avaBits = [];
-const avaMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
-  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0x2a3550, emissiveIntensity: 0.35 }), AVA_N);
+// Churning snow: a rounded mass broken up at three sizes, so no two sides look alike as it rolls.
+const avaGeo = (() => { const g = new THREE.SphereGeometry(1, coarse ? 14 : 26, coarse ? 10 : 18), p = g.attributes.position, v = new THREE.Vector3();
+  const f = (x, y, z, k) => Math.sin(x * k + 1.3 * Math.sin(y * k * 0.7 + 2)) * Math.sin(y * k + 1.1 * Math.sin(z * k * 0.8)) * Math.sin(z * k + 1.7 * Math.sin(x * k * 0.6));
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = 1 + 0.26 * Math.abs(f(v.x, v.y, v.z, 3.1)) * 2 - 0.12 + 0.13 * f(v.x, v.y, v.z, 7.3) + 0.06 * f(v.x, v.y, v.z, 15); p.setXYZ(i, v.x * d, v.y * d, v.z * d); }
+  g.computeVertexNormals(); return g; })();
+const avaMesh = new THREE.InstancedMesh(avaGeo, new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 1, emissive: 0x2a3550, emissiveIntensity: 0.25 }), AVA_N);
 avaMesh.frustumCulled = false; avaMesh.visible = false; scene.add(avaMesh);
-for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(2.5, 8), ph: rr(0, 6.28), sp: rr(1.5, 4) });
+for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(1.4, 4.6), ph: rr(0, 6.28), sp: rr(1.5, 4) });
 const avaM = new THREE.Matrix4(), avaQ = new THREE.Quaternion(), avaE = new THREE.Euler(), avaP = new THREE.Vector3(), avaS = new THREE.Vector3();
+// Boiling powder over the lumps.
+const AC_N = coarse ? 45 : 110, acPos = new Float32Array(AC_N * 3), acA = new Float32Array(AC_N * 4), acGeo = new THREE.BufferGeometry();
+acGeo.setAttribute('position', new THREE.BufferAttribute(acPos, 3)); acGeo.setAttribute('a', new THREE.BufferAttribute(acA, 4));
+const avaClouds = new THREE.Points(acGeo, puffMat); avaClouds.frustumCulled = false; avaClouds.visible = false; avaClouds.renderOrder = 1; scene.add(avaClouds);
+const acSeed = Array.from({ length: AC_N }, () => ({ u: Math.random(), dz: 3 - (Math.random() ** 1.3) * 30, ph: Math.random(), sp: rr(0.16, 0.36), s: rr(7, 16) }));
 function avaReset() { AVA.z = T.startZ - 70; AVA.v = 0; AVA.grace = 0; }
 function tickAvalanche(dt) {
   AVA.on = ENDLESS && mode === 'solo' && (S.phase === 'count' || S.phase === 'run' || S.phase === 'done');
-  avaMesh.visible = AVA.on;
+  avaMesh.visible = avaClouds.visible = AVA.on;
   if (!AVA.on) { sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0; return; }
   if (S.phase !== 'count') {
     AVA.v = Math.min(T.avaMax, T.avaV0 + Math.max(0, AVA.z - T.startZ) * T.avaRamp);
@@ -2673,6 +2936,12 @@ function tickAvalanche(dt) {
     avaMesh.setMatrixAt(i, avaM);
   }
   avaMesh.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < AC_N; i++) {
+    const b = acSeed[i], q = (tt * b.sp + b.ph) % 1, z = AVA.z + b.dz + q * 5, W = halfW(z) + 14, x = cx(z) - W + b.u * W * 2;
+    acPos[i * 3] = x; acPos[i * 3 + 1] = baseH(x, z) + 0.5 + q * 9 * (1 + b.dz / 60); acPos[i * 3 + 2] = z;
+    acA[i * 4] = b.s * (0.45 + 0.75 * q); acA[i * 4 + 1] = 0.9 * Math.sin(Math.PI * Math.sqrt(q)); acA[i * 4 + 2] = i % 4; acA[i * 4 + 3] = b.ph * 6 + tt * (i % 2 ? 0.3 : -0.3);
+  }
+  acGeo.attributes.position.needsUpdate = acGeo.attributes.a.needsUpdate = true;
   AVA.puffT -= dt;
   if (AVA.puffT <= 0 && gap < 120) {
     AVA.puffT = 0.05;
@@ -3739,7 +4008,7 @@ function leaveRun() {
   releaseAll(); clearFx(); Combo.reset(); ui.feed.textContent = '';
   placeAtStart(); r.vel.set(0, 0, 0);
   journeyReset(); rider.visible = true; clearBits();
-  avaMesh.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
+  avaMesh.visible = avaClouds.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
   sfx.wind(0, false);
 }
 function backToLobby() {
@@ -3830,7 +4099,7 @@ const HZ = [], HZ_N = 48, FALL = 0.7;
 // Seconds between something breaking loose and you reaching it: just enough to react, and less every leg.
 const lead = leg => Math.max(0.95, 1.35 - leg * 0.08);
 const hzM = new THREE.Object3D(), hzUp = new THREE.Vector3();
-const boulders = new THREE.InstancedMesh(rockGeometry(), rockMat, HZ_N), icicles = new THREE.InstancedMesh(icicleGeo, iceMat, HZ_N);
+const boulders = new THREE.InstancedMesh(rockGeometry(), rockMat, HZ_N), icicles = new THREE.InstancedMesh(icicleGeo, icicleMat, HZ_N);
 for (const m of [boulders, icicles]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
 boulders.castShadow = icicles.castShadow = true;
 
@@ -3872,7 +4141,7 @@ function tickHazards(dt) {
       for (const row of L.rows) if (!row.done && row.z - z < reach) { row.done = true; if (row.z - z > vz * 0.75 && fair(row.z)) dropRow(row, lane); }
       for (const l of L.logs) if (l.t < 0 && !l.done && l.m && l.z - z < reach + vz * 0.1) {
         if (!fair(l.z)) { l.done = true; continue; }
-        l.t = 0; sfx.hit(0.4, 0.5, 700); sfx.tone(140, 0.5, 'sawtooth', 0.05, 60); }
+        l.t = 0; l.s = 0; breakUp(l.ice ? 'ice' : 'wood', l.px, l.py, l.z, 5); emit(v1.set(l.px, l.py + 1, l.z), v2.set(-l.side * 2, 0, 0), 16, 3, 3); sfx.hit(0.4, 0.5, 700); sfx.tone(140, 0.5, 'sawtooth', 0.05, 60); }
       for (const c of L.cracks) if (c.t < 0 && c.m && c.z - z < reach + vz * 0.15 && !c.done) {
         if (!fair(c.z)) { c.done = true; continue; }
         c.t = 0; c.m.visible = true; S.shake = Math.max(S.shake, 0.3); sfx.hit(0.5, 0.6, 3000); sfx.tone(90, 0.6, 'sawtooth', 0.08, 40);
@@ -3892,7 +4161,10 @@ function tickHazards(dt) {
   for (const L of new Set([legAt(Math.max(T.startZ, z - 60)), legAt(z + 100)])) {
     for (const l of L.logs) if (l.t >= 0 && l.t < FALL && l.m) {
       l.t += dt; const p = Math.min(1, l.t / FALL); poseLog(l, p * p);
-      if (p === 1) { S.shake = Math.max(S.shake, 0.25); sfx.hit(0.5, 0.4, 300); for (let k = -2; k <= 2; k++) { const x = l.x + k * l.hl * 0.45; emit(v1.set(x, baseH(x, l.z) + 0.3, l.z), v2.set(0, 0, 0), 7, 4, 3); } }
+      if (p === 1) { S.shake = Math.max(S.shake, 0.25); sfx.hit(0.5, 0.4, 300); for (let k = -4; k <= 4; k++) { const x = l.x + k * l.hl * 0.24; emit(v1.set(x, baseH(x, l.z) + 0.3, l.z), v2.set(0, 0, 0), 9, 4, 3); } }
+      else if (Math.random() < dt * 40) { const k = rr(0.4, 1), a = l.rot * p * p; emit(v1.set(l.px - Math.sin(a) * l.hl * 2 * k, l.py + Math.cos(a) * l.hl * 2 * k, l.z), v2.set(0, 0, 0), 2, 1, 0.5); } // snow shaken off on the way down
+    } else if (l.t >= FALL && l.s < 0.7 && l.m) { // the heavy trunk kicks back up a little and settles; the part that can hit you does not change
+      l.s += dt; const k = Math.min(1, l.s / 0.7); poseLog(l, 1 - Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) ** 2 * 0.022);
     }
     for (const c of L.cracks) if (c.t >= 0 && c.t < 1 && c.m) { c.t += dt * 2.5; const s = Math.min(1, 0.1 + c.t); c.m.scale.set(1, s, s); }
   }
@@ -3967,7 +4239,7 @@ function tickLogs() {
     const u = r.pos.x - l.x;
     if (l.t < FALL * 0.85 || Math.abs(u) > l.hl + 0.25 || r.state === 'crash') continue;
     const top = lerp(l.y0, l.y1, clamp((u + l.hl) / (2 * l.hl), 0, 1)) + 0.65;
-    const burst = () => { l.m.visible = false; for (let k = -2; k <= 2; k++) emit(v1.set(l.x + k * l.hl * 0.4, r.pos.y + 0.5, l.z), v2.copy(r.vel).multiplyScalar(0.6), 10, 5, 4); };
+    const burst = () => { l.m.visible = false; breakUp(l.ice ? 'ice' : 'wood', r.pos.x, r.pos.y, l.z, 10); for (let k = -2; k <= 2; k++) emit(v1.set(l.x + k * l.hl * 0.4, r.pos.y + 0.5, l.z), v2.copy(r.vel).multiplyScalar(0.6), 10, 5, 4); };
     if (r.pos.y >= top) {
       Combo.add({ clean: true, points: 150, tricks: 1 }); gainFlow(0.5); popup('LOG JUMP', 150, Combo.mult(), ''); sfx.tone(700, 0.12, 'triangle', 0.06, 1100);
     } else if (S.smash > 0) { burst(); smashed(r.pos.x, r.pos.y, l.z, 'LOG SMASH!'); }
@@ -4139,6 +4411,7 @@ function adaptRes(raw) {
   if (ftT < 2) return;
   ftT = 0;
   const next = ftAvg > 24 ? Math.max(0.6, dpr - 0.15) : ftAvg < 14 ? Math.min(maxDpr, dpr + 0.1) : dpr;
+  if (post?.on && ftAvg > 30 && dpr <= 1) post.on = false; // a slow computer keeps its speed instead
   if (Math.abs(next - dpr) > 0.01) { dpr = next; renderer.setPixelRatio(dpr); }
 }
 
@@ -4179,18 +4452,18 @@ renderer.setAnimationLoop(() => {
     if (!racing) endStick();
   }
   mpFrame(dt);
-  if (S.paused) { renderer.render(scene, camera); return; }
+  if (S.paused) { draw(); return; }
   const secs = now / 1000;
   updateStars(secs);
   updateSnow(secs);
   if (S.phase === 'intro') flyover(secs);
   else if (S.phase === 'menu') orbit(dt);
   else step(dt);
-  renderer.render(scene, camera);
+  draw();
 });
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
-  step: dt => { step(dt); mpFrame(dt); renderer.render(scene, camera); }, setGrab: v => { grabHeld = v; }, setJump,
+  step: dt => { step(dt); mpFrame(dt); draw(); }, draw: () => { updateSnow(performance.now() / 1000); draw(); }, post, sun, setGrab: v => { grabHeld = v; }, setJump,
   RUSH, MEN, JN, HZ, landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
