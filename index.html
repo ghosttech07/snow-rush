@@ -571,7 +571,7 @@ body.touch .hint,body.touch #speed{display:none}
 <div id="err">This game needs WebGL, which this browser has turned off.</div>
 
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -843,6 +843,42 @@ const COIN_TEX = coinTex();
 const starMat = new THREE.MeshStandardMaterial({ map: COIN_TEX, bumpMap: COIN_TEX, bumpScale: 3, metalness: 1, roughness: 0.3, emissive: 0x3a2200, emissiveIntensity: 0.6 });
 const coinGeometry = () => new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32).rotateX(Math.PI / 2);
 
+// ------------------------------------------------------------------ models made in Blender
+// The sources are in blender/. Until they arrive, or if they cannot load, the game draws its own simpler shapes.
+const ART = { rider: null, env: null };
+let applyArt = () => {};
+(async () => {
+  try {
+    const [{ GLTFLoader }, SK] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]);
+    const loader = new GLTFLoader();
+    loader.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; });
+    const get = n => loader.loadAsync('models/' + n + '.glb');
+    await Promise.all([
+      Promise.all([get('rider'), fetch('models/falls.json').then(x => x.json())]).then(([g, falls]) => { ART.rider = riderArt(g, SK.clone); ART.rider.falls = falls; applyArt(); }),
+      Promise.all(['trees', 'rocks', 'mountains'].map(get)).then(([t, r, m]) => { ART.env = envArt(t, r, m); applyArt(); }),
+    ]);
+  } catch (e) { console.warn('Snow Rush: using the built-in shapes.', e); }
+})();
+function envArt(trees, rocks, mountains) {
+  const geo = {}, map = {};
+  for (const g of [trees, rocks, mountains]) g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    geo[o.name.replace(/[._]?\d{3}$/, '')] = shared(o.geometry); map[o.material.name] = o.material;
+  });
+  for (const m of Object.values(map)) if (m.map) m.map.anisotropy = 4;
+  // Leaves are lit by the soft normals made in Blender, whichever side of the card faces us.
+  const leaf = (m, o) => { const x = new THREE.MeshStandardMaterial({ map: m.map, side: THREE.DoubleSide, roughness: 0.9, alphaToCoverage: true, ...o });
+    x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; return x; };
+  const list = (n, k) => Array.from({ length: k }, (_, i) => geo[n + i]);
+  const rock = map.Rock; rock.roughness = 0.92; rock.metalness = 0; rock.envMapIntensity = 0.8;
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const ice = iceMat.clone(); ice.vertexColors = true; ice.color.set(0xd6f1ff); ice.emissiveIntensity = 0.25;
+  return { near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list('Rock', 2), mtn: list('Mountain', 4), man: geo.Snowman, spike: geo.Spike,
+    bits: { rock: list('RockBit', 4), wood: list('WoodBit', 3), fir: [geo.FirBit] },
+    fir: leaf(map.Fir, { vertexColors: true, alphaTest: 0.42 }), firFar: leaf(map.FirFar, { alphaTest: 0.36 }), rockM: rock, paint, ice,
+    mtnM: new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1, envMapIntensity: 0.6 }) };
+}
+
 // Pines and rocks are coloured per face: needles, snow lying on the branches, bark, granite.
 const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
 const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
@@ -1047,7 +1083,7 @@ function applyLook(m) {
   hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2] * 0.55;
   scene.fog.color.set(m.fog[0]); scene.fog.near = m.fog[1]; scene.fog.far = m.fog[2];
   renderer.toneMappingExposure = m.exposure;
-  snowMat.color.set(m.snow); pineMat.color.set(m.pine); mtnMat.color.set(m.mtn);
+  snowMat.color.set(m.snow); pineMat.color.set(m.pine); mtnMat.color.set(m.mtn); ART.env?.mtnM.color.set(m.mtn).lerp(new THREE.Color(1, 1, 1), 0.3);
   bakeEnv();
 }
 function dropChunk(c) { for (const x of c.owned) x.dispose?.(); course.remove(c.group); }
@@ -1315,21 +1351,27 @@ function genRange(a, b) {
     m.castShadow = shadow; m.receiveShadow = true; cur.group.add(m); own(m); return m;
   }
   // Near the run each tree gets the detailed fir; far away (and on phones) a lighter one.
-  const near = coarse ? -1 : T.width / 2 + 45, TG = treeGeos();
+  const E = ART.env, side = T.width / 2, TG = E || treeGeos();
+  const tiers = E ? (coarse ? [[E.mid, E.fir, side + 12], [E.far, E.firFar, 1e9]] : [[E.near, E.fir, side + 9], [E.mid, E.fir, side + 38], [E.far, E.firFar, 1e9]])
+    : [[TG.near, treeMat, coarse ? -1 : side + 45], [TG.far, treeMat, 1e9]];
   const place = (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 1) * 0.25), s); d.rotation.set(0, x * 7.1 + z, 0); };
-  for (let v = 0; v < 3; v++) {
-    instanced(TG.near[v], treeMat, pines.filter((p, i) => i % 3 === v && Math.abs(p[0] - cx(p[1])) < near), place);
-    instanced(TG.far[v], treeMat, pines.filter((p, i) => i % 3 === v && Math.abs(p[0] - cx(p[1])) >= near), place, false);
-  }
-  instanced(TG.rock, rockMat, rocks, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); });
-  instanced(spikeGeo, iceMat, spikes, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 2) * 0.5), s); d.rotation.set((hash3(z, x, 5) - 0.5) * 0.3, x * 3, (hash3(x, z, 4) - 0.5) * 0.3); });
+  tiers.forEach(([geos, mat, to], t) => {
+    const from = t ? tiers[t - 1][2] : -1, out = p => Math.abs(p[0] - cx(p[1]));
+    for (let v = 0; v < 3; v++) instanced(geos[v], mat, pines.filter((p, i) => i % 3 === v && out(p) >= from && out(p) < to), place, t < tiers.length - 1);
+  });
+  for (let v = 0; v < (E ? 2 : 1); v++) instanced(E ? E.rock[v] : TG.rock, E ? E.rockM : rockMat, E ? rocks.filter((p, i) => i % 2 === v) : rocks, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); });
+  instanced(E ? E.spike : spikeGeo, E ? E.ice : iceMat, spikes, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 2) * 0.5), s); d.rotation.set((hash3(z, x, 5) - 0.5) * 0.3, x * 3, (hash3(x, z, 4) - 0.5) * 0.3); });
   if (ENDLESS) journeyScenery(a, b, instanced, bannerTex, flag);
   const mts = [];
   const nMt = Math.round(80 * (b - a) / 2000) + (a <= -120 ? 8 : 0);
   for (let i = 0; i < nMt; i++) { const z = rr(a - (a <= -120 ? 180 : 0), b); mts.push([cx(z) + (i % 2 ? 1 : -1) * rr(270, 900), z, rr(160, 420), rr(0.6, 0.9)]); }
   if (!ENDLESS) for (let i = 0; i < 16; i++) mts.push([rr(-900, 900), rr(T.length + 800, T.length + 1400), rr(250, 500), rr(0.6, 0.9)]);
   const lineH = downH;
-  instanced(new THREE.ConeGeometry(1, 1, 9), mtnMat, mts, (d, [x, z, h, w]) => {
+  if (E) for (let v = 0; v < 4; v++) instanced(E.mtn[v], E.mtnM, mts.filter((p, i) => i % 4 === v), (d, [x, z, h, w]) => {
+    const R = z > T.length ? h * w * 1.3 : Math.min(h * w * 1.3, Math.abs(x - cx(z)) - side - 45); // never spills onto the run
+    d.position.set(x, lineH(z) - 40, z); d.scale.set(R, h * 1.05, R); d.rotation.set(0, x, 0);
+  }, false);
+  else instanced(new THREE.ConeGeometry(1, 1, 9), mtnMat, mts, (d, [x, z, h, w]) => {
     d.position.set(x, lineH(z) - 40 + h / 2, z); d.scale.set(h * w, h, h * w); d.rotation.set(0, x, 0);
   }, false);
 
@@ -1369,7 +1411,7 @@ function genRange(a, b) {
     const men = [...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.men.filter(m => m.z >= a && m.z < b
       && !kickers.some(k => m.z > k.z0 - 4 && m.z < k.z1 + 4 && Math.abs(m.x - k.x) < k.hw + 1.5) && !rails.some(rl => m.z > rl.z0 - 6 && m.z < rl.z1 + 2 && Math.abs(m.x - rl.x) < 2)
       && !L.logs.some(l => Math.abs(l.z - m.z) < 5 && Math.abs(l.x - m.x) < l.hl + 1.5) && !obstacles.some(o => Math.abs(o.z - m.z) < 7 && Math.abs(o.x - m.x) < o.r + 3)));
-    const mesh = instanced(menGeo, menMat, men, (d, m) => { d.position.set(m.x, baseH(m.x, m.z) - 0.1, m.z); d.scale.setScalar(1); d.rotation.set(0, (hash3(m.x, m.z, 3) - 0.5) * 0.8, 0); });
+    const mesh = instanced(E ? E.man : menGeo, E ? E.paint : menMat, men, (d, m) => { d.position.set(m.x, baseH(m.x, m.z) - 0.1, m.z); d.scale.setScalar(1); d.rotation.set(0, (hash3(m.x, m.z, 3) - 0.5) * 0.8, 0); });
     men.forEach((m, i) => { m.m = mesh; m.i = i; MEN.push(m); });
   }
   if (!ENDLESS) {
@@ -1475,6 +1517,7 @@ const boardGeo = (() => {
 })();
 
 function makeRider(look = 0) {
+  if (ART.rider) return makeRiderArt(look);
   const L = lookOf(look), kit = L.j;
   const root = new THREE.Group(), pivot = new THREE.Group(), body = new THREE.Group();
   root.add(pivot); pivot.add(body); scene.add(root);
@@ -1571,6 +1614,7 @@ const GRAB_HAND = { // which hand grabs (1 front, -1 rear) and where on the boar
 const pv = { hip: new THREE.Vector3(), ank: new THREE.Vector3(), pole: new THREE.Vector3(), sh: new THREE.Vector3(), want: new THREE.Vector3() };
 // P: { st: state, c: crouch 0..1, tuck, ix: steer input, grab: grab name or null, ga: grab blend 0..1, bal: rail balance }
 function poseRider(M, dt, P) {
+  if (M.art) return poseArt(M, dt, P);
   const t = performance.now() / 1000, c = P.c, st = P.st, tuck = P.tuck;
   // Hips drop and sit back toward the heel edge as the knees bend; carving shifts them over the edge.
   M.hips.position.set(-0.06 - 0.1 * c + (st === 'ground' ? P.ix * -0.05 : 0), lerp(0.76, 0.48, c), 0);
@@ -1614,11 +1658,140 @@ function poseRider(M, dt, P) {
     a.cuff.position.copy(hand).lerp(a.lo.position, 0.55); a.cuff.quaternion.copy(a.lo.quaternion);
   }
 }
+// ------------------------------------------------------------------ the Blender rider
+// One skinned body. Its poses were set by hand in Blender, its falls come from a rigid-body simulation.
+// Every frame the poses are mixed by what the rider is doing, then the legs are solved so the boots stay in the bindings.
+const BONES = ['Board', 'Nose', 'Tail', 'Hips', 'Spine', 'Chest', 'Neck', 'Head', ...['F', 'R'].flatMap(s => ['Thigh', 'Shin', 'Foot', 'Collar', 'UpperArm', 'ForeArm', 'Hand'].map(b => b + s))];
+const BI = Object.fromEntries(BONES.map((b, i) => [b, i])), BN = BONES.length;
+function riderArt(gltf, clone) {
+  const by = {}; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { by[o.name] = o; });
+  const par = BONES.map(b => BI[by[b].parent.name] ?? -1), off = BONES.map(b => by[b].position.clone()), restQ = BONES.map(b => by[b].quaternion.clone());
+  const wP = BONES.map(b => by[b].getWorldPosition(new THREE.Vector3())), wQ = BONES.map(b => by[b].getWorldQuaternion(new THREE.Quaternion()));
+  const clips = {};
+  for (const c of gltf.animations) {
+    const n = Math.max(1, Math.round(c.duration * 30) + 1), q = new Float32Array(n * BN * 4), h = new Float32Array(n * 3);
+    const tr = Object.fromEntries(c.tracks.map(t => [t.name, t.createInterpolant()]));
+    for (let f = 0; f < n; f++) {
+      BONES.forEach((b, i) => { const t = tr[b + '.quaternion']; q.set(t ? t.evaluate(f / 30) : restQ[i].toArray(), (f * BN + i) * 4); });
+      h.set(tr['Hips.position'] ? tr['Hips.position'].evaluate(f / 30) : off[BI.Hips].toArray(), f * 3);
+    }
+    clips[c.name] = { n, q, h };
+  }
+  const mats = {}; gltf.scene.traverse(o => { if (o.isMesh) mats[o.material.name] = o.material; });
+  for (const k in mats) { const m = mats[k]; m.metalness = 0; m.side = THREE.DoubleSide; if (m.map) m.map.anisotropy = 8; }
+  Object.assign(mats.Pants, { roughness: 0.92 }); mats.Pants.color.set(0x4b5068); mats.Pants.normalScale.set(1.2, 1.2);
+  Object.assign(mats.Gear, { roughness: 0.55 });
+  Object.assign(mats.Lens, { roughness: 0.05, metalness: 0.9, map: null }); mats.Lens.color.set(0xff7a1a); mats.Lens.emissive.set(0x3a1200);
+  const V = (a, b) => wP[BI[b]].clone().sub(wP[BI[a]]);
+  const legs = ['F', 'R'].map(s => ({ t: BI['Thigh' + s], s: BI['Shin' + s], f: BI['Foot' + s], ank: wP[BI['Foot' + s]], L1: V('Thigh' + s, 'Shin' + s).length(), L2: V('Shin' + s, 'Foot' + s).length() }));
+  return { scene: gltf.scene, clone, par, off, restQ, wQ, clips, mats, legs };
+}
+function makeRiderArt(look) {
+  const A = ART.rider, L = lookOf(look), root = new THREE.Group(), pivot = new THREE.Group(), body = A.clone(A.scene), own = [];
+  root.add(pivot); pivot.add(body); scene.add(root);
+  const col = new THREE.Color(KIT[L.j]), hc = new THREE.Color(CAPCOL[L.c]);
+  const tint = { Jacket: [col, 0.66], JacketDark: [col.clone().multiplyScalar(0.42), 0.6], Gaiter: [new THREE.Color(L.j === 1 ? 0x1d4bff : 0xff1470), 0.88], Deck: [new THREE.Color(BOARD[L.b]), 0.36], Hat: [hc, L.h ? 0.92 : 0.26], HatDark: [hc.clone().multiplyScalar(0.62), 0.92] };
+  const made = {}, bones = {};
+  const drop = []; body.traverse(o => { if (o.isBone) bones[o.name] = o; if (/^Hat\d$/.test(o.name) && o.name !== 'Hat' + L.h) drop.push(o); });
+  for (const o of drop) o.removeFromParent();
+  body.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    const t = tint[o.material.name]; if (!t) return;
+    if (!made[o.material.name]) { const m = made[o.material.name] = o.material.clone(); m.color.copy(t[0]); m.roughness = t[1]; own.push(m); }
+    o.material = made[o.material.name];
+  });
+  const M = { art: true, root, pivot, body, kit: L.j, look: L, key: lookKey(L), bones: BONES.map(b => bones[b]), w: new Map(), q: BONES.map((b, i) => A.restQ[i].clone()), hip: new THREE.Vector3().copy(A.off[BI.Hips]), first: true,
+    Q: BONES.map(() => new THREE.Quaternion()), X: BONES.map(() => new THREE.Vector3()), t: Math.random() * 9, e: 0, eV: 0, land: 0, fall: 0, fallN: 0, st: '', flex: 0, flexV: 0, lc: 0,
+    dispose() { scene.remove(root); body.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of own) m.dispose(); } };
+  return M;
+}
+const pa = { q: new THREE.Quaternion(), r: new THREE.Quaternion(), i: new THREE.Quaternion(), h: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), K: new THREE.Vector3(), acc: new Float32Array(BN * 4) };
+const GRAB_POSE = { nose: 'GrabNose', tail: 'GrabTail', indy: 'GrabIndy', method: 'GrabMethod', mute: 'GrabMute' };
+function poseArt(M, dt, P) {
+  const A = ART.rider, W = M.w, c = P.c, st = P.st, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  M.t += dt;
+  if (st !== M.st) {
+    if (st === 'crash') { M.fall = 0; M.fallN ^= 1; }
+    if (M.st === 'air' && st === 'ground') M.land = clamp(P.hit ?? 0.6, 0.3, 1);
+    M.st = st;
+  }
+  M.land = Math.max(0, M.land - dt * 2.6); if (st === 'crash') M.fall += dt;
+  // The edge angle follows the steering like something with weight: quick to start, settling at the end.
+  M.eV += ((clamp(P.ix, -1, 1) - M.e) * 260 - M.eV * 27) * Math.min(dt, 0.03); M.e += M.eV * Math.min(dt, 0.03);
+  const e = M.e, ae = Math.min(1, Math.abs(e));
+  W.clear(); W.set('Ride', 1);
+  const to = (n, k) => { if (k <= 0.002) return; k = Math.min(k, 1); for (const [a, b] of W) W.set(a, b * (1 - k)); W.set(n, (W.get(n) || 0) + k); };
+  if (P.idle) to('Idle', 1);
+  else if (st === 'crash') to(M.fallN ? 'FallA' : 'FallB', sm(0, 0.1, M.fall));
+  else if (st === 'grind') { to('Grind', 1); to('Crouch', c > 0.4 ? (c - 0.4) * 0.8 : 0); }
+  else if (st === 'air') { to('Air', sm(0.05, 0.5, c)); to('Spin', sm(140, 480, Math.abs(P.sv || 0)) * 0.9); }
+  else { to('Crouch', sm(0.12, 1, c)); to('Tuck', P.tuck); to(e > 0 ? 'Heel' : 'Toe', ae * 0.9 * (1 - 0.35 * P.tuck)); to('Load', P.load || 0); to('Land', M.land * sm(0.05, 0.6, c + M.land * 0.4)); }
+  to('Pop', c < 0 ? sm(0, 0.14, -c) * 0.9 : 0);
+  if (P.cheer) to('Cheer', P.cheer);
+  if (P.ga > 0.01 && st !== 'crash') to(GRAB_POSE[P.grab] || 'GrabMute', sm(0, 1, P.ga));
+  // mix
+  const acc = pa.acc.fill(0), hip = pa.h.set(0, 0, 0);
+  for (const [n, w] of W) {
+    const C = A.clips[n]; if (!C || w < 0.002) continue;
+    const loop = n === 'Ride' || n === 'Idle' || n === 'Cheer', sp = n === 'Ride' ? 1 + (P.speed || 15) / 40 : 1;
+    const f = loop ? (M.t * 30 * sp) % (C.n - 1) : n.startsWith('Fall') ? Math.min(M.fall * 30, C.n - 1) : 0, f0 = Math.floor(f), f1 = Math.min(f0 + 1, C.n - 1), k = f - f0;
+    for (let s = 0; s < 2; s++) {
+      const fr = s ? f1 : f0, ww = w * (s ? k : 1 - k); if (ww <= 0) continue;
+      for (let i = 0, o = fr * BN * 4; i < BN; i++, o += 4) {
+        const j = i * 4, q = C.q, g = acc[j] * q[o] + acc[j + 1] * q[o + 1] + acc[j + 2] * q[o + 2] + acc[j + 3] * q[o + 3] < 0 ? -ww : ww;
+        acc[j] += q[o] * g; acc[j + 1] += q[o + 1] * g; acc[j + 2] += q[o + 2] * g; acc[j + 3] += q[o + 3] * g;
+      }
+      hip.x += C.h[fr * 3] * ww; hip.y += C.h[fr * 3 + 1] * ww; hip.z += C.h[fr * 3 + 2] * ww;
+    }
+  }
+  // ease the body toward the mix, so one move flows into the next
+  const s = M.first ? 1 : 1 - Math.exp(-(st === 'crash' ? 30 : 19) * dt); M.first = false;
+  for (let i = 0; i < BN; i++) { pa.q.set(acc[i * 4], acc[i * 4 + 1], acc[i * 4 + 2], acc[i * 4 + 3]).normalize(); M.q[i].slerp(pa.q, s); }
+  M.hip.lerp(hip, s);
+  // small moves on top: the look and shoulders lead a turn, arms and hips balance on a rail, tight turns shake the body
+  const rx = [], turn = (b, x, y, z) => rx.push([BI[b], x, y, z]);
+  if (st === 'ground' && !P.idle) { turn('Chest', 0, -e * 0.16, 0); turn('Head', 0, -e * 0.3, -e * 0.05); turn('Spine', 0, 0, -e * 0.05); }
+  if (st === 'air') { const v = clamp((P.sv || 0) / 620, -1, 1); turn('Chest', 0, v * 0.3, 0); turn('Head', 0, v * 0.35, 0); }
+  if (st === 'grind') { turn('Hips', 0, 0, P.bal * 0.22); turn('Chest', P.bal * 0.3, 0, P.bal * 0.3); }
+  // board flex: loads up on landings and turns, whips back on the pop
+  const wantFlex = st === 'ground' ? M.land * 0.24 + ae * 0.05 + Math.max(0, c - 0.5) * 0.08 : st === 'grind' ? -0.05 : c < 0 ? -0.1 : 0;
+  M.flexV += ((wantFlex - M.flex) * 700 - M.flexV * 22) * Math.min(dt, 0.02); M.flex = clamp(M.flex + M.flexV * Math.min(dt, 0.02), -0.2, 0.3);
+  for (let i = 0; i < BN; i++) {
+    const p = A.par[i], Q = M.Q[i], X = M.X[i];
+    if (p < 0) { Q.copy(i === BI.Hips ? M.q[i] : A.restQ[i]); X.copy(i === BI.Hips ? M.hip : A.off[i]); }
+    else { Q.multiplyQuaternions(M.Q[p], i < 3 ? A.restQ[i] : M.q[i]); X.copy(A.off[i]).applyQuaternion(M.Q[p]).add(M.X[p]); }
+    if (i === BI.Nose || i === BI.Tail) Q.premultiply(pa.r.setFromAxisAngle(AX, (i === BI.Nose ? -1 : 1) * M.flex));
+    for (const [b, x, y, z] of rx) if (b === i) Q.premultiply(pa.r.setFromEuler(pa.eu.set(x, y, z)));
+  }
+  for (const l of A.legs) {
+    const H = M.X[l.t], T_ = M.Q[l.t], S_ = M.Q[l.s], knee = pa.a.copy(M.X[l.s]), d = pa.d.subVectors(l.ank, H), len = clamp(d.length(), 0.12, l.L1 + l.L2 - 0.004); d.normalize();
+    const a = (l.L1 * l.L1 - l.L2 * l.L2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l.L1 * l.L1 - a * a));
+    const pole = pa.s.subVectors(knee, H); pole.addScaledVector(d, -pole.dot(d)); if (pole.x < 0.02) pole.x += 0.1; pole.addScaledVector(d, -pole.dot(d)).normalize();
+    const K = pa.K.copy(H).addScaledVector(d, a).addScaledVector(pole, h);
+    const oldShin = pa.b.subVectors(M.X[l.f], M.X[l.s]).normalize();
+    pa.r.setFromUnitVectors(knee.sub(H).normalize(), pa.h.subVectors(K, H).normalize()); T_.premultiply(pa.r); S_.premultiply(pa.r); oldShin.applyQuaternion(pa.r);
+    pa.r.setFromUnitVectors(oldShin, pa.h.copy(H).addScaledVector(d, len).sub(K).normalize()); S_.premultiply(pa.r); M.Q[l.f].copy(A.wQ[l.f]);
+  }
+  for (let i = 0; i < BN; i++) { const p = A.par[i], b = M.bones[i]; if (p < 0) b.quaternion.copy(M.Q[i]); else b.quaternion.copy(M.Q[p]).invert().multiply(M.Q[i]); }
+  M.bones[BI.Hips].position.copy(M.hip);
+  // In a fall the whole body also tumbles the way the simulated board did; afterwards it is pulled back upright.
+  if (st === 'crash') {
+    const F = A.falls[M.fallN ? 'FallA' : 'FallB'], f = Math.min(M.fall * 30, F.length - 1), a = F[Math.floor(f)], b = F[Math.min(Math.floor(f) + 1, F.length - 1)], k = f % 1;
+    M.body.quaternion.fromArray(a).slerp(pa.q.fromArray(b), k); 
+    // The snow holds the body up: whatever part hangs lowest rests on it.
+    let low = 0;
+    for (let i = 0; i < BN; i++) low = Math.min(low, pa.a.copy(M.X[i]).applyQuaternion(M.body.quaternion).y - (i === BI.Chest || i === BI.Hips ? 0.17 : i === BI.Head ? 0.1 : 0.07));
+    low = Math.min(low, pa.a.subVectors(M.X[BI.Head], M.X[BI.Neck]).setLength(0.24).add(M.X[BI.Head]).applyQuaternion(M.body.quaternion).y - 0.05);
+    M.body.position.y = Math.max(-low, lerp(a[4], b[4], k)) * Math.min(1, M.fall * 10);
+  } else { const k = 1 - Math.exp(-9 * dt); M.body.quaternion.slerp(pa.q.identity(), k); M.body.position.y *= 1 - k; }
+}
+pa.eu = new THREE.Euler();
 let me = makeRider(0);
 let rider = me.root, pivot = me.pivot;
 function setMyLook(look) {
   const L = lookOf(look);
-  if (me.key === lookKey(L)) return;
+  if (me.key === lookKey(L) && !!me.art === !!ART.rider) return;
   const q = pivot.quaternion.clone(), p = rider.position.clone();
   me.dispose(); me = makeRider(L); rider = me.root; pivot = me.pivot;
   pivot.quaternion.copy(q); rider.position.copy(p);
@@ -1943,8 +2116,45 @@ function keepOnRun() {
 }
 // Trees, rocks and arch pillars. Returns true if the rider crashed.
 // Boosting turns the rider into a battering ram: whatever is in the way bursts into snow.
+// What is left of a smashed tree, rock, log or snowman: pieces cut in Blender that fly, bounce down the hill and settle.
+const bits = { list: [], pools: null }, bitM = new THREE.Object3D(), bitQ = new THREE.Quaternion(), BIT_N = 16;
+function bitPools() {
+  const E = ART.env, snow = new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95, flatShading: true });
+  const pool = (geos, mat) => geos.map(g => { const m = new THREE.InstancedMesh(g, mat, BIT_N); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return { m, items: [] }; });
+  const wood = pool(E.bits.wood, E.paint);
+  return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool(E.bits.rock.slice(1), snow) };
+}
+function breakUp(kind, x, y, z, n) {
+  if (!ART.env) return;
+  bits.pools ||= bitPools();
+  const ps = bits.pools[kind] || bits.pools.rock, tall = kind === 'fir' ? 4.5 : kind === 'ice' ? 2.2 : 1.4;
+  for (let i = 0; i < n; i++) {
+    const P = ps[i % ps.length], up = Math.random() * tall;
+    if (P.items.length >= BIT_N) P.items.shift();
+    const a = Math.random() * Math.PI * 2, k = rr(1.5, 5); // thrown on down the hill, never back at the camera
+    P.items.push({ p: new THREE.Vector3(x + Math.cos(a) * 0.5, y + 0.3 + up, z + Math.sin(a) * 0.5), v: new THREE.Vector3(r.vel.x * rr(0.7, 1.1) + Math.cos(a) * k, rr(0.5, kind === 'snow' ? 2.5 : 4), r.vel.z * rr(0.85, 1.25) + Math.abs(Math.sin(a)) * k),
+      q: new THREE.Quaternion().random(), ax: new THREE.Vector3().randomDirection(), w: rr(4, 13), s: kind === 'fir' ? rr(0.5, 1.1) : kind === 'snow' ? rr(0.1, 0.28) : rr(0.18, 0.48), t: rr(1.2, 2.2) });
+  }
+}
+function clearBits() { if (bits.pools) for (const P of Object.values(bits.pools).flat()) { P.items = []; P.m.count = 0; } }
+function tickBits(dt) {
+  if (!bits.pools) return;
+  for (const P of new Set(Object.values(bits.pools).flat())) {
+    let n = 0;
+    P.items = P.items.filter(b => (b.t -= dt) > 0);
+    for (const b of P.items) {
+      b.v.y -= 15 * dt; b.p.addScaledVector(b.v, dt);
+      const g = baseH(b.p.x, b.p.z) + 0.12 * b.s;
+      if (b.p.y < g) { b.p.y = g; const sl = -tanS * b.v.z; if (b.v.y < sl) b.v.y = sl + (sl - b.v.y) * 0.38; b.v.x *= 0.8; b.v.z *= 0.88; b.w *= 0.75; b.ax.set(1, 0, 0).lerp(b.ax, 0.4).normalize(); }
+      b.q.premultiply(bitQ.setFromAxisAngle(b.ax, b.w * dt));
+      bitM.position.copy(b.p); bitM.quaternion.copy(b.q); bitM.scale.setScalar(b.s * Math.min(1, b.t * 3)); bitM.updateMatrix(); P.m.setMatrixAt(n++, bitM.matrix);
+    }
+    P.m.count = n; P.m.instanceMatrix.needsUpdate = true;
+  }
+}
 const noM = new THREE.Matrix4().makeScale(0, 0, 0);
-function smashed(x, y, z, name) {
+function smashed(x, y, z, name, kind = name === 'TIMBER!' ? 'fir' : name === 'ICE SMASH!' ? 'ice' : name === 'LOG SMASH!' ? 'wood' : 'rock') {
+  breakUp(kind, x, y, z, 14);
   Combo.add({ clean: true, points: 200, tricks: 1 }); gainFlow(0.5); popup(name, 200, Combo.mult(), 'perfect');
   r.boost = Math.max(0, r.boost - RUSH.smashCost); S.shake = Math.max(S.shake, 0.3); S.slow = Math.max(S.slow, 0.05); S.padFx = Math.max(S.padFx || 0, 0.3);
   emit(v1.set(x, y + 1, z), v2.copy(r.vel).multiplyScalar(0.8), 40, 7, 5);
@@ -1973,8 +2183,9 @@ function hitObstacles() {
     if (d >= min) continue;
     if (r.state !== 'crash' && (o.m || o.hz)) {
       // just got up or shielded: knock it away instead of riding through it
-      if (S.guard > 0) { removeObstacle(o); emit(v1.set(o.x, o.y + 1, o.z), v2.copy(r.vel).multiplyScalar(0.6), 24, 5, 4); continue; }
-      if (S.smash > 0) { removeObstacle(o); smashed(o.x, o.y, o.z, o.hz ? 'SMASH!' : o.name); continue; }
+      const kind = o.hz ? o.hz.kind : o.name === 'TIMBER!' ? 'fir' : o.name === 'ICE SMASH!' ? 'ice' : 'rock';
+      if (S.guard > 0) { removeObstacle(o); breakUp(kind, o.x, o.y, o.z, 9); emit(v1.set(o.x, o.y + 1, o.z), v2.copy(r.vel).multiplyScalar(0.6), 24, 5, 4); continue; }
+      if (S.smash > 0) { removeObstacle(o); smashed(o.x, o.y, o.z, o.hz ? 'SMASH!' : o.name, kind); continue; }
     }
     const nx = dx / (d || 1), nz = dz / (d || 1);
     r.pos.x = o.x + nx * min; r.pos.z = o.z + nz * min;
@@ -2160,6 +2371,7 @@ function land(g) {
   // Landing flat from very high is a bail, however clean the trick was.
   if (!res.clean || impact > (ENDLESS ? RUSH.impact : 24)) { crash(); return; }
   r.crV += clamp(impact * 0.35, 0.5, 7); // the knees soak it up
+  r.hit = clamp(impact / 20, 0.3, 1);
 
   r.state = 'ground'; r.since = 0;
   r.heading = travel;
@@ -2228,7 +2440,7 @@ function updateRider(dt, inp) {
   if (r.state === 'ground') {
     basisQuat(r.normal, r.heading, q1);
     // Lean into the turn more the faster you go, like a real carve.
-    q1.multiply(q2.setFromAxisAngle(AZ, inp.x * (0.16 + 0.3 * clamp(r.vel.length() / 26, 0, 1))));
+    q1.multiply(q2.setFromAxisAngle(AZ, (me.art ? me.e * 1.15 : inp.x) * (0.16 + 0.3 * clamp(r.vel.length() / 26, 0, 1))));
     if (r.wobble > 0) { q1.multiply(q2.setFromAxisAngle(AZ, Math.sin(performance.now() * 0.035) * r.wobble * 0.22)); r.wobble = Math.max(0, r.wobble - dt * 1.6); }
     pivot.quaternion.slerp(q1, Math.min(1, dt * 14));
   } else if (r.state === 'grind') {
@@ -2241,7 +2453,7 @@ function updateRider(dt, inp) {
     const f = clamp(r.crashT / T.crashTime, 0, 1);
     r.crashRot.x += r.crashSpin.x * dt * f; r.crashRot.y += r.crashSpin.y * dt * f; r.crashRot.z += r.crashSpin.z * dt * f;
     basisQuat(r.normal, r.heading, pivot.quaternion);
-    pivot.quaternion.multiply(q1.setFromEuler(r.crashRot));
+    if (!me.art) pivot.quaternion.multiply(q1.setFromEuler(r.crashRot)); // the Blender rider brings its own tumble
   }
   // Legs work like suspension: a relaxed stance, compress to load a jump, extend off the lip,
   // tuck in the air, reach for the landing, then soak it up. A spring and damper drives it.
@@ -2259,14 +2471,15 @@ function updateRider(dt, inp) {
   r.grabA = lerp(r.grabA, r.grab ? 1 : 0, 1 - Math.exp(-14 * dt));
   r.ix = inp.x;
   trailAdd(r.state === 'ground' && !S.hold);
-  poseRider(me, dt, { sv: r.state === 'air' ? r.spinVel : 0, st: r.state, c: r.crouch, tuck: r.state === 'ground' ? clamp(inp.y, 0, 1) : 0, ix: inp.x, grab: r.grab || r.lastGrab, ga: r.grabA, bal: r.grind ? r.grind.bal : 0 });
+  poseRider(me, dt, { sv: r.state === 'air' ? r.spinVel : 0, st: r.state, c: r.crouch, tuck: r.state === 'ground' ? clamp(inp.y, 0, 1) : 0, ix: inp.x, grab: r.grab || r.lastGrab, ga: r.grabA, bal: r.grind ? r.grind.bal : 0,
+    hit: r.hit, load: r.state === 'ground' ? r.charge : 0, speed: r.vel.length(), idle: S.phase === 'menu' || S.phase === 'intro', cheer: S.phase === 'done' && S.finished ? clamp(1.4 - r.vel.length() / 10, 0, 1) : 0 });
 
   if (r.state === 'ground' && !S.hold) {
     r.sprayAcc += r.spray * dt * 6;
     const n = Math.floor(r.sprayAcc); r.sprayAcc -= n;
     if (n) {
       const side = v2.crossVectors(r.normal, v3.set(Math.sin(r.heading), 0, Math.cos(r.heading))).multiplyScalar(-Math.sign(inp.x || 1) * 2.5);
-      emit(v1.copy(r.pos).addScaledVector(v3, -0.6), side.addScaledVector(r.vel, 0.35), Math.min(n, 12), 1.5, 1.6);
+      emit(v1.copy(r.pos).addScaledVector(v3, rr(-0.7, 0.2)).addScaledVector(side, 0.06), side.addScaledVector(r.vel, 0.35), Math.min(n, 12), 1.5, 1.6);
     }
   }
 }
@@ -3053,7 +3266,7 @@ function cpuRender(dt) {
   } else if (cpu.st === 'crash') {
     const f = clamp(cpu.crashT / T.crashTime, 0, 1);
     cpu.crashRot.x += cpu.crashSpin.x * dt * f; cpu.crashRot.y += cpu.crashSpin.y * dt * f; cpu.crashRot.z += cpu.crashSpin.z * dt * f;
-    basisQuat(cpu.normal, cpu.heading, M.pivot.quaternion); M.pivot.quaternion.multiply(q1.setFromEuler(cpu.crashRot));
+    basisQuat(cpu.normal, cpu.heading, M.pivot.quaternion); if (!M.art) M.pivot.quaternion.multiply(q1.setFromEuler(cpu.crashRot));
   } else {
     const bal = cpu.st === 'grind' ? Math.sin(cpu.grind.t * 3 + cpu.grind.ph) * 0.3 : 0;
     basisQuat(cpu.st === 'grind' ? UP : cpu.normal, cpu.heading, q1);
@@ -3061,7 +3274,7 @@ function cpuRender(dt) {
     M.pivot.quaternion.slerp(q1, k);
   }
   const bal = cpu.st === 'grind' ? Math.sin(cpu.grind.t * 3 + cpu.grind.ph) * 0.3 : 0;
-  poseRider(M, dt || 0.016, { st: cpu.st, c: cpu.st === 'grind' ? 0.4 : cpu.crouch, tuck: cpu.st === 'ground' && cpu.speed > 20 ? 0.4 : 0, ix: cpu.steer, grab: cpu.plan?.grab || null, ga: cpu.grabA, bal });
+  poseRider(M, dt || 0.016, { st: cpu.st, c: cpu.st === 'grind' ? 0.4 : cpu.crouch, tuck: cpu.st === 'ground' && cpu.speed > 20 ? 0.4 : 0, ix: cpu.steer, grab: cpu.plan?.grab || null, ga: cpu.grabA, bal, speed: cpu.speed, sv: cpu.st === 'air' && cpu.plan?.spin ? 300 * Math.sign(cpu.plan.spin) : 0 });
   cpu.tag.position.set(cpu.pos.x, cpu.pos.y + 2.35, cpu.pos.z);
 }
 function vsRows() {
@@ -3525,7 +3738,7 @@ function leaveRun() {
   S.phase = 'menu'; S.control = false; S.hold = true; S.over = false;
   releaseAll(); clearFx(); Combo.reset(); ui.feed.textContent = '';
   placeAtStart(); r.vel.set(0, 0, 0);
-  journeyReset(); rider.visible = true;
+  journeyReset(); rider.visible = true; clearBits();
   avaMesh.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
   sfx.wind(0, false);
 }
@@ -3730,7 +3943,7 @@ function hitMen(dt) {
     if (S.menN === 1 || !S.menRow?.isConnected) { popup('SNOWMAN', pts, 0, ''); S.menRow = ui.feed.lastChild; }
     else { S.menRow.children[0].textContent = 'SNOWMEN  ×' + S.menN; S.menRow.children[1].textContent = '+' + fmt(pts); S.menRow.style.animation = 'none'; void S.menRow.offsetWidth; S.menRow.style.animation = ''; }
     S.shake = Math.max(S.shake, 0.09);
-    emit(v1.set(m.x, y + 1, m.z), v2.copy(r.vel).multiplyScalar(0.7), 26, 5, 4);
+    emit(v1.set(m.x, y + 1, m.z), v2.copy(r.vel).multiplyScalar(0.7), 26, 5, 4); breakUp('snow', m.x, y, m.z, 7);
     sfx.hit(0.25, 0.18, 1800); sfx.tone(440 * Math.pow(1.122, Math.min(S.menN, 12)), 0.12, 'triangle', 0.08);
   }
 }
@@ -3906,7 +4119,7 @@ function step(dt) {
     if (cpu.boardT <= 0) { cpu.boardT = 0.3; if (S.phase !== 'done') renderRanks(ui.board, vsRows(), false); }
   }
   updateCamera(dt, false);
-  updateParticles(sim);
+  updateParticles(sim); tickBits(sim);
   updateHud();
   updateSpeedFx(r.vel.length(), r.boosting || S.padFx > 0);
   sfx.wind(r.vel.length(), r.state === 'air');
@@ -3931,6 +4144,18 @@ function adaptRes(raw) {
 
 let savedLook = 0;
 try { savedLook = JSON.parse(localStorage.getItem('snowrush-gear') || 'null') || kitOf(+localStorage.getItem('snowrush-kit')); } catch {}
+applyArt = () => {
+  if (ART.rider && !me.art) {
+    setMyLook(me.look);
+    if (cpu.M) { const o = cpu.M; cpu.M = makeRider(o.look); cpu.M.pivot.quaternion.copy(o.pivot.quaternion); o.dispose(); }
+    for (const g of MP.ghosts.values()) { const o = g.M; g.M = makeRider(o.look); g.M.pivot.quaternion.copy(o.pivot.quaternion); o.dispose(); }
+  }
+  if (ART.env && boulders.geometry !== ART.env.rock[0]) {
+    boulders.geometry = ART.env.rock[0]; boulders.material = ART.env.rockM;
+    // In the menus the hill is redrawn at once; during a run the new scenery comes in further down.
+    if (S.phase === 'menu' || S.phase === 'intro') { buildCourse(mapId, ENDLESS); placeAtStart(); } else applyLook(MAP);
+  }
+};
 setMyLook(savedLook);
 placeAtStart();
 updateCamera(0, true);
