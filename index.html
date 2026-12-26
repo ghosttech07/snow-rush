@@ -648,35 +648,35 @@ const MAPS = {
     kick: [75, 105], rail: 0.7, obst: [35, 65], forest: 0.8,
     sky: { top: [0.16, 0.08, 0.34], mid: [0.86, 0.28, 0.52], hor: [1, 0.62, 0.36], low: [0.95, 0.6, 0.5], glow: [1, 0.72, 0.4], stars: 0 },
     sunDir: [0.18, 0.11, 1], sun: [0xffb27a, 2.6], hemi: [0xa9b8ff, 0xffd2bc, 1.15], fog: [0xf0a07a, 140, 1300],
-    cloud: 0.42, exposure: 1.05, snowfall: 1, snow: 0xffffff, pine: 0x1f5442, mtn: 0xd8d0f0,
+    cloud: 0.42, exposure: 1.05, snowfall: 1, glow: 1.4, rays: 0.7, mist: 0.6, snow: 0xffffff, pine: 0x1f5442, mtn: 0xd8d0f0,
   },
   glacier: {
     name: 'MIDNIGHT GLACIER', tag: 'Steep and fast under the moon', diff: 'HARD', seed: 4242, slope: 17, width: 44, time: 70,
     kick: [58, 82], rail: 0.85, obst: [30, 55], forest: 0.6,
     sky: { top: [0.01, 0.02, 0.07], mid: [0.03, 0.07, 0.2], hor: [0.12, 0.3, 0.5], low: [0.08, 0.14, 0.28], glow: [0.62, 0.78, 1], stars: 1 },
     sunDir: [-0.35, 0.32, 1], sun: [0xa8c8ff, 1.8], hemi: [0x7090e0, 0x22305a, 1.0], fog: [0x14224a, 70, 900],
-    cloud: 0.5, exposure: 1.12, snowfall: 1.7, snow: 0xdfe8ff, pine: 0x163d3a, mtn: 0x5a6c9c,
+    cloud: 0.5, exposure: 1.12, snowfall: 1.7, glow: 2.4, rays: 0.6, mist: 1.0, snow: 0xdfe8ff, pine: 0x163d3a, mtn: 0x5a6c9c,
   },
   bluebird: {
     name: 'BLUEBIRD BOWL', tag: 'Wide, sunny and full of rails', diff: 'EASY', seed: 777, slope: 13, width: 58, time: 80,
     kick: [85, 120], rail: 0.95, obst: [30, 52], forest: 1,
     sky: { top: [0.12, 0.32, 0.78], mid: [0.32, 0.56, 0.95], hor: [0.78, 0.88, 1], low: [0.86, 0.9, 0.98], glow: [1, 0.97, 0.85], stars: 0 },
     sunDir: [0.4, 0.55, 1], sun: [0xfff3dc, 3.0], hemi: [0xc4dcff, 0xffffff, 1.0], fog: [0xcfe0ff, 170, 1500],
-    cloud: 0.55, exposure: 1.0, snowfall: 0.25, snow: 0xffffff, pine: 0x24603e, mtn: 0xe8eefc,
+    cloud: 0.55, exposure: 1.0, snowfall: 0.25, glow: 0.7, rays: 0.3, mist: 0.3, snow: 0xffffff, pine: 0x24603e, mtn: 0xe8eefc,
   },
   storm: {
     name: 'STORM SUMMIT', tag: 'Whiteout, heavy snow and tight trees', seed: 2026, slope: 16, width: 48, time: 75,
     kick: [70, 100], rail: 0.6, obst: [26, 48], forest: 0.9,
     sky: { top: [0.34, 0.38, 0.46], mid: [0.56, 0.6, 0.68], hor: [0.8, 0.83, 0.88], low: [0.76, 0.78, 0.84], glow: [0.95, 0.95, 1], stars: 0 },
     sunDir: [0.1, 0.6, 1], sun: [0xdfe6f2, 1.6], hemi: [0xc8d2e4, 0xe8ecf4, 1.25], fog: [0xc2c8d4, 60, 700],
-    cloud: 0.16, exposure: 1.05, snowfall: 2.4, snow: 0xf4f6fa, pine: 0x1d3f36, mtn: 0x9aa4b8,
+    cloud: 0.16, exposure: 1.05, snowfall: 2.4, glow: 1.1, rays: 0.25, mist: 0.8, snow: 0xf4f6fa, pine: 0x1d3f36, mtn: 0x9aa4b8,
   },
   aurora: {
     name: 'AURORA RIDGE', tag: 'Northern lights over a long ridge', seed: 9001, slope: 14, width: 52, time: 75,
     kick: [65, 95], rail: 0.8, obst: [32, 58], forest: 0.7,
     sky: { top: [0.02, 0.05, 0.12], mid: [0.05, 0.35, 0.32], hor: [0.25, 0.75, 0.55], low: [0.06, 0.16, 0.2], glow: [0.55, 1, 0.75], stars: 1 },
     sunDir: [0.3, 0.28, 1], sun: [0xb4ffd8, 1.7], hemi: [0x6ad0b0, 0x1c2c48, 1.05], fog: [0x123a44, 80, 950],
-    cloud: 0.6, aur: 0.75, exposure: 1.15, snowfall: 0.6, snow: 0xe4f4ff, pine: 0x123c34, mtn: 0x4c6a84,
+    cloud: 0.6, aur: 0.75, exposure: 1.15, snowfall: 0.6, glow: 2.4, rays: 0.6, mist: 1.0, snow: 0xe4f4ff, pine: 0x123c34, mtn: 0x4c6a84,
   },
 };
 let MAP = MAPS.sunset, mapId = 'sunset';
@@ -706,13 +706,31 @@ function downH(z) {
   const c = CURVE.gain / 3000, m = Math.min(z, 3000);
   return -(z * tanS + 0.5 * c * m * m + c * 3000 * Math.max(0, z - 3000));
 }
+// The valley walls: a ridged multifractal. Every octave of noise is folded into sharp crests, and only roughens the places the
+// bigger one before it already raised, which is how real spurs and gullies nest. It starts 18 m outside the run, so the riding is untouched.
+const NP = (() => { const p = new Uint8Array(512); let s = 7; for (let i = 0; i < 256; i++) p[i] = i; for (let i = 255; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1), q = p[i]; p[i] = p[j]; p[j] = q; } p.copyWithin(256, 0, 256); return p; })();
+const NGX = [1, -1, 0, 0, 0.7071, -0.7071, 0.7071, -0.7071], NGY = [0, 0, 1, -1, 0.7071, 0.7071, -0.7071, -0.7071];
+function gnoise(x, y) { // smooth noise, about -0.7 to 0.7
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, X = i & 255, Y = j & 255, A = NP[X] + Y, B = NP[X + 1] + Y;
+  const a = NP[A] & 7, b = NP[B] & 7, c = NP[A + 1] & 7, d = NP[B + 1] & 7, f = u * u * u * (u * (u * 6 - 15) + 10), g = v * v * v * (v * (v * 6 - 15) + 10);
+  const p = NGX[a] * u + NGY[a] * v, q = NGX[b] * (u - 1) + NGY[b] * v, r0 = NGX[c] * u + NGY[c] * (v - 1), r1 = NGX[d] * (u - 1) + NGY[d] * (v - 1);
+  return p + f * (q - p) + g * (r0 + f * (r1 - r0) - p - f * (q - p));
+}
+function ridged(x, z) {
+  const o = MAP.seed * 0.37, wx = x + 26 * gnoise(x * 0.012 + 5, z * 0.012 + o), wz = z + 26 * gnoise(x * 0.012 + o, z * 0.012 + 9);
+  let f = 1 / 88, a = 0.56, w = 1, h = 0;
+  for (let i = 0; i < 5; i++) { let n = 1 - 1.7 * Math.abs(gnoise(wx * f + o + i * 3.7, wz * f + i * 9.1)); if (n < 0) n = 0; n *= n * w; w = n * 2 > 1 ? 1 : n * 2; h += n * a; a *= 0.5; f *= 2.07; }
+  return h;
+}
+const ease = (a, b, x) => { const q = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return q * q * (3 - 2 * q); };
+const wallH = (x, z, e) => ridged(x, z) * (36 * ease(18, 80, e) + 84 * ease(65, 260, e));
 function baseH(x, z) {
   let h = downH(z);
   h += 0.55 * Math.sin(z * 0.06) + 0.3 * Math.sin(z * 0.021 + x * 0.045);
   const e = Math.abs(x - cx(z)) - halfW(z);
   if (e > 0) {
     if (e < 12) h += e * e * 0.05;
-    else { const o = Math.min(e - 12, 24); h += 7.2 + 1.2 * o - 0.025 * o * o + 3 * Math.sin(x * 0.07) * Math.sin(z * 0.05) * Math.min(1, (e - 12) / 20); }
+    else { const o = Math.min(e - 12, 24); h += 7.2 + 1.2 * o - 0.025 * o * o + 3 * Math.sin(x * 0.07) * Math.sin(z * 0.05) * Math.min(1, (e - 12) / 20); if (e > 18) h += wallH(x, z, e); }
   }
   return h;
 }
@@ -752,12 +770,12 @@ Object.assign(window, { renderer, scene });
 const sunDir = new THREE.Vector3(0.18, 0.11, 1).normalize();
 const V3 = a => new THREE.Vector3(...a);
 // Sky dome: a four-stop gradient, a glow and disc for the sun (or moon), and stars at night.
-const skyU = { sun: { value: sunDir }, top: { value: V3([0, 0, 0]) }, mid: { value: V3([0, 0, 0]) }, hor: { value: V3([0, 0, 0]) }, low: { value: V3([0, 0, 0]) }, glow: { value: V3([1, 1, 1]) }, stars: { value: 0 }, cloud: { value: 0.6 }, aur: { value: 0 }, time: { value: 0 } };
+const skyU = { solid: { value: 1 }, sun: { value: sunDir }, top: { value: V3([0, 0, 0]) }, mid: { value: V3([0, 0, 0]) }, hor: { value: V3([0, 0, 0]) }, low: { value: V3([0, 0, 0]) }, glow: { value: V3([1, 1, 1]) }, stars: { value: 0 }, cloud: { value: 0.6 }, aur: { value: 0 }, time: { value: 0 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   defines: { OCT: coarse ? 3 : 5 },
-  fragmentShader: `varying vec3 vD; uniform vec3 sun, top, mid, hor, low, glow; uniform float stars, cloud, aur, time;
+  fragmentShader: `varying vec3 vD; uniform vec3 sun, top, mid, hor, low, glow; uniform float stars, cloud, aur, time, solid;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
     float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < OCT; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; } return s; }
@@ -781,7 +799,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
         c = mix(c, mix(lo, mix(hi, hor * 0.9, stars * 0.75), lit), veil * 0.88);
       }
       c += glow * pow(d, 18.0) * 0.6 + (vec3(1.0,0.97,0.9) * smoothstep(0.9985,0.9993,d) + glow * pow(d, 420.0) * 0.45) * (1.0 - veil * 0.75);
-      gl_FragColor = vec4(c, 0.0); // alpha 0 tells the final picture this is already a finished colour
+      gl_FragColor = vec4(c, solid); // alpha 0 tells the final picture this is already a finished colour
     }`,
 }));
 scene.add(sky);
@@ -807,6 +825,67 @@ scene.add(sun, sun.target);
       fogC += directionalLights[ 0 ].color * fogS * 0.09;
     #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );`); }
+// The ground map: two small pictures of the mountain round the rider, redrawn as they move. Every solid surface reads them.
+//   gMap   height, the way the wind flows over the ground (a flow map), and how much sky each spot can see
+//   gMap2  light bounced between the valley walls, and off the ground on to whatever stands on it
+//   gDf    signed distance to the nearest rock, tree, ramp or snowman, and the coloured light spilling from pads and ramp lips
+const GM = { X: 96, Z: 128, S: 2.5 }, DF = { X: coarse ? 96 : 160, Z: coarse ? 160 : 256, S: 0.5 };
+const halfTex = (w, h, wrap) => { const x = new THREE.DataTexture(new Uint16Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.HalfFloatType); x.magFilter = x.minFilter = THREE.LinearFilter; x.wrapS = x.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; x.needsUpdate = true; return x; };
+const noiseTex = (() => { // soft noise that repeats without a seam: r is billowy, g is stretched in wisps
+  const n = 128, d = new Uint8Array(n * n * 4), lat = new Float32Array(4096); let s = 99; for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; lat[i] = s / 2147483647; }
+  const v = (x, y, p, q, o) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const L = (a, b) => lat[(((a % p) + p) % p * 57 + ((b % q) + q) % q * 131 + o * 977) & 4095]; const a = L(i, j), b = L(i + 1, j), c = L(i, j + 1), e = L(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + e) * f * g; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0, k = 0.5; for (let o = 0, p = 4; o < 4; o++, p *= 2, k *= 0.5) { a += k * v(x / n * p, y / n * p, p, p, o); b += k * v(x / n * p * 3, y / n * p, p * 3, p, o + 5); } const q = (y * n + x) * 4; d[q] = a / 0.9375 * 255; d[q + 1] = b / 0.9375 * 255; d[q + 3] = 255; }
+  const x = new THREE.DataTexture(d, n, n); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; return x; })();
+const GU = { gMap: { value: halfTex(GM.X, GM.Z, true) }, gMap2: { value: halfTex(GM.X, GM.Z, true) }, gDf: { value: halfTex(DF.X, DF.Z, false) }, gNoise: { value: noiseTex }, gDfW: { value: new THREE.Vector4(0, 0, 1, 1) }, gMe: { value: new THREE.Vector4() }, gRide: { value: new THREE.Vector4() },
+  gMist: { value: new THREE.Vector4(0, 6, 0, 0) }, gMistC: { value: new THREE.Color() }, gT: { value: 0 }, gDrift: { value: 0 }, gGi: { value: 1 }, gGlow: { value: 1 } }; // gGlow: how bright the rider's lights look, more at dusk than at noon
+const GF_PARS = `
+  #ifdef GFIELD
+    uniform sampler2D gMap, gMap2, gDf, gNoise; uniform vec4 gDfW, gMe, gMist, gRide; uniform vec3 gMistC; uniform float gT, gDrift, gGi;
+    float gNear(vec3 P) { return 1.0 - smoothstep(75.0, 105.0, abs(P.x - gMe.x)) * 1.0; }
+    vec4 gDist(vec3 P) { vec2 u = (P.xz - gDfW.xy) * gDfW.zw, e = smoothstep(vec2(0.0), vec2(0.04), u) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - u); return mix(vec4(0.0, 0.0, 0.0, 6.0), texture2D(gDf, u), e.x * e.y); }
+    // Follow the flow map: two copies of the pattern slide along it and take turns fading out before they stretch.
+    vec2 gFlowN(vec2 p, vec2 v, float size, float rate) { float a = fract(gT * rate), b = fract(gT * rate + 0.5); return mix(texture2D(gNoise, (p - v * a / rate) / size).rg, texture2D(gNoise, (p - v * b / rate) / size + 0.37).rg, abs(1.0 - 2.0 * a)); }
+  #endif`;
+{ const C = THREE.ShaderChunk;
+  C.fog_pars_fragment += GF_PARS;
+  // One bounce of real light: surfaces lose the sky the valley hides from them and gain what the sunlit snow around them throws back.
+  C.lights_fragment_end = `#if defined( GFIELD ) && defined( RE_IndirectDiffuse )
+    { vec3 gP = cameraPosition - vViewPosition * mat3( viewMatrix ), gN = normal * mat3( viewMatrix ); vec2 gUv = gP.xz / vec2( ${(GM.X * GM.S).toFixed(1)}, ${(GM.Z * GM.S).toFixed(1)} );
+      float gK = gNear( gP ) * ( 1.0 - smoothstep( 190.0, 250.0, gP.z - gMe.z ) ) * gGi; vec4 gA = texture2D( gMap, gUv ), gB = texture2D( gMap2, gUv ), gD = gDist( gP );
+      float gH = max( gP.y + gMe.w * gP.z - gA.x - gMe.y, 0.0 ), gUp = gN.y * 0.5 + 0.5, gLow = exp( - gH * 0.5 );
+      float gS = mix( 1.0, mix( gA.w, 1.0, gUp * 0.4 ), gK ); irradiance *= gS;
+      #if defined( USE_ENVMAP ) && defined( STANDARD )
+        iblIrradiance *= gS;
+      #endif
+      #if NUM_DIR_LIGHTS > 0
+        irradiance += directionalLights[ 0 ].color * vec3( 0.84, 0.88, 0.95 ) * gK * ( gB.x + gB.y * ( 1.0 - gUp ) * ( 0.35 + 0.65 * gLow ) * 0.8 );
+      #endif
+      { vec3 q = gP - vec3( gMe.x, gRide.w, gMe.z ); irradiance += gRide.rgb * exp( - dot( q, q ) * 0.55 ); }
+      irradiance += gD.rgb * gLow * ( 1.2 - gUp * 0.5 ) * 3.0;
+    }
+  #endif
+  ` + C.lights_fragment_end;
+  // Mist: a layer of cold air lying on the valley floor, thinning with height, that drifts along the flow map. Nothing close to you is ever hidden.
+  C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );', `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );
+    #ifdef GFIELD
+      if ( gMist.x > 0.0 ) { vec3 mP = cameraPosition + vFogV * mat3( viewMatrix ); float mL = length( vFogV ), mG = gMe.y - gMe.w * 0.0;
+        float hP = max( mP.y + gMe.w * mP.z - mG - gMist.z, 0.0 ) / gMist.y, hC = max( cameraPosition.y + gMe.w * cameraPosition.z - mG - gMist.z, 0.0 ) / gMist.y, dH = hC - hP;
+        float mA = abs( dH ) < 0.01 ? exp( - hC ) : ( exp( - hP ) - exp( - hC ) ) / dH; vec2 mV = texture2D( gMap, mP.xz / vec2( ${(GM.X * GM.S).toFixed(1)}, ${(GM.Z * GM.S).toFixed(1)} ) ).yz * 1.6;
+        float mN = gFlowN( mP.xz + vec2( mP.y * 0.7, 0.0 ), mV, 74.0, 0.09 ).x * 0.62 + gFlowN( mP.xz * vec2( 1.0, 0.6 ), mV, 27.0, 0.16 ).x * 0.38;
+        float mD = gMist.x * mA * smoothstep( 0.30, 0.68, mN ) * max( mL - 26.0, 0.0 ); float mF = min( 1.0 - exp( - mD ), 0.62 );
+        vec3 mC = gMistC;
+        #if NUM_DIR_LIGHTS > 0
+          mC += directionalLights[ 0 ].color * pow( max( dot( normalize( vFogV ), directionalLights[ 0 ].direction ), 0.0 ), 6.0 ) * 0.12;
+        #endif
+        gl_FragColor.rgb = mix( gl_FragColor.rgb, mC, mF ); }
+    #endif`); }
+const gKnown = new WeakSet();
+// Give every solid material the ground map. Done once per material, before it is first drawn.
+function adopt(root = scene) { root.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+  if (!m.isMeshStandardMaterial || gKnown.has(m)) continue; gKnown.add(m);
+  const was = m.onBeforeCompile, key = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : () => was.toString();
+  m.onBeforeCompile = (s, q) => { was.call(m, s, q); Object.assign(s.uniforms, GU); }; m.customProgramCacheKey = () => 'g|' + key.call(m); (m.defines ||= {}).GFIELD = ''; m.needsUpdate = true;
+} }); }
 // The final picture on computers: soft glow round bright light, a touch of contrast, darker corners. Phones draw straight to the screen.
 const post = (() => {
   if (coarse || !renderer.extensions.has('EXT_color_buffer_float')) return null;
@@ -817,35 +896,52 @@ const post = (() => {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 vUv;' + fs });
   const pick = mk(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { vec4 c = min(texture2D(t, vUv + px * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)), 8.0); s += max(c.rgb - mix(0.98, 1.5, c.a), 0.0); } gl_FragColor = vec4(s * 0.25, 1.0); }`, { t: null, px: new THREE.Vector2() });
   const blur = mk(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = texture2D(t, vUv).rgb * 0.227; s += (texture2D(t, vUv + px * 1.385).rgb + texture2D(t, vUv - px * 1.385).rgb) * 0.316 + (texture2D(t, vUv + px * 3.231).rgb + texture2D(t, vUv - px * 3.231).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }`, { t: null, px: new THREE.Vector2() });
-  const last = mk(`uniform sampler2D t, a, b; void main(){
+  // God rays: keep only the open sky round the sun, smear it away from the sun twice, and whatever stands in front leaves a dark shaft.
+  const G = [rt(), rt()], sunP = new THREE.Vector3();
+  const rayPick = mk(`uniform sampler2D t; uniform vec3 s; uniform float asp; void main(){ vec4 c = texture2D(t, vUv); vec2 d = (vUv - s.xy) * vec2(asp, 1.0); float q = dot(d, d);
+      gl_FragColor = vec4(vec3((1.0 - clamp(c.a, 0.0, 1.0)) * (exp(-q * 9.0) * 0.55 + exp(-q * 70.0)) * smoothstep(0.25, 0.9, max(c.r, max(c.g, c.b)))), 1.0); }`, { t: null, s: sunP, asp: 1 });
+  const rayBlur = mk(`uniform sampler2D t; uniform vec3 s; uniform float len; void main(){ vec2 d = (s.xy - vUv) * len / 14.0, p = vUv; float a = 0.0, w = 1.0, n = 0.0; for (int i = 0; i < 14; i++) { a += texture2D(t, p).r * w; n += w; w *= 0.95; p += d; } gl_FragColor = vec4(vec3(a / n), 1.0); }`, { t: null, s: sunP, len: 1 });
+  const rays = (w, h) => { // how strong they are this frame: none with the sun behind you or far off the picture
+    sunP.copy(camera.position).addScaledVector(sunDir, 1000).project(camera); const ahead = sunDir.dot(camera.getWorldDirection(v3r)); sunP.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5, 0);
+    const off = Math.max(0, Math.abs(sunP.x - 0.5) - 0.5, Math.abs(sunP.y - 0.5) - 0.5), k = ahead > 0 ? (MAP.rays ?? 0.6) * Math.max(0, 1 - off * 2.2) : 0; last.uniforms.ray.value.copy(sun.color).multiplyScalar(k); if (k < 0.01) return;
+    rayPick.uniforms.asp.value = w / h; rayPick.uniforms.t.value = full.texture; quad.material = rayPick; renderer.setRenderTarget(G[0]); renderer.render(sc, cam2);
+    for (const [a, b, l] of [[0, 1, 0.75], [1, 0, 0.22]]) { rayBlur.uniforms.t.value = G[a].texture; rayBlur.uniforms.len.value = l; quad.material = rayBlur; renderer.setRenderTarget(G[b]); renderer.render(sc, cam2); }
+  }, v3r = new THREE.Vector3();
+  const last = mk(`uniform sampler2D t, a, b, r; uniform vec3 ray; void main(){
       vec4 s = texture2D(t, vUv); vec3 g = texture2D(a, vUv).rgb * 0.35 + texture2D(b, vUv).rgb * 0.65;
       gl_FragColor = vec4(s.rgb + g * 0.5, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       vec3 c = mix(s.rgb + g * 0.3, gl_FragColor.rgb, clamp(s.a, 0.0, 1.0));
-      c = clamp(c, 0.0, 1.0); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, 1.05), 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.10);
+      vec3 R = ray * texture2D(r, vUv).r; R *= mix(0.35, 1.0, clamp(s.a, 0.0, 1.0)); c = clamp(c, 0.0, 1.0); c = 1.0 - (1.0 - c) * (1.0 - clamp(R, 0.0, 0.5)); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, 1.05), 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.10);
       vec2 q = vUv - 0.5; c *= 1.0 - 0.2 * smoothstep(0.25, 0.95, dot(q, q) * 2.0);
       gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0, 1.0);
-    }`, { t: full.texture, a: A[0].texture, b: B[0].texture });
+    }`, { t: full.texture, a: A[0].texture, b: B[0].texture, r: G[0].texture, ray: new THREE.Color(0, 0, 0) });
   const size = new THREE.Vector2(), run = (m, src, dst, x, y) => { if (src) { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(x, y); } quad.material = m; renderer.setRenderTarget(dst); renderer.render(sc, cam2); };
   return { on: true, draw() {
     renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
-    if (full.width !== w || full.height !== h) { full.setSize(w, h); for (const [L, k] of [[A, 4], [B, 16]]) for (const x of L) x.setSize(Math.ceil(w / k), Math.ceil(h / k)); }
+    if (full.width !== w || full.height !== h) { full.setSize(w, h); for (const [L, k] of [[A, 4], [B, 16], [G, 3]]) for (const x of L) x.setSize(Math.ceil(w / k), Math.ceil(h / k)); }
     renderer.setRenderTarget(full); renderer.render(scene, camera);
     const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
     run(pick, full, A[0], 1 / w, 1 / h); run(blur, A[0], A[1], 4 / w, 0); run(blur, A[1], A[0], 0, 4 / h);
     run(blur, A[0], B[1], 16 / w, 0); run(blur, B[1], B[0], 0, 16 / h); run(blur, B[0], B[1], 32 / w, 0); run(blur, B[1], B[0], 0, 32 / h);
-    run(last, null, null); renderer.shadowMap.autoUpdate = auto;
+    rays(w, h); run(last, null, null); renderer.shadowMap.autoUpdate = auto;
   } };
 })();
-const draw = () => { if (post?.on) post.draw(); else renderer.render(scene, camera); };
+let adoptT = 0;
+const draw = () => { if (adoptT-- <= 0) { adoptT = 30; adopt(); } skyU.solid.value = post?.on ? 0 : 1; if (post?.on) post.draw(); else renderer.render(scene, camera); };
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
+// A jagged ring of peaks, so metal and ice reflect a mountain valley and not an empty sky.
+const envRing = (() => { const g = new THREE.CylinderGeometry(900, 900, 1, 96, 1, true), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) < 0 ? -90 : 95 + 70 * Math.abs(Math.sin(a * 3.5 + 1)) + 55 * Math.abs(Math.sin(a * 8.5)) + 25 * Math.abs(Math.sin(a * 21))); }
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false })); })();
 let envRT = null;
 function bakeEnv() {
   const s = new THREE.Mesh(sky.geometry, sky.material);
-  envScene.add(s);
-  const rt = pmrem.fromScene(envScene, 0.03, 0.1, 5000);
+  envRing.material.color.set(MAP.mtn).multiply(fxTex.lit.value).multiplyScalar(0.55).lerp(scene.fog.color, 0.35);
+  envScene.add(s, envRing);
+  const rt = pmrem.fromScene(envScene, 0.02, 0.1, 5000);
   envScene.remove(s);
   envRT?.dispose(); envRT = rt;
   scene.environment = rt.texture;
@@ -857,10 +953,78 @@ const fxTex = (() => { const c = document.createElement('canvas'); c.width = 128
   for (let i = 0; i < 4; i++) { const x = 16 + i * 32, gr = g.createRadialGradient(x, 16, 0, x, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(i * 32, 0, 32, 32); }
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return { puff: { value: x }, flake: { value: x }, lit: { value: new THREE.Color(1, 1, 1) }, res: { value: 700 } }; })();
 // How bright a white thing in the air is on this map.
-function litColor(m) { const L = fxTex.lit.value, c = new THREE.Color(); L.set(m.sun[0]).multiplyScalar(m.sun[1] * 0.2); L.add(c.set(m.hemi[0]).multiplyScalar(m.hemi[2] * 0.2)); L.add(c.setRGB(...m.sky.hor).multiplyScalar(0.34)); const w = (L.r + L.g + L.b) / 3; L.lerp(c.setRGB(w, w * 1.02, w * 1.1), 0.55).multiplyScalar(1.12); }
+function litColor(m) { const L = fxTex.lit.value, c = new THREE.Color(); L.set(m.sun[0]).multiplyScalar(m.sun[1] * 0.2); L.add(c.set(m.hemi[0]).multiplyScalar(m.hemi[2] * 0.2)); L.add(c.setRGB(...m.sky.hor).multiplyScalar(0.34)); const w = (L.r + L.g + L.b) / 3; L.lerp(c.setRGB(w, w * 1.02, w * 1.1), 0.36).multiplyScalar(1.12); }
 
+// Physically based surfaces. Each kind has two tiling pictures made in blender/env_pbr.py: slopes with roughness, and shade with masks.
+// They are laid on from three sides, so ramps, rails, flags and ice need no unwrapping and never stretch.
+const snowU = { uGroom: { value: null }, uPow: { value: null }, uOn: { value: 0 } };
+const PBR = { on: false, mats: new Set(), tex: { metal: [{ value: null }, { value: null }], ice: [{ value: null }, { value: null }], cloth: [{ value: null }, { value: null }], snow: [snowU.uPow, snowU.uPow] } };
+const PBR_KIND = {
+  // worn paint: chipped down to bare steel where it gets knocked, dirty in streaks
+  metal: `float bare = smoothstep(0.958, 0.975, bT.y); diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.05, 0.62, bT.z * 0.8), vec3(0.30, 0.29, 0.29), bare);
+    pRo = mix(clamp(roughness * 0.55 + aT.z * 0.6, 0.2, 1.0), 0.22 + aT.z * 0.5, bare); pMe = bare; pAo = bT.x; pGlow = 1.0 - bare;`,
+  steel: `diffuseColor.rgb *= mix(1.0, 0.72, bT.z); pRo = clamp(roughness * 0.35 + aT.z * 0.55, 0.08, 1.0); pMe = metalness * (1.0 - 0.2 * bT.z); pAo = bT.x;`,
+  // clear ice with cracks and bubbles at two depths, frosted over in patches
+  ice: `vec3 iV = inverseTransformDirection(normalize(vViewPosition), viewMatrix) * vPR; float deep = pTri(pB, pQ - iV * 0.16).y, inside = clamp(bT.y * 0.75 + deep * 0.55, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb * 0.72, vec3(0.90, 0.96, 1.0), clamp(inside * 0.75 + bT.z * 0.65, 0.0, 1.0)); pRo = clamp(aT.z + roughness * 0.4 - 0.05, 0.05, 1.0); pMe = 0.0; pAo = bT.x; pGlow = 0.45 + 1.1 * deep;`,
+  cloth: `diffuseColor.rgb *= mix(0.72, 1.06, bT.x) * (1.0 - 0.10 * bT.y); pRo = aT.z + 0.08; pMe = 0.0; pAo = bT.x;`,
+  snow: `diffuseColor.rgb *= mix(vec3(0.84, 0.89, 0.97), vec3(1.04), smoothstep(0.35, 0.95, aT.z)); pRo = mix(0.96, 0.74, aT.z); pMe = 0.0; pAo = mix(0.55, 1.0, aT.z);`,
+  // painted models: the white parts are snow, the rest is wood, coal or stone
+  mixed: `float sW = smoothstep(0.42, 0.68, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))); diffuseColor.rgb *= mix(vec3(mix(0.55, 1.2, aT.z)), mix(vec3(0.78, 0.85, 0.96), vec3(1.04), smoothstep(0.35, 0.95, aT.z)), sW);
+    pRo = mix(mix(0.95, 0.62, aT.z), mix(0.96, 0.76, aT.z), sW); pMe = 0.0; pAo = mix(0.5, 1.0, aT.z);`,
+};
+// tile: metres one picture covers; bump: how strongly its relief shows
+function pbr(m, kind, tile = 1, bump = 1) {
+  const [A, B] = PBR.tex[kind === 'steel' ? 'metal' : kind === 'mixed' ? 'snow' : kind];
+  m.onBeforeCompile = s => {
+    s.uniforms.pA = A; s.uniforms.pB = B;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPP, vPN; varying mat3 vPR;').replace('#include <project_vertex>', `#include <project_vertex>
+      { mat4 pM = modelMatrix;
+        #ifdef USE_INSTANCING
+          pM = pM * instanceMatrix;
+        #endif
+        vec3 pS = vec3(length(pM[0].xyz), length(pM[1].xyz), length(pM[2].xyz)) + 1e-6; vPP = position * pS; vPN = objectNormal / pS; vPR = mat3(pM[0].xyz / pS.x, pM[1].xyz / pS.y, pM[2].xyz / pS.z); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vPP, vPN; varying mat3 vPR; uniform sampler2D pA, pB; vec3 pW, pGx, pGy;
+      #ifdef PBR_ONE // phones look from the nearest side only
+        vec2 pSide(vec3 q) { return pW.x > 0.5 ? q.zy : pW.y > 0.5 ? q.xz : q.xy; }
+        vec3 pTri(sampler2D t, vec3 q) { return textureGrad(t, pSide(q), pSide(pGx), pSide(pGy)).xyz; }
+      #else
+        vec3 pTri(sampler2D t, vec3 q) { return texture2D(t, q.zy).xyz * pW.x + texture2D(t, q.xz).xyz * pW.y + texture2D(t, q.xy).xyz * pW.z; }
+      #endif`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float pRo = roughness, pMe = metalness, pAo = 1.0, pGlow = 1.0; vec3 pD = vec3(0.0);
+      #ifdef PBRTEX
+        vec3 pQ = vPP / ${tile.toFixed(3)}; pGx = dFdx(pQ); pGy = dFdy(pQ); pW = pow(abs(normalize(vPN)), vec3(5.0)); pW /= pW.x + pW.y + pW.z;
+        #ifdef PBR_ONE
+          pW = pW.x > max(pW.y, pW.z) ? vec3(1.0, 0.0, 0.0) : pW.y > pW.z ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+          vec3 aT = pTri(pA, pQ); vec2 aD = aT.xy - 0.5; pD = pW.x > 0.5 ? vec3(0.0, aD.y, aD.x) : pW.y > 0.5 ? vec3(aD.x, 0.0, aD.y) : vec3(aD, 0.0);
+        #else
+          vec3 aX = texture2D(pA, pQ.zy).xyz, aY = texture2D(pA, pQ.xz).xyz, aZ = texture2D(pA, pQ.xy).xyz, aT = aX * pW.x + aY * pW.y + aZ * pW.z;
+          pD = vec3(0.0, aX.y - 0.5, aX.x - 0.5) * pW.x + vec3(aY.x - 0.5, 0.0, aY.y - 0.5) * pW.y + vec3(aZ.xy - 0.5, 0.0) * pW.z;
+        #endif
+        vec3 bT = pTri(pB, pQ);
+        ${PBR_KIND[kind]}
+      #endif`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pRo;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = pMe;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(vPR * pD, 0.0)).xyz * ${(2 * bump).toFixed(3)});`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= pGlow;')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pAo; reflectedLight.indirectSpecular *= pAo;');
+  };
+  m.customProgramCacheKey = () => 'pbr' + kind + tile + '_' + bump;
+  if (coarse) m.defines.PBR_ONE = 1;
+  if (PBR.on) m.defines.PBRTEX = 1; else PBR.mats.add(m);
+  return m;
+}
+function pbrLoaded(list) {
+  ['metal', 'ice', 'cloth'].forEach((k, i) => { for (const j of [0, 1]) { const x = PBR.tex[k][j].value = list[i * 2 + j]; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = coarse ? 2 : 8; } });
+  PBR.on = true;
+  for (const m of PBR.mats) { m.defines.PBRTEX = 1; m.needsUpdate = true; }
+  PBR.mats.clear();
+}
 const matCache = {};
-const mat = (c, o = {}) => matCache[c + JSON.stringify(o)] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o });
+const mat = (c, o = {}, kind, tile, bump) => matCache[c + JSON.stringify(o) + kind + tile] ||= (m => kind ? pbr(m, kind, tile, bump) : m)(new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o }));
 
 // Groomed corduroy texture for the snow.
 function stripeTex() {
@@ -875,43 +1039,75 @@ function stripeTex() {
 }
 const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, map: stripeTex() });
 snowMat.bumpMap = snowMat.map; snowMat.bumpScale = 0.8;
-const snowU = { uGroom: { value: null }, uPow: { value: null }, uOn: { value: 0 } };
 snowMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, snowU);
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sn; varying vec2 vSn; varying vec3 vWPos;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSn = sn; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 sn; varying vec3 vSn; varying vec3 vWPos, vWN;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSn = sn; vWN = objectNormal; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-    varying vec3 vWPos; varying vec2 vSn; uniform sampler2D uGroom, uPow;
+    varying vec3 vWPos, vWN; varying vec3 vSn; uniform sampler2D uGroom, uPow;
     float glint(vec2 p, float n, float rare, vec3 V) { // one ice crystal per cell, lit only from the right angle
       vec2 q = p * n, c = floor(q); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
       vec2 o = 0.3 + 0.4 * vec2(fract(h * 57.3), fract(h * 113.7));
       return step(rare, h) * smoothstep(0.84, 1.0, fract(h * 91.7 + dot(V, vec3(2.3, 1.1, 3.7)) * 3.0)) * smoothstep(0.2, 0.03, length(fract(q) - o));
     }`)
     .replace('#include <map_fragment>', `#include <map_fragment>
+    float rk = 0.0, sAo = 1.0; vec3 rD = vec3(0.0), rT = vec3(0.0); vec2 dfN = vec2(0.0);
+    #ifdef GFIELD
+      float dfD = gDist(vWPos).a;
+      if (dfD < 4.0) dfN = vec2(gDist(vWPos + vec3(0.4, 0.0, 0.0)).a - gDist(vWPos - vec3(0.4, 0.0, 0.0)).a, gDist(vWPos + vec3(0.0, 0.0, 0.4)).a - gDist(vWPos - vec3(0.0, 0.0, 0.4)).a) / 0.8;
+    #endif
     #ifdef SNOWTEX
       vec2 sP = vWPos.xz; vec3 sB = texture2D(uPow, sP.yx / 43.0 + 0.3).xyz;
       float sG = vSn.x * (1.0 - 0.65 * smoothstep(0.70, 0.88, sB.z)) * (1.0 - vSn.y);
-      vec3 sT = mix(texture2D(uPow, sP / 6.0).xyz, texture2D(uGroom, sP / 3.0).xyz, sG);
-      diffuseColor.rgb *= mix(vec3(0.70, 0.78, 0.93), vec3(1.07, 1.06, 1.04), smoothstep(0.35, 0.95, sT.z)) * mix(0.93, 1.05, sB.z);
-    #endif`)
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vSn.y * 0.85);')
+      float sW = smoothstep(0.98, 0.72, normalize(vWN).y); // the steeper the bank, the smoother the snow lies on it
+      vec3 sT = mix(texture2D(uPow, sP / 6.0).xyz, texture2D(uGroom, sP / 3.0).xyz, sG); sT.z = mix(sT.z, 0.82, 0.6 * sW * (1.0 - sG));
+      diffuseColor.rgb *= mix(vec3(0.70, 0.78, 0.93), vec3(1.07, 1.06, 1.04), smoothstep(0.35, 0.95, sT.z)) * mix(0.93, 1.05, sB.z); sAo = mix(0.78, 1.0, sT.z);
+      vec3 gx = dFdx(vWPos), gy = dFdy(vWPos);
+      if (vSn.z > 0.01) { // snow slides off the steep faces of the valley walls and leaves layered rock
+        vec3 N = normalize(vWN), W = pow(abs(N), vec3(4.0)); W /= W.x + W.y + W.z; vec2 k = vec2(11.0, 19.0);
+        vec3 a = textureGrad(uPow, vWPos.zy / k, gx.zy / k, gy.zy / k).xyz, b = textureGrad(uPow, vWPos.xz / 13.0, gx.xz / 13.0, gy.xz / 13.0).xyz, c = textureGrad(uPow, vWPos.xy / k, gx.xy / k, gy.xy / k).xyz;
+        rT = a * W.x + b * W.y + c * W.z; rD = vec3(0.0, a.y - 0.5, a.x - 0.5) * W.x + vec3(b.x - 0.5, 0.0, b.y - 0.5) * W.y + vec3(c.xy - 0.5, 0.0) * W.z;
+        rk = vSn.z * smoothstep(0.75, 0.62, N.y + (rT.z - 0.72) * 0.22 + (sB.z - 0.72) * 0.22);
+        vec3 rc = mix(vec3(0.075, 0.073, 0.085), vec3(0.30, 0.275, 0.265), smoothstep(0.3, 1.0, rT.z)) * mix(0.75, 1.2, sB.z) * (0.85 + 0.15 * sin(vWPos.y * 0.9 + sB.z * 9.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, rc, rk); sAo = mix(sAo, mix(0.35, 1.0, rT.z), rk);
+      }
+    #endif
+    float blow = 0.0;
+    #ifdef GFIELD
+      sAo *= mix(0.42, 1.0, smoothstep(-0.6, 2.4, dfD)); // less open sky right beside a rock or under a tree
+      if (gDrift > 0.0) { // loose snow snaking over the surface along the flow map, parting round whatever is in the way
+        vec2 bV = texture2D(gMap, vWPos.xz / vec2(MAPSIZE)).yz * 3.2 + dfN * 2.0 * exp(-max(dfD, 0.0)); vec2 bS = normalize(bV + 1e-3), bP = vec2(dot(vWPos.xz, bS) * 0.22, dot(vWPos.xz, vec2(-bS.y, bS.x)));
+        float a = fract(gT * 0.3), b = fract(gT * 0.3 + 0.5), L = length(bV) * 0.22 / 0.3; float bN = mix(texture2D(gNoise, (bP - vec2(L * a, 0.0)) / 15.0).r, texture2D(gNoise, (bP - vec2(L * b, 0.0)) / 15.0 + 0.37).r, abs(1.0 - 2.0 * a));
+        blow = smoothstep(0.52, 0.76, bN) * gDrift * (1.0 - rk) * (1.0 - smoothstep(45.0, 110.0, length(cameraPosition - vWPos)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.02), blow * 0.55); sAo = mix(sAo, 1.0, blow * 0.6);
+      }
+    #endif`.replace('MAPSIZE', (GM.X * GM.S).toFixed(1) + ', ' + (GM.Z * GM.S).toFixed(1)))
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+    #ifdef SNOWTEX
+      roughnessFactor = mix(mix(0.96, 0.70, sT.z), mix(0.92, 0.55, rT.z), rk); // hollows hold loose, matt snow; packed crests and wet rock have a shine
+    #endif
+    roughnessFactor = mix(roughnessFactor, 0.2, vSn.y * 0.85);`)
+    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= sAo; reflectedLight.indirectSpecular *= sAo;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
     #ifdef SNOWTEX
       float sF = 1.0 / (1.0 + length(cameraPosition - vWPos) * 0.035);
-      vec2 sS = (sT.xy * 2.0 - 1.0) * mix(0.5 + 0.7 * sF, 1.15, sG) * (1.0 - 0.7 * vSn.y) + (sB.xy * 2.0 - 1.0) * 0.6;
-      normal = normalize(normal + (viewMatrix * vec4(sS.x, 0.0, sS.y, 0.0)).xyz);
+      vec2 sS = (sT.xy * 2.0 - 1.0) * mix((0.5 + 0.7 * sF) * (1.0 - 0.5 * sW), 1.15, sG) * (1.0 - 0.7 * vSn.y) + (sB.xy * 2.0 - 1.0) * 0.6;
+      normal = normalize(normal + (viewMatrix * vec4(mix(vec3(sS.x, 0.0, sS.y), rD * 4.0, rk) * (1.0 - blow * 0.7), 0.0)).xyz);
+    #endif
+    #ifdef GFIELD
+      normal = normalize(normal + (viewMatrix * vec4(vec3(dfN.x, 0.0, dfN.y) * 0.75 * smoothstep(1.7, 0.2, dfD), 0.0)).xyz); // wind-packed collar banked up against it
     #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     {
       vec3 V = normalize(cameraPosition - vWPos); float far = length(cameraPosition - vWPos);
       float g = glint(vWPos.xz, 11.0, 0.95, V) * (1.0 - smoothstep(8.0, 34.0, far)) + glint(vWPos.xz + 3.7, 29.0, 0.93, V) * (1.0 - smoothstep(3.0, 11.0, far));
-      totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * g * 2.6;
+      totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * g * 2.6 * (1.0 - rk);
     }`);
 };
 const pineMat = mat(0x1f5442, { flatShading: true, roughness: 0.9 });
 const capMat = mat(0xf4f6ff, { flatShading: true, roughness: 0.8 });
 const mtnMat = new THREE.MeshStandardMaterial({ color: 0xd8d0f0, flatShading: true, roughness: 1 });
-const railMat = mat(0xe4e8f6, { metalness: 0.85, roughness: 0.25 });
+const railMat = mat(0xd9dde6, { metalness: 1, roughness: 0.25 }, 'steel', 0.9);
 // Gold coins: a minted face with a raised rim and star, real metal reflecting the sky.
 function coinTex() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
@@ -927,7 +1123,19 @@ function coinTex() {
 }
 const COIN_TEX = coinTex();
 const starMat = new THREE.MeshStandardMaterial({ map: COIN_TEX, bumpMap: COIN_TEX, bumpScale: 3, metalness: 1, roughness: 0.3, emissive: 0x3a2200, emissiveIntensity: 0.6 });
-const coinGeometry = () => new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32).rotateX(Math.PI / 2);
+const coinGeometry = () => {
+  if (!coarse) { // a turned coin: dished face, raised rim and rounded edge
+    const E = [[0, 0.030], [0.14, 0.030], [0.29, 0.030], [0.315, 0.034], [0.33, 0.045], [0.375, 0.047], [0.392, 0.041], [0.4, 0.028], [0.4, 0]], g = new THREE.LatheGeometry([...E, ...E.slice(0, -1).reverse().map(([x, y]) => [x, -y])].reverse().map(p => new THREE.Vector2(p[0], p[1])), 96), p = g.attributes.position, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const s = p.getY(i) >= 0 ? 1 : -1; u.setXY(i, 0.5 + p.getZ(i) / 0.8, 0.5 + s * p.getX(i) / 0.8); } return g.rotateX(Math.PI / 2); }
+  const g = new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32), n = g.attributes.normal, u = g.attributes.uv;
+  for (let i = 0; i < n.count; i++) if (Math.abs(n.getY(i)) < 0.5) u.setXY(i, 0.5 + 0.47 * n.getX(i), 0.5 + 0.47 * n.getZ(i)); // the edge wears the plain gold of the rim
+  return g.rotateX(Math.PI / 2); };
+// Struck gold: the colour is the metal's own reflection, the design is all relief.
+function coinArt(nor, orm) {
+  nor.anisotropy = orm.anisotropy = 4;
+  Object.assign(starMat, { map: null, bumpMap: null, normalMap: nor, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: 1, emissiveIntensity: 0.45, needsUpdate: true });
+  starMat.color.set(0xffc862); starMat.normalScale.set(1.3, 1.3);
+}
 
 // ------------------------------------------------------------------ models made in Blender
 // The sources are in blender/. Until they arrive, or if they cannot load, the game draws its own simpler shapes.
@@ -940,36 +1148,41 @@ let applyArt = () => {};
     loader.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'plain-images' }; });
     const get = n => loader.loadAsync('models/' + n + '.glb');
     await Promise.all([
-      Promise.all([get('rider'), fetch('models/falls.json').then(x => x.json())]).then(([g, falls]) => { ART.rider = riderArt(g, SK.clone); ART.rider.falls = falls; applyArt(); }),
-      Promise.all(['trees', 'rocks', 'mountains', 'logs'].map(get)).then(([t, r, m, l]) => { ART.env = envArt(t, r, m, l); applyArt(); }),
+      Promise.all([get('rider'), fetch('models/falls.json').then(x => x.json()), new THREE.TextureLoader().loadAsync('models/rider_glow.webp')]).then(([g, falls, glow]) => { glow.flipY = false; glow.colorSpace = THREE.SRGBColorSpace; glow.anisotropy = 4; ART.glow = glow; ART.rider = riderArt(g, SK.clone); ART.rider.falls = falls; applyArt(); }),
+      Promise.all([...['trees', 'rocks', 'mountains', 'logs'].map(get), new THREE.TextureLoader().loadAsync('models/mountains_nor.webp')]).then(([t, r, m, l, n]) => { ART.env = envArt(t, r, m, l, n); applyArt(); }),
       Promise.all(['snow_groomed', 'snow_powder', 'puffs', 'flakes'].map(n => new THREE.TextureLoader().loadAsync('models/' + n + '.webp'))).then(([a, b, c, d]) => {
         for (const x of [a, b]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = coarse ? 4 : 12; }
         for (const x of [c, d]) x.colorSpace = THREE.SRGBColorSpace;
         snowU.uGroom.value = a; snowU.uPow.value = b; snowU.uOn.value = 1; snowMat.map = snowMat.bumpMap = null; snowMat.defines.SNOWTEX = 1; snowMat.needsUpdate = true;
         fxTex.puff.value = c; fxTex.flake.value = d;
       }),
+      Promise.all(['metal_a', 'metal_b', 'ice_a', 'ice_b', 'cloth_a', 'cloth_b', 'coin_n', 'coin_orm'].map(n => new THREE.TextureLoader().loadAsync('models/' + n + '.webp'))).then(l => { pbrLoaded(l); coinArt(l[6], l[7]); }),
     ]);
   } catch (e) { console.warn('Snow Rush: using the built-in shapes.', e); }
 })();
 // Cracks, ledges and wind-blown snow at every scale, laid over the painted mountains from two sides so nothing stretches.
-function cragMat(m) {
+// nor holds every ridge and gully of the full eroded height map, finer than the mesh itself.
+function cragMat(m, nor) {
+  nor.flipY = false; nor.anisotropy = 4;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, snowU);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN;').replace('#include <project_vertex>', '#include <project_vertex>\nmat4 wM = modelMatrix;\n#ifdef USE_INSTANCING\nwM = modelMatrix * instanceMatrix;\n#endif\nvWP = (wM * vec4(transformed, 1.0)).xyz; vWN = mat3(wM) * objectNormal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN; uniform sampler2D uPow; uniform float uOn;')
+    Object.assign(s.uniforms, snowU, { uNor: { value: nor } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN; varying mat3 vNM;').replace('#include <project_vertex>', '#include <project_vertex>\nmat4 wM = modelMatrix;\n#ifdef USE_INSTANCING\nwM = modelMatrix * instanceMatrix;\n#endif\nvWP = (wM * vec4(transformed, 1.0)).xyz; vNM = mat3(wM[0].xyz / dot(wM[0].xyz, wM[0].xyz), wM[1].xyz / dot(wM[1].xyz, wM[1].xyz), wM[2].xyz / dot(wM[2].xyz, wM[2].xyz)); vWN = vNM * objectNormal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP, vWN; varying mat3 vNM; uniform sampler2D uPow, uNor; uniform float uOn;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 cN = normalize(vWN), cW = pow(abs(cN), vec3(3.0)); cW /= cW.x + cW.y + cW.z;
+        vec3 cO = texture2D(uNor, vMapUv).xyz; cO = vec3(cO.x * 2.0 - 1.0, cO.z, 1.0 - cO.y * 2.0); vec3 cG = normalize(vWN), cN = normalize(vNM * cO), cW = pow(abs(cG), vec3(3.0)); cW /= cW.x + cW.y + cW.z;
         vec3 cA = texture2D(uPow, vWP.zy / vec2(38.0, 90.0)).xyz * cW.x + texture2D(uPow, vWP.xz / 60.0).xyz * cW.y + texture2D(uPow, vWP.xy / vec2(38.0, 90.0)).xyz * cW.z;
         vec3 cB = texture2D(uPow, vWP.zy / vec2(9.0, 17.0)).xyz * cW.x + texture2D(uPow, vWP.xz / 13.0).xyz * cW.y + texture2D(uPow, vWP.xy / vec2(9.0, 17.0)).xyz * cW.z;
-        float cL = dot(diffuseColor.rgb, vec3(0.333)), cS = smoothstep(0.30, 0.62, cL + (cA.z - 0.72) * 0.9 + (cB.z - 0.72) * 0.5 + (cN.y - 0.55) * 0.35);
+        float cL = dot(diffuseColor.rgb, vec3(0.333)), cS = smoothstep(0.22, 0.42, cL + (cA.z - 0.72) * 0.9 + (cB.z - 0.72) * 0.45 + (cN.y - 0.46) * 0.75);
         vec3 cR = diffuseColor.rgb * mix(1.0, 0.75, cS); cR = mix(min(cR, vec3(0.34, 0.33, 0.34)) * mix(0.45, 1.5, cA.z) * mix(0.5, 1.45, cB.z), vec3(0.86, 0.89, 0.95) * mix(0.85, 1.05, cB.z), cS);
         diffuseColor.rgb = mix(diffuseColor.rgb, cR * mix(vec3(1.0), diffuse, 0.6), uOn);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec2 g = ((cA.xy - 0.5) * 3.2 + (cB.xy - 0.5) * 2.2) * mix(1.0, 0.45, cS) * uOn; vec3 T = normalize(cross(vec3(0.0, 1.0, 0.02), cN)), B = cross(cN, T); normal = normalize(normal + (viewMatrix * vec4(T * g.x + B * g.y, 0.0)).xyz); }`);
+        { vec2 g = ((cA.xy - 0.5) * 3.2 + (cB.xy - 0.5) * 2.2) * mix(1.0, 0.45, cS) * uOn; normal = (viewMatrix * vec4(cN, 0.0)).xyz; vec3 T = normalize(cross(vec3(0.0, 1.0, 0.02), cN)), B = cross(cN, T); normal = normalize(normal + (viewMatrix * vec4(T * g.x + B * g.y, 0.0)).xyz); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(0.95, 0.55, cB.z * cA.z), mix(0.95, 0.72, cB.z), cS); // cold rock has a dull shine, snow scatters')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(0.45, 1.0, cA.z);');
   };
   return m;
 }
-function envArt(trees, rocks, mountains, logs) {
+function envArt(trees, rocks, mountains, logs, mtnNor) {
   const geo = {}, map = {};
   for (const g of [trees, rocks, mountains, logs]) g.scene.traverse(o => {
     if (!o.isMesh) return;
@@ -978,20 +1191,29 @@ function envArt(trees, rocks, mountains, logs) {
   for (const m of Object.values(map)) if (m.map) m.map.anisotropy = 4;
   // Leaves are lit by the soft normals made in Blender, whichever side of the card faces us.
   const leaf = (m, o) => { const x = new THREE.MeshStandardMaterial({ map: m.map, side: THREE.DoubleSide, roughness: 0.9, alphaToCoverage: true, ...o });
-    x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; return x; };
+    x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat lSnow = smoothstep(0.30, 0.62, dot(diffuseColor.rgb, vec3(0.333))); roughnessFactor = ' + (o.vertexColors ? 'mix(0.66, 0.92, lSnow)' : '1.0') + '; // waxy needles, matt snow; the flat trees far away must not mirror the sun')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #if NUM_DIR_LIGHTS > 0 // low sun behind the tree glows through needles and thin snow
+        totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.0), 4.0) * mix(0.05, 0.006, lSnow);
+      #endif`); };
+    return sway(x, o.vertexColors ? 'fir' : 'firFar', 0.0011, 2, 0); };
+  const lo = coarse ? 'Low' : '';
   const list = (n, k) => Array.from({ length: k }, (_, i) => geo[n + i]);
-  const rock = map.Rock; rock.roughness = 0.92; rock.metalness = 0; rock.envMapIntensity = 0.8;
-  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const ice = iceMat.clone(); ice.vertexColors = true; ice.color.set(0xd6f1ff); ice.emissiveIntensity = 0.25;
-  const bark = map.Bark; bark.roughness = 0.94; bark.metalness = 0; bark.normalScale.set(1.5, 1.5); bark.map.anisotropy = 8;
+  // red of the same picture holds the shade, green the roughness
+  for (const m of [map.Rock, map.Bark]) if (m.roughnessMap) { m.aoMap = m.roughnessMap; m.roughnessMap.anisotropy = 4; }
+  const rock = map.Rock; rock.roughness = rock.roughnessMap ? 1 : 0.92; rock.metalness = 0;
+  const paint = pbr(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 'mixed', 2.2, 0.8);
+  const ice = pbr(iceMat.clone(), 'ice', 2.4); ice.vertexColors = true; ice.color.set(0xd6f1ff); ice.emissiveIntensity = 0.25;
+  const bark = map.Bark; bark.roughness = bark.roughnessMap ? 1 : 0.94; bark.metalness = 0; bark.normalScale.set(1.5, 1.5); bark.map.anisotropy = 8;
   // The same trunk frozen solid for the Ice Caves: the bark shows through a skin of clear ice.
   const Glass = coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial;
-  const frozen = new Glass({ map: bark.map, normalMap: bark.normalMap, color: 0xa8dcff, roughness: 0.3, emissive: 0x2a78ad, emissiveIntensity: 0.3 }); frozen.normalScale.set(0.7, 0.7);
+  const frozen = new Glass({ aoMap: bark.aoMap, map: bark.map, normalMap: bark.normalMap, color: 0xa8dcff, roughness: 0.3, emissive: 0x2a78ad, emissiveIntensity: 0.3 }); frozen.normalScale.set(0.7, 0.7);
   if (!coarse) Object.assign(frozen, { clearcoat: 1, clearcoatRoughness: 0.06 });
-  return { log: { bark: geo.LogBark, wood: geo.LogWood, stumpBark: geo.StumpBark, stumpWood: geo.StumpWood, barkM: bark, frozen }, near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list('Rock', 2), mtn: list('Mountain', 4), man: geo.Snowman, spike: geo.Spike,
+  return { log: { bark: geo['LogBark' + lo], wood: geo['LogWood' + lo], stumpBark: geo['StumpBark' + lo], stumpWood: geo['StumpWood' + lo], barkM: bark, frozen }, near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list(coarse ? 'RockLow' : 'Rock', 2), rockLow: list('RockLow', 2), mtn: list('Mountain', 4), man: coarse ? geo.SnowmanLow : geo.Snowman, manLow: geo.SnowmanLow, spike: geo.Spike,
     bits: { rock: list('RockBit', 4), wood: list('WoodBit', 3), fir: [geo.FirBit] },
     fir: leaf(map.Fir, { vertexColors: true, alphaTest: 0.42 }), firFar: leaf(map.FirFar, { alphaTest: 0.36 }), rockM: rock, paint, ice,
-    mtnM: cragMat(new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1 })) };
+    mtnM: cragMat(new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1 }), mtnNor) };
 }
 
 // Pines and rocks are coloured per face: needles, snow lying on the branches, bark, granite.
@@ -1063,8 +1285,246 @@ function rockGeometry() {
     else c.setRGB(0.36, 0.35, 0.41).multiplyScalar(0.75 + n * 0.5);
   });
 }
-const poleGeo = new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6);
-const flagGeo = new THREE.PlaneGeometry(0.9, 0.65);
+const HP = coarse ? 0.4 : 1, hp = n => Math.max(3, Math.round(n * HP)); // phones get the same shapes with fewer faces
+const turned = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), hp(n));
+// Welded tubes: every [x1, y1, z1, x2, y2, z2, radius] becomes one round bar, all in a single shape.
+function tubes(list, sides) {
+  const P = [], N = [], I = [], U = [], d = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(); sides = hp(sides);
+  for (const [a, b, c, e, f, g, r] of list) { d.set(e - a, f - b, g - c).normalize(); u.set(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(); v.crossVectors(d, u); const o = P.length / 3;
+    for (const [x, y, z, w] of [[a, b, c, 0], [e, f, g, 1]]) for (let k = 0; k <= sides; k++) { const t = k / sides * Math.PI * 2, p = Math.cos(t), q = Math.sin(t), nx = u.x * p + v.x * q, ny = u.y * p + v.y * q, nz = u.z * p + v.z * q; P.push(x + nx * r, y + ny * r, z + nz * r); N.push(nx, ny, nz); U.push(k / sides, w); }
+    for (let k = 0; k < sides; k++) I.push(o + k, o + k + 1, o + sides + 1 + k, o + k + 1, o + sides + 2 + k, o + sides + 1 + k); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
+// A square lattice mast, side s and height h: four corner tubes with rungs and crossed braces.
+function mast(s, h, step) { const L = [], q = s / 2, C = [[-q, -q], [q, -q], [q, q], [-q, q]]; for (const [x, z] of C) L.push([x, 0, z, x, h, z, 0.075]);
+  for (let y = 0; y < h - 0.01; y += step) for (let k = 0; k < 4; k++) { const [a, b] = C[k], [c, d] = C[(k + 1) % 4], y2 = Math.min(h, y + step); L.push([a, y2, b, c, y2, d, 0.04], k % 2 ? [a, y, b, c, y2, d, 0.03] : [c, y, d, a, y2, b, 0.03]); } return L; }
+// Emissive maps: small pictures of what gives off light. The rest of the surface stays an ordinary painted one.
+const glowTex = (w, h, paint, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); paint(g, w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rx, ry); x.anisotropy = 4; return x; };
+const led = (g, x, y, r) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, '#fff'); q.addColorStop(0.35, '#fff'); q.addColorStop(0.6, '#777'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+const GLOW = { // pictures that run along a strip slide a little every frame
+  lip: glowTex(256, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.globalAlpha = 0.35 + 0.65 * Math.abs(1 - i / 4); led(g, 16 + i * 32, h / 2, 15); } }),
+  mast: glowTex(32, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.globalAlpha = 0.25 + 0.75 * (i / 7); led(g, w / 2, 16 + i * 32, 13); } }),
+  power: glowTex(256, 64, (g, w, h) => { g.lineWidth = 9; g.lineCap = 'round'; for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? '#fff' : '#999'; const x = 20 + i * 64; g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 20, h / 2); g.lineTo(x, h - 12); g.stroke(); } }),
+};
+const tickGlow = dt => { const k = calm.matches ? 0 : dt; GLOW.lip.offset.x = (GLOW.lip.offset.x - k * 0.5) % 1; GLOW.mast.offset.y = (GLOW.mast.offset.y - k * 0.4) % 1; GLOW.power.offset.x = (GLOW.power.offset.x + k * 0.35) % 1; };
+const lamp = (hex, map, k, o = {}) => { const key = 'lamp' + hex + k + GLOW_ID(map); return matCache[key] ||= new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(0.8), roughness: 0.32, emissive: hex, emissiveMap: map, emissiveIntensity: k, ...o }); };
+const GLOW_ID = m => Object.values(GLOW).indexOf(m);
+const poleGeo = turned([[0, -1.7], [0.16, -1.7], [0.17, -1.52], [0.075, -1.46], [0.05, -1.4], [0.05, 0.9], [0.058, 0.92], [0.058, 1.5], [0.05, 1.52], [0.05, 1.56], [0.085, 1.6], [0.095, 1.66], [0.07, 1.72], [0, 1.745]], 28);
+const flagGeo = new THREE.PlaneGeometry(0.9, 0.65, hp(30), hp(20)).translate(0.49, 0, 0); // the pole is at x = 0
+// Flags are cloth: fixed along the pole, free at the other end, with ripples that run outward faster in a stronger wind.
+const waved = new WeakSet();
+function wave(m) { if (waved.has(m)) return m; waved.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (s, q) => { was.call(m, s, q); Object.assign(s.uniforms, windU); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+    uniform float uT; uniform vec3 uWind;
+    float flagZ(vec2 p, float seed) { float d = p.x - 0.04, a = d / 0.9, w = length(uWind); return a * (0.13 * sin(d * 8.5 - uT * (5.0 + 5.0 * w) + p.y * 2.2 + seed) + 0.05 * sin(d * 19.0 - uT * (9.0 + 6.0 * w) - p.y * 5.0 + seed * 2.0)) * (0.6 + 0.7 * w); }`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+    float fS = fract(modelMatrix[3].z * 0.137 + modelMatrix[3].x * 0.31) * 6.0; float f0 = flagZ(position.xy, fS);
+    objectNormal = normalize(vec3(-(flagZ(position.xy + vec2(0.01, 0.0), fS) - f0) * 100.0, -(flagZ(position.xy + vec2(0.0, 0.01), fS) - f0) * 100.0, 1.0));`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+    transformed.z += f0; transformed.y -= 0.05 * pow(clamp((position.x - 0.04) / 0.9, 0.0, 1.0), 2.0);`); };
+  m.customProgramCacheKey = () => 'wave|' + key.call(m); return m; }
+
+// ------------------------------------------------------------------ plants
+// Everything that grows bends in one shared wind: slow gusts that travel down the valley, a quick flutter, and a shove from the rider going past.
+const windU = { uT: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0, 0) }, uMe: { value: new THREE.Vector4(0, -1e4, 0, 0) } };
+// stiff: how far the top of a one metre plant moves in a fresh wind. power: 2 for trunks that bend like a rod, 1.4 for grass.
+function sway(m, key, stiff, power, push, reach = 0) {
+  const was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    was.call(m, s, r); Object.assign(s.uniforms, windU);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform vec3 uWind; uniform vec4 uMe;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { mat4 wM0 = modelMatrix;
+        #ifdef USE_INSTANCING
+          wM0 = wM0 * instanceMatrix;
+        #endif
+        vec3 wB = wM0[3].xyz; float wH = max(position.y, 0.0), wF = pow(wH, ${power.toFixed(2)}) * ${stiff.toFixed(5)}, wG = dot(wB.xz, vec2(0.031, 0.047));
+        float gust = 0.55 + 0.45 * sin(uT * 0.7 - wG) + 0.25 * sin(uT * 1.9 - wG * 2.7 + 1.0);
+        vec3 wD = uWind * (gust + 0.35 * sin(uT * 2.6 + wB.x * 1.7 + wB.z)) * wF;
+        wD += (0.25 + gust) * length(uWind) * min(wF * 0.25, 0.035) * sin(uT * vec3(7.0, 9.0, 8.0) + position.zxy * 5.0 + wB.z);
+        vec2 wR = wB.xz - uMe.xz; float wP = uMe.w * exp(-dot(wR, wR) / ${push > 0 ? '7.0' : '1.0'}) * ${push.toFixed(2)}; wD.xz += normalize(wR + 1e-3) * wP * min(wH, 1.2);
+        ${reach ? `transformed *= 1.0 - smoothstep(${(reach * 0.72).toFixed(1)}, ${reach.toFixed(1)}, distance(wB.xz, uMe.xz));` : ''}
+        wD.y -= dot(wD.xz, wD.xz) * 0.5 / max(wH, 0.3);
+        transformed += (transpose(mat3(wM0)) * wD) / dot(wM0[1].xyz, wM0[1].xyz); }`);
+  };
+  m.customProgramCacheKey = () => 'sway-' + key;
+  return m;
+}
+function tickWind(dt) {
+  windU.uT.value += dt; const w = (0.35 + 0.42 * MAP.snowfall) * (calm.matches ? 0.25 : 1); windU.uWind.value.set(w, 0, 0.25 * w);
+  windU.uMe.value.set(r.pos.x, r.pos.y, r.pos.z, S.phase === 'run' ? Math.min(1, r.vel.length() / 22) : 0);
+}
+// Plants are grown by rule, not drawn: a stem forks, each fork is thinner and turned by the golden angle, until only twigs are left.
+function grower(seed) {
+  let s = seed * 7919 + 13; const R = (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * (s / 2147483647); };
+  const pos = [], nor = [], col = [], idx = [], u = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion();
+  const put = (p, m, c) => { pos.push(p.x, p.y, p.z); nor.push(m.x, m.y, m.z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
+  const SNOW = [0.86, 0.90, 0.97];
+  return { R, put, pos, idx, frame(d) { u.set(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(); v.crossVectors(d, u); return [u, v]; },
+    // a tapering limb; the side that faces the sky carries snow
+    limb(a, b, ra, rb, sides, bark, snow) {
+      const d = b.clone().sub(a).normalize(), [U, W] = this.frame(d), base = pos.length / 3;
+      for (const [p, rad] of [[a, ra], [b, rb]]) for (let k = 0; k <= sides; k++) { const an = k / sides * Math.PI * 2; n.copy(U).multiplyScalar(Math.cos(an)).addScaledVector(W, Math.sin(an)); const up = snow * ease(0.35, 0.75, n.y) , c = bark(p, an); put(p.clone().addScaledVector(n, rad * (1 + up * 0.6)), n, [0, 1, 2].map(i => c[i] + (SNOW[i] - c[i]) * up)); }
+      for (let k = 0; k < sides; k++) idx.push(base + k, base + k + 1, base + sides + 1 + k, base + k + 1, base + sides + 2 + k, base + sides + 1 + k);
+    },
+    turn(d, tilt, roll) { const [U] = this.frame(d); q.setFromAxisAngle(d, roll); const ax = U.clone().applyQuaternion(q); q.setFromAxisAngle(ax, tilt); return d.clone().applyQuaternion(q).normalize(); },
+    geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return shared(g); } };
+}
+const V3u = (x, y, z) => new THREE.Vector3(x, y, z), GOLDEN = 2.39996;
+// A bare winter birch or larch: pale bark with dark bands, fine twigs that hang and carry rime.
+function growTree(seed, H, detail) {
+  const G = grower(seed), { R } = G, dark = [0.055, 0.042, 0.036], pale = seed % 2 ? [0.50, 0.47, 0.43] : [0.17, 0.125, 0.10];
+  const bark = th => (p, an) => { const b = Math.sin(p.y * 9 + Math.sin(an * 2 + p.y * 3) * 1.4) > 0.72 ? 0.25 : 1; return pale.map((c, i) => dark[i] + (c * b - dark[i]) * th); };
+  const limb = (p, d, len, rad, dep, roll) => {
+    const n = dep === 0 ? 7 : dep === 1 ? 3 : 2; let a = p.clone(), dir = d.clone(), ra = rad;
+    for (let i = 0; i < n; i++) {
+      const t = (i + 1) / n, rb = rad * (1 - t * (dep ? 0.62 : 0.86));
+      dir = dir.clone().add(V3u(R(-1, 1), R(-0.3, 0.6), R(-1, 1)).multiplyScalar(dep ? 0.16 : 0.055)); if (dep === 2) dir.y -= 0.22; dir.normalize();
+      const b = a.clone().addScaledVector(dir, len / n); G.limb(a, b, ra, rb, dep === 0 ? (detail ? 7 : 5) : dep === 1 ? (detail ? 4 : 3) : 3, bark(dep === 0 ? 1 : dep === 1 ? 0.6 : 0.15), dep ? 0.85 : 0.5);
+      const kids = dep === 0 ? (i < 1 ? 0 : detail ? 4 : 3) : dep === 1 ? (detail ? 3 : 2) : 0;
+      for (let k = 0; k < kids; k++) { roll += GOLDEN; const f = R(0.1, 0.95), at = a.clone().lerp(b, f); limb(at, G.turn(dir, dep ? R(0.45, 0.95) : R(0.75, 1.15) - t * 0.3, roll), dep ? len * R(0.32, 0.5) : H * (0.42 - 0.30 * t) * R(0.75, 1.1), Math.max(0.006, rb * (dep ? 0.5 : 0.42)), dep + 1, roll); }
+      if (dep === 2 && i === n - 1) for (let k = 0; k < (detail ? 3 : 2); k++) { const e = b.clone().addScaledVector(G.turn(dir, R(0.2, 0.7), k * GOLDEN), len * R(0.35, 0.6)); e.y -= len * 0.12; G.limb(b, e, rb * 1.2, 0.003, 2, () => dark, 0.9); }
+      a = b; ra = rb;
+    }
+  };
+  limb(V3u(0, -0.3, 0), V3u(R(-0.05, 0.05), 1, R(-0.05, 0.05)).normalize(), H, 0.028 * H * 0.62, 0, R(0, 6)); return G.geo();
+}
+// Dogwood and willow scrub: a fistful of whippy stems from one root, red-brown, bowed by snow.
+function growBush(seed, detail) {
+  const G = grower(seed), { R } = G, c0 = seed % 2 ? [0.20, 0.045, 0.035] : [0.17, 0.115, 0.06], bark = p => c0.map(c => c * (0.6 + 0.5 * Math.min(1, p.y)));
+  for (let i = 0, N = detail ? 13 : 8; i < N; i++) {
+    let a = V3u(R(-0.12, 0.12), -0.1, R(-0.12, 0.12)), d = G.turn(V3u(0, 1, 0), R(0.1, 0.85), i * GOLDEN), rad = R(0.009, 0.017), L = R(0.28, 0.5);
+    for (let k = 0; k < 3; k++) { const b = a.clone().addScaledVector(d, L); G.limb(a, b, rad, rad * 0.65, 3, bark, 0.9); if (detail || k === 1) for (const q of [-1, 1]) G.limb(b, b.clone().addScaledVector(G.turn(d, 0.65, q * 1.5 + i), L * R(0.4, 0.75)), rad * 0.6, 0.003, 3, bark, 0.9); a = b; rad *= 0.65; d = d.clone().add(V3u(R(-0.2, 0.2), -0.13 * k, R(-0.2, 0.2))).normalize(); }
+  }
+  return G.geo();
+}
+// Dead summer grass standing through the snow: flat blades that arch over, some with seed heads.
+function growGrass(seed, blades) {
+  const G = grower(seed), { R } = G;
+  for (let i = 0; i < blades; i++) {
+    const an = i * GOLDEN, d = V3u(Math.cos(an), 0, Math.sin(an)), s = V3u(-d.z, 0, d.x), H = R(0.35, 0.85), lean = R(0.12, 0.6), w = R(0.005, 0.009), tone = R(0.7, 1.15), base = V3u(d.x * R(0, 0.16), -0.06, d.z * R(0, 0.16)), nn = V3u(d.x * 0.5, 0.85, d.z * 0.5), head = R(0, 1) < 0.4; let last = null;
+    for (let k = 0; k <= 4; k++) { const f = k / 4, p = base.clone().addScaledVector(d, lean * H * f * f).add(V3u(0, H * f * (1 - 0.28 * lean * f), 0)), W = head && k === 3 ? w * 2.6 : w * (1 - f * 0.85), c = [0.44 * tone, 0.32 * tone, 0.155 * tone].map(x => x * (0.45 + 0.65 * f)); const l = G.put(p.clone().addScaledVector(s, W), nn, c), r_ = G.put(p.clone().addScaledVector(s, -W), nn, c); if (last !== null) G.idx.push(last, last + 1, l, last + 1, r_, l); last = l; }
+  }
+  return G.geo();
+}
+const plantMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), 'tree', 0.0026, 2, 0, coarse ? 200 : 330);
+const bushMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), 'bush', 0.035, 1.6, 0.55, coarse ? 85 : 170);
+const grassMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'grass', 0.16, 1.4, 0.8, coarse ? 48 : 100);
+let PLANTS = null;
+const plants = () => PLANTS ||= { tree: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], !coarse)), treeFar: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], false)), bush: [0, 1, 2, 3].map(i => growBush(i + 5, !coarse)), grass: [0, 1, 2].map(i => growGrass(i + 2, coarse ? 9 : 20)), grassFar: [0, 1, 2].map(i => growGrass(i + 2, coarse ? 5 : 7)) };
+// Instanced foliage. The whole mountainside of plants is one draw per kind: each cell of 20 m keeps its plants as ready-made instances,
+// and as the rider moves the cells in reach are copied into one buffer, detailed models near, simple ones further out.
+const FOL = { cells: new Map(), meshes: new Map(), at: null, C: 20, shown: 0,
+  add(owner, geo, mat, M, tint, sh, lo, hi) { // M: matrices of one kind in one cell
+    for (const [k, v] of M) { let c = this.cells.get(k); if (!c) this.cells.set(k, c = []); c.push({ owner, geo, mat, sh, lo, hi, m: v, t: tint.get(k) }); } this.at = null; },
+  // Trees and rocks go in the same way. One that can be smashed keeps a handle, so removing it works as it does for any other obstacle.
+  stand(owner, list, place, uses) {
+    const M = new Map(), Tn = new Map(), hold = [], d = new THREE.Object3D();
+    for (const it of list) { place(d, it); d.updateMatrix(); const k = Math.floor(it[1] / this.C); let m = M.get(k); if (!m) { M.set(k, m = []); Tn.set(k, []); } if (it[3]?.name) hold.push([it[3], k, m.length]); m.push(...d.matrix.elements); Tn.get(k).push(1, 1, 1); }
+    for (const [k, v] of M) { M.set(k, new Float32Array(v)); Tn.set(k, new Float32Array(Tn.get(k))); }
+    for (const [o, k, at] of hold) { const a = M.get(k); o.i = 0; o.m = { setMatrixAt: () => { a.fill(0, at, at + 16); this.at = null; }, instanceMatrix: {} }; }
+    for (const [geo, mat, sh, lo, hi] of uses) this.add(owner, geo, mat, M, Tn, sh, lo, hi);
+  },
+  drop(owner) { for (const [k, c] of this.cells) { const l = c.filter(x => x.owner !== owner); l.length ? this.cells.set(k, l) : this.cells.delete(k); } this.at = null; },
+  update(z) {
+    const at = Math.floor(z / 10); if (at === this.at) return; this.at = at; const need = new Map(), c0 = Math.floor((z - 45) / this.C), c1 = Math.floor((z + 1560) / this.C); this.shown = 0;
+    for (let k = c0; k <= c1; k++) { const d = Math.max(0, k * this.C - z, z - (k + 1) * this.C); for (const e of this.cells.get(k) || []) if (d >= e.lo && d < e.hi) { const id = e.geo.uuid + e.sh; let q = need.get(id); if (!q) need.set(id, q = { e, n: 0, l: [] }); q.l.push(e); q.n += e.t.length / 3; } }
+    for (const [g, m] of this.meshes) if (!need.has(g)) m.count = 0, m.visible = false;
+    for (const [g, q] of need) {
+      let m = this.meshes.get(g);
+      if (!m || m.instanceMatrix.count < q.n || m.material !== q.e.mat) { if (m) { scene.remove(m); m.dispose(); } m = new THREE.InstancedMesh(q.e.geo, q.e.mat, Math.ceil(q.n * 1.4) + 16); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3); m.frustumCulled = false; m.castShadow = q.e.sh; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.meshes.set(g, m); scene.add(m); adopt(m); }
+      let n = 0; for (const e of q.l) { m.instanceMatrix.array.set(e.m, n * 16); m.instanceColor.array.set(e.t, n * 3); n += e.t.length / 3; }
+      m.count = n; m.visible = n > 0; this.shown += n; for (const a of [m.instanceMatrix, m.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
+    }
+  } };
+const steep = (x, z) => Math.hypot(baseH(x + 1.5, z) - baseH(x - 1.5, z), baseH(x, z + 1.5) - baseH(x, z - 1.5)) / 3;
+// Where things grow is decided by the ground: groves and clearings follow a slow noise, nothing roots on cliffs, saplings gather round
+// the groves, scrub likes the hollows and grass only shows where the wind keeps the snow thin. Uses its own dice, so courses never change.
+function growPlants(a, b) {
+  const P = plants(), E = ART.env, L = { tree: [[], [], [], []], bush: [[], [], [], []], grass: [[], [], []], sap: [[], [], []] }, cell = coarse ? 7 : 4.5, o = MAP.seed * 0.13;
+  for (let z = Math.max(a, -110); z < b; z += cell) {
+    if (zoneIce(z)) continue;
+    const c = cx(z), w = halfW(z);
+    for (const s of [-1, 1]) for (let e = 1.2; e < 95; e += cell * (1 + e / 60)) {
+      const i = Math.round(z / cell), j = s * Math.round(e * 7), h1 = hash3(i, j, o + 1), h2 = hash3(i, j, o + 2), h3 = hash3(i, j, o + 3), h4 = hash3(i, j, o + 4);
+      const zz = z + h2 * cell, ee = e + h3 * cell * (1 + e / 60), x = c + s * (w + ee); if (zz >= b) continue;
+      const grove = 0.5 + gnoise(x / 34 + o, zz / 34) * 0.9, thin = 0.5 + gnoise(x / 13 + o, zz / 13 + 40) * 0.9, sl = steep(x, zz); if (sl > 1.35) continue;
+      const v = Math.floor(h2 * 97) % 4;
+      if (ee > 9 && ee < 75 && h1 < 0.34 * MAP.forest * ease(0.45, 0.8, grove)) L.tree[v].push([x, zz, h4]);
+      else if (E && ee > 7 && h1 < 0.55 * MAP.forest * ease(0.3, 0.7, grove)) L.sap[v % 3].push([x, zz, h4]);
+      else if (ee > 2.5 && ee < 60 && h1 < 0.7 * ease(0.66, 0.3, grove) * ease(0.35, 0.6, thin)) L.bush[v].push([x, zz, h4]);
+      if (ee < (coarse ? 14 : 34) && sl < 1.05 && h3 < 0.9 * ease(0.42, 0.66, thin)) for (let k = 0; k < (coarse ? 2 : 7); k++) { const g = hash3(i + k * 9, j, o + 7), q = hash3(i, j + k * 5, o + 8), gx = x + (g - 0.5) * 4 * (k ? 1 : 0); if (Math.abs(gx - c) > w + 0.6) L.grass[(v + k) % 3].push([gx, zz + (q - 0.5) * 4 * (k ? 1 : 0), hash3(i + k, j - k, o + 9)]); }
+    }
+  }
+  const d = starObj;
+  const lay = (ls, lo, hi, sink, shade, uses) => ls.forEach((l, i) => {
+    const M = new Map(), Tn = new Map();
+    for (const [x, z, h] of l) {
+      const k = lo + (hi - lo) * h, key = Math.floor(z / FOL.C), f = 1 - shade + 2 * shade * hash3(z, x, 9), wm = (hash3(x, z, 8) - 0.5) * shade; let m = M.get(key), c = Tn.get(key); if (!m) { M.set(key, m = []); Tn.set(key, c = []); }
+      d.position.set(x, baseH(x, z) - sink, z); d.scale.set(k, k * (0.9 + 0.25 * hash3(x, z, 3)), k); d.rotation.set((hash3(x, z, 4) - 0.5) * 0.12, x * 5.3 + z, (hash3(z, x, 6) - 0.5) * 0.12); d.updateMatrix(); m.push(...d.matrix.elements); c.push(f + wm, f, f - wm);
+    }
+    for (const [k, v] of M) { M.set(k, new Float32Array(v)); Tn.set(k, new Float32Array(Tn.get(k))); }
+    for (const [geos, mat, sh, from, to] of uses) FOL.add(cur, geos[i], mat, M, Tn, sh, from, to);
+  });
+  const mid = coarse ? 0 : 55;
+  lay(L.tree, 0.75, 1.2, 0.1, 0.12, [...(mid ? [[P.tree, plantMat, true, 0, mid]] : []), [P.treeFar, plantMat, false, mid, coarse ? 200 : 330]]);
+  lay(L.bush, 0.8, 1.7, 0.05, 0.22, [[P.bush, bushMat, !coarse, 0, coarse ? 85 : 170]]);
+  lay(L.grass, 0.7, 1.35, 0.03, 0.2, [[P.grass, grassMat, false, 0, coarse ? 20 : 32], [P.grassFar, grassMat, false, coarse ? 20 : 32, coarse ? 50 : 100]]);
+  if (E) lay(L.sap, 0.16, 0.46, 0.1, 0.12, [[E.mid, E.fir, !coarse, 0, coarse ? 130 : 260]]);
+}
+
+// ------------------------------------------------------------------ the ground map
+const half = THREE.DataUtils.toHalfFloat;
+const GROUND = (() => {
+  const { X, Z, S } = GM, H = new Float32Array(X * Z), tag = new Int32Array(Z).fill(-1e9), a1 = GU.gMap.value.image.data, a2 = GU.gMap2.value.image.data; let xc = 0;
+  const h = new Float32Array(X), nx = new Float32Array(X), ny = new Float32Array(X), sunl = new Float32Array(X), mod = (a, n) => ((a % n) + n) % n, one = half(1);
+  const line = (iz, out) => { for (let i = 0; i < X; i++) { const x = (xc - X / 2 + i) * S; out[i] = baseH(x, (iz + 0.5) * S) + tanS * (iz + 0.5) * S; } }, up = new Float32Array(X);
+  function row(iz) {
+    line(iz, h); line(iz + 1, up); const j = mod(iz, Z), wind = 0.6 + 0.9 * MAP.snowfall, o = MAP.seed * 0.1;
+    for (let i = 0; i < X; i++) { const l = h[Math.max(0, i - 1)], q = h[Math.min(X - 1, i + 1)], dx = (q - l) / (2 * S), dz = (up[i] - h[i]) / S - tanS, n = 1 / Math.sqrt(1 + dx * dx + dz * dz), m = 1 / Math.sqrt(1 + dx * dx); nx[i] = -dx * m; ny[i] = m;
+      const rock = n < 0.62 ? 0.35 : 0.88; sunl[i] = Math.max(0, (-dx * sunDir.x + sunDir.y - dz * sunDir.z) * n) * rock; }
+    for (let i = 0; i < X; i++) {
+      // Light between the walls, worked out across the valley: each strip of slope sees every other strip and the sky takes what is left.
+      let seen = 0, got = 0; for (let k = 1; k < X; k += 2) { if (k === i) continue; const ex = (k - i) * S, ey = h[k] - h[i], d2 = ex * ex + ey * ey, d = Math.sqrt(d2), ci = (nx[i] * ex + ny[i] * ey) / d, ck = -(nx[k] * ex + ny[k] * ey) / d; if (ci > 0 && ck > 0) { const f = ci * ck * S / (ny[k] * d); seen += f; got += f * sunl[k]; } }
+      if (seen > 0.7) { got *= 0.7 / seen; seen = 0.7; }
+      // The flow map: wind that slides along the slopes instead of through them, cold air draining downhill, and slow eddies.
+      const xw = (xc - X / 2 + i) * S, zw = iz * S, dx = -nx[i] / ny[i], dz = (up[i] - h[i]) / S, g2 = dx * dx + dz * dz, wx = wind + 0.5 * wind * gnoise(xw / 30 + o, zw / 30), wz = -0.5 * wind + wind * 0.8 * gnoise(xw / 38, zw / 38 + o), up_ = (wx * dx + wz * dz) / (g2 + 0.35);
+      const q = (j * X + mod(xc - X / 2 + i, X)) * 4; a1[q] = half(h[i] - 0); a1[q + 1] = half(wx - up_ * dx - dx * 0.8); a1[q + 2] = half(wz - up_ * dz + 0.5); a1[q + 3] = half(1 - seen * 0.75);
+      a2[q] = half(got); a2[q + 1] = half(sunl[i]); a2[q + 3] = one; H[j * X + mod(xc - X / 2 + i, X)] = h[i];
+    }
+    tag[j] = iz;
+  }
+  return { reset() { tag.fill(-1e9); this.base = null; this.epoch++; }, epoch: 0, base: null, rows: 0,
+    update(p) {
+      const c = Math.round(p.x / S / 8) * 8; if (Math.abs(c - xc) > 8 || this.base === null) { xc = c; tag.fill(-1e9); }
+      const z0 = Math.floor((p.z - 45) / S); let left = this.base === null ? Z : 3; this.base = 0;
+      for (let k = 0; k < Z && left; k++) if (tag[mod(z0 + k, Z)] !== z0 + k) { row(z0 + k); left--; this.rows++; GU.gMap.value.needsUpdate = GU.gMap2.value.needsUpdate = true; }
+    } };
+})();
+// The distance field. d is how far a spot is from the edge of the nearest solid thing (below zero: inside it), top is how high that thing stands.
+const SDF = (() => {
+  const { X, Z, S } = DF, N = X * Z, D = new Float32Array(N), top = new Float32Array(N), C = new Float32Array(N * 3), out = GU.gDf.value.image.data, FAR = 6, tab = new Uint16Array(2049); for (let i = 0; i < 2049; i++) tab[i] = half(i / 256 - 2);
+  let x0 = 0, z0 = 0, wait = 0;
+  const box = (x, z, x1, z1, x2, z2) => { const a = Math.max(x1 - x, x - x2), b = Math.max(z1 - z, z - z2); return a > 0 && b > 0 ? Math.sqrt(a * a + b * b) : Math.max(a, b); };
+  const span = (x1, z1, x2, z2, f) => { const i0 = Math.max(0, Math.floor((x1 - x0) / S)), i1 = Math.min(X - 1, Math.ceil((x2 - x0) / S)), k0 = Math.max(0, Math.floor((z1 - z0) / S)), k1 = Math.min(Z - 1, Math.ceil((z2 - z0) / S)); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) f(k * X + i, x0 + (i + 0.5) * S, z0 + (k + 0.5) * S); };
+  const glow = (p1, p2, p3, p4, r_, g_, b_, k) => span(p1 - 5, p2 - 5, p3 + 5, p4 + 5, (q, x, z) => { const d = Math.max(0, box(x, z, p1, p2, p3, p4)), f = k * Math.exp(-d * 0.75) * (1 - ease(3.5, 5, d)); C[q * 3] += r_ * f; C[q * 3 + 1] += g_ * f; C[q * 3 + 2] += b_ * f; });
+  return { D, top, update(p, dt) {
+      if ((wait -= dt) > 0 && Math.abs(p.z - 24 - z0) < 6) return; wait = 0.3; x0 = Math.floor(p.x / S - X / 2) * S; z0 = Math.floor((p.z - 24) / S) * S; D.fill(FAR); top.fill(0); C.fill(0); const z1 = z0 + Z * S;
+      const put = (q, d, h) => { if (d < D[q]) { D[q] = d; top[q] = h; } };
+      for (const o of obstacles) if (o.z > z0 - 8 && o.z < z1 + 8 && Math.abs(o.x - p.x) < X * S) { const R = o.r * 0.85; span(o.x - R - FAR, o.z - R - FAR, o.x + R + FAR, o.z + R + FAR, (q, x, z) => put(q, Math.hypot(x - o.x, z - o.z) - R, o.y + (o.h || 2))); }
+      for (const m of MEN) if (!m.hit && m.z > z0 - 8 && m.z < z1 + 8) span(m.x - 5, m.z - 5, m.x + 5, m.z + 5, (q, x, z) => put(q, Math.hypot(x - m.x, z - m.z) - 0.6, baseH(m.x, m.z) + 1.8));
+      for (const k of kickers) if (k.z1 > z0 - 8 && k.z0 < z1 + 8) { span(k.x - k.hw - FAR, k.z0 - FAR, k.x + k.hw + FAR, k.z1 + FAR, (q, x, z) => put(q, box(x, z, k.x - k.hw, k.z0 + 3, k.x + k.hw, k.z1), 0)); glow(k.x - k.hw, k.z1 - 0.1, k.x + k.hw, k.z1 + 0.1, 1, 0.12, 0.38, 0.28); }
+      for (const q of pads) if (q.z + q.len > z0 - 8 && q.z < z1 + 8) glow(q.x - q.hw, q.z, q.x + q.hw, q.z + q.len, 0.16, 0.62, 0.85, 0.42);
+      for (let q = 0; q < N; q++) { const c = q * 4; for (let k = 0; k < 3; k++) { const v = C[q * 3 + k]; out[c + k] = v ? half(v) : 0; } const d = D[q]; out[c + 3] = tab[((d < -2 ? -2 : d) + 2) * 256 | 0]; }
+      GU.gDfW.value.set(x0, z0, 1 / (X * S), 1 / (Z * S)); GU.gDf.value.needsUpdate = true;
+    },
+    at(x, z) { const i = (x - x0) / S | 0, k = (z - z0) / S | 0; return i < 0 || k < 0 || i >= X || k >= Z || x < x0 || z < z0 ? -1 : k * X + i; },
+    reset() { wait = 0; }, X };
+})();
+function tickField(dt) {
+  const p = r.pos; GROUND.update(p); SDF.update(p, dt); FOL.update(p.z);
+  GU.gT.value = (GU.gT.value + dt * (calm.matches ? 0.3 : 1)) % 1000; const fl = baseH(cx(p.z), p.z) + tanS * p.z;
+  GU.gMe.value.set(p.x, 0, p.z, tanS); { const k = 0.32 * Math.max(0, (MAP.glow ?? 1) - 0.9) * (r.boosting ? 2.6 : 1); GU.gRide.value.set(0.35 * k, 1.0 * k, 0.12 * k, p.y); } GU.gMist.value.set(0.0085 * (MAP.mist ?? 0.6), 5.5, fl - 0.5, 0); GU.gMistC.value.copy(scene.fog.color).lerp(fxTex.lit.value, 0.45); GU.gGlow.value = MAP.glow ?? 1; GU.gDrift.value = calm.matches ? 0 : Math.min(1, Math.max(0, MAP.snowfall - 0.15) * 0.55);
+}
 
 // The course is built in stretches of up to 400 m, each in its own group with the geometry it owns.
 // Races use one fixed course with a finish line; the endless run adds stretches ahead of the rider
@@ -1079,9 +1539,10 @@ const starMesh = new THREE.InstancedMesh(coinGeometry(), starMat, STAR_CAP);
 starMesh.count = 0; starMesh.castShadow = true; starMesh.frustumCulled = false; scene.add(starMesh);
 const gen = { to: 0, kz: 0, oz: 0, prevK: null };
 const xsCols = [];
-for (let x = -320; x < -40; x += 8) xsCols.push(x);
+const wallCols = []; for (let x = coarse ? 48 : 44; x <= 320; x += coarse ? 8 : x < 140 ? 4 : 7.5) wallCols.push(x); // closer together where the ridges are near
+for (const x of [...wallCols].reverse()) xsCols.push(-x);
 for (let x = -40; x <= 40; x += coarse ? 2 : 1.25) xsCols.push(x); // phones: a lighter mesh, same slope
-for (let x = 48; x <= 320; x += 8) xsCols.push(x);
+xsCols.push(...wallCols);
 
 // ------------------------------------------------------------------ the journey (Classic Mode)
 // The endless run is a chain of 1,000 m legs. Each leg has a zone, three events and a
@@ -1177,23 +1638,27 @@ function powerSign(p) {
   draw(); document.fonts?.ready.then(draw);
   return powerTex[p] = new THREE.SpriteMaterial({ map: tx, transparent: true, fog: false, toneMapped: false });
 }
-const archGeo = new THREE.TorusGeometry(3.7, 0.3, 8, 24, Math.PI);
+const archGeo = new THREE.TorusGeometry(3.7, 0.3, hp(28), hp(120), Math.PI); { const u = archGeo.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 7, u.getY(i) * 3); }
 const logMat = new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.95 }), logEndMat = new THREE.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.9 });
-const crackMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+const crackMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
 crackMat.onBeforeCompile = s => { // layered ice walls going down into the dark
   Object.assign(s.uniforms, snowU);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform sampler2D uPow; uniform float uOn;')
     .replace('#include <color_fragment>', `#include <color_fragment>
       { float a = texture2D(uPow, vWP.xz / vec2(2.3, 9.0)).z, b = texture2D(uPow, vWP.xz / vec2(7.0, 2.1) + 0.4).z, e = smoothstep(0.02, 0.75, diffuseColor.g);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(0.25, 1.75, a) * mix(0.45, 1.5, b) + vec3(0.5, 0.75, 0.85) * smoothstep(0.86, 1.0, a) * e * 0.5, uOn * (1.0 - smoothstep(0.75, 1.0, e))); }`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(0.25, 1.75, a) * mix(0.45, 1.5, b) + vec3(0.5, 0.75, 0.85) * smoothstep(0.86, 1.0, a) * e * 0.5, uOn * (1.0 - smoothstep(0.75, 1.0, e))); kE = e; kA = a; }`)
+    .replace('void main() {', 'float kE, kA;\nvoid main() {')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, mix(0.34, 0.12, kA), kE);')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.45; // light that has come through the ice')
+    .replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.10, 1.0, smoothstep(0.0, 0.25, kE)); // nothing reaches the bottom\n#include <opaque_fragment>');
 };
 // p: 0 standing at the edge of the run, 1 lying across it
 function poseLog(l, p) {
   const a = l.rot * p;
   l.m.rotation.z = a; l.m.position.set(l.px - Math.sin(a) * l.hl, l.py + Math.cos(a) * l.hl, l.z);
 }
-const iceMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.16, metalness: 0.05, flatShading: true, emissive: 0x1d5d8c, emissiveIntensity: 0.35 });
+const iceMat = pbr(new THREE.MeshStandardMaterial({ color: 0x9fdcff, roughness: 0.16, flatShading: true, emissive: 0x1d5d8c, emissiveIntensity: 0.35 }), 'ice', 2.4);
 const spikeGeo = shared(new THREE.ConeGeometry(1, 3.4, 6).translate(0, 1.4, 0));
 // Icicles grown in rings, like real ones: rippled, slightly bent, wide where they broke off.
 const icicleGeo = (() => { const g = new THREE.ConeGeometry(0.75, 4.4, 12, 16), p = g.attributes.position;
@@ -1201,6 +1666,7 @@ const icicleGeo = (() => { const g = new THREE.ConeGeometry(0.75, 4.4, 12, 16), 
   g.rotateX(Math.PI); g.computeVertexNormals(); return g; })();
 const icicleMat = new (coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: 0xb4e4ff, roughness: 0.1, emissive: 0x2d7fb4, emissiveIntensity: 0.4 });
 if (!coarse) Object.assign(icicleMat, { clearcoat: 1, clearcoatRoughness: 0.03 });
+pbr(icicleMat, 'ice', 1.6, 0.7);
 
 function applyLook(m) {
   const s = m.sky;
@@ -1214,7 +1680,7 @@ function applyLook(m) {
   snowMat.color.set(m.snow); pineMat.color.set(m.pine); mtnMat.color.set(m.mtn); ART.env?.mtnM.color.set(m.mtn).lerp(new THREE.Color(1, 1, 1), 0.3);
   bakeEnv();
 }
-function dropChunk(c) { for (const x of c.owned) x.dispose?.(); course.remove(c.group); }
+function dropChunk(c) { FOL.drop(c); for (const x of c.owned) x.dispose?.(); course.remove(c.group); }
 
 function buildCourse(id, endless = false) {
   mapId = MAPS[id] ? id : 'sunset'; MAP = MAPS[mapId];
@@ -1229,7 +1695,7 @@ function buildCourse(id, endless = false) {
   CURVE.pa = (MAP.seed % 628) / 100; CURVE.pb = (MAP.seed % 311) / 50;
   CURVE.gain = Math.tan(T.slope + 5 * D2R) - tanS;
   Object.assign(gen, { to: -120, kz: 70, oz: 110, prevK: null });
-  applyLook(MAP);
+  applyLook(MAP); GROUND.reset(); SDF.reset();
   document.body.classList.toggle('endless', endless); document.body.classList.toggle('race', !endless);
   if (endless) streamCourse(T.startZ);
   else genRange(-120, 1880);
@@ -1248,7 +1714,7 @@ function streamCourse(z) {
 }
 
 // One stretch of mountain from z = a to b: features first, then their meshes.
-const starObj = new THREE.Object3D();
+const starObj = new THREE.Object3D(), padN0 = new THREE.Vector3();
 // A speed pad: glowing chevrons on a dark strip, scrolling downhill.
 const padTex = (() => {
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
@@ -1297,11 +1763,12 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
       for (let i = 0; i < nx; i++) for (let k = 0; k < 4; k++) { const p = i * 5 + k, q = p + 5; idx.push(p, p + 1, q, q, p + 1, q + 1); }
       const g = own(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => [[0, 1, 0], [0, 0.45, 0.89], [0, 1, 0], [0, 0.45, -0.89], [0, 1, 0]][Math.floor(i / 3) % 5][i % 3]), 3));
       c.m = put3(g, crackMat); c.m.position.set(0, y0, c.z); c.m.visible = false; c.m.renderOrder = 1;
     }
     if (here(L.z1)) for (const q of L.arches) {
       const y = baseH(q.x, L.z1), P = POWERS[q.p];
-      const m = put3(archGeo, mat(P.hex, { emissive: P.hex, emissiveIntensity: 0.55, roughness: 0.4 })); m.position.set(q.x, y - 0.1, L.z1); m.scale.y = 1.2; m.castShadow = true;
+      const m = put3(archGeo, lamp(P.hex, GLOW.power, 1.9)); m.position.set(q.x, y - 0.1, L.z1); m.scale.y = 1.2; m.castShadow = true;
       const s = new THREE.Sprite(powerSign(q.p)); s.scale.set(5.6, 3.5, 1); s.position.set(q.x, y + 6.9, L.z1); cur.group.add(s);
     }
     if (L.zone === 'ice') for (let z = L.z0 + 45; z < L.z1 - 40; z += 58) if (here(z)) {
@@ -1311,8 +1778,8 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
   }
   if (ribs.length) {
     // Ribs of ice arching over the run: the roof of the cave, open to the sky between them.
-    const g = new THREE.TorusGeometry(1, 0.075, 5, 18, Math.PI), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const k = 1 + (hash3(p.getX(i) * 5, p.getY(i) * 5, p.getZ(i) * 40) - 0.5) * 0.09; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * 1.6); }
+    const g = new THREE.TorusGeometry(1, 0.075, hp(18), hp(130), Math.PI), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = 1 + 0.06 * gnoise(X * 4 + Z * 12, Y * 4 + 7) + 0.025 * gnoise(X * 13 - Z * 20, Y * 13); p.setXYZ(i, X * k, Y * k, Z * (1.6 + 0.9 * gnoise(X * 5 + 3, Y * 5))); }
     g.computeVertexNormals();
     instanced(g, iceMat, ribs, (d, [x, z, R]) => { d.position.set(x, baseH(x, z) - 1, z); d.scale.set(R, R * 0.74, R); d.rotation.set(0, 0, 0); }, false);
     instanced(shared(icicleGeo), icicleMat, hang, (d, [x, y, z, s]) => { d.position.set(x, y - 2 * s, z); d.scale.setScalar(s); d.rotation.set(0, x, 0); }, false);
@@ -1361,7 +1828,7 @@ function genRange(a, b) {
   for (let c0 = a; c0 < b; c0 += 200) {
     const zs = []; for (let z = c0; z <= Math.min(b, c0 + 200) + 0.01; z += coarse ? 3 + 1 / 3 : 2) zs.push(z);
     const nx = xs.length, nz = zs.length;
-    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), sn = new Float32Array(nx * nz * 2);
+    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), sn = new Float32Array(nx * nz * 3);
     let i = 0, iceRow = 0;
     for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++, i++) {
       const x = xs[k], z = zs[j];
@@ -1371,7 +1838,7 @@ function genRange(a, b) {
       const off = Math.abs(x) > halfW(z) + 1;
       const n = 0.03 * Math.sin(x * 0.3 + z * 0.17) * Math.sin(z * 0.11);
       const ic = k ? iceRow : (iceRow = iceAmt(z)); // blue, glassy ground in the Ice Caves
-      sn[i * 2] = off ? 0 : 1; sn[i * 2 + 1] = ic; // groomed or powder, and how icy
+      sn[i * 3] = off ? 0 : 1; sn[i * 3 + 1] = ic; sn[i * 3 + 2] = ease(14, 34, Math.abs(x) - halfW(z)); // groomed or powder, how icy, and where bare rock may show
       col[i * 3] = ((off ? 0.84 : 0.95) + n) * (1 - 0.42 * ic); col[i * 3 + 1] = ((off ? 0.86 : 0.96) + n) * (1 - 0.14 * ic); col[i * 3 + 2] = 1.0;
     }
     const idx = [];
@@ -1382,32 +1849,42 @@ function genRange(a, b) {
     const g = own(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('sn', new THREE.BufferAttribute(sn, 2));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('sn', new THREE.BufferAttribute(sn, 3));
     g.setIndex(idx); g.computeVertexNormals();
+    // both sides of a seam between two pieces take their normal from the hill itself, so no line shows
+    const no = g.attributes.normal;
+    for (const j of [0, nz - 1]) for (let k = 0; k < nx; k++) {
+      const q = j * nx + k, x = pos[q * 3], z = zs[j], d = Math.abs(xs[k]) > 40 ? 3 : 1;
+      padN0.set(baseH(x - d, z) - baseH(x + d, z), 2 * d, baseH(x, z - d) - baseH(x, z + d)).normalize(); no.setXYZ(q, padN0.x, padN0.y, padN0.z);
+    }
     put3(g, snowMat).receiveShadow = true;
   }
 
   // Kickers: a box whose top follows the snow and rises to the lip.
   for (const k of newK) {
-    const g = own(new THREE.BoxGeometry(k.w, 1, k.run, 6, 1, 12));
+    // Shovelled and packed by hand: the riding surface is exactly the ramp, the walls lean out at the foot and carry spade marks.
+    const g = own(new THREE.BoxGeometry(k.w, 1, k.run, hp(26), hp(10), hp(40)));
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const wx = k.x + p.getX(i), wz = k.z0 + k.run / 2 + p.getZ(i);
-      p.setY(i, p.getY(i) > 0 ? baseH(wx, wz) + (wz - k.z0) * k.t + 0.02 : baseH(wx, wz) - 1.2);
-      p.setX(i, wx); p.setZ(i, wz);
+      const f = p.getY(i) + 0.5, top = (wz - k.z0) * k.t + 0.02, ex = Math.abs(p.getX(i)) / (k.w / 2), sideX = ex > 0.999, back = p.getZ(i) > k.run / 2 - 0.001, low = (1 - f) * Math.min(1.6, top + 0.4), rough = f > 0.99 ? 0 : 1;
+      const cut = rough * (0.10 * gnoise(wx * 0.9 + wz * 0.7, f * top * 1.6 + 3) + 0.05 * gnoise(wx * 2.3 + wz * 2.1, f * top * 3.1)), lean = 0.30 * low * low;
+      p.setY(i, f > 0.99 ? baseH(wx, wz) + top : baseH(wx, wz) - 0.5 + (top + 0.5) * f);
+      p.setX(i, wx + (sideX ? Math.sign(p.getX(i)) * (lean + cut) : 0)); p.setZ(i, wz + (back ? lean + cut : 0));
     }
     g.computeVertexNormals();
-    const m = put3(g, mat(0xf6f8ff, { roughness: 0.6 })); m.castShadow = m.receiveShadow = true;
-    const lip = put3(own(new THREE.BoxGeometry(k.w + 0.1, 0.12, 0.25)), mat(0xff1470, { emissive: 0x550022 }));
+    const m = put3(g, mat(0xf6f8ff, { roughness: 0.8 }, 'snow', 6, 0.5)); m.castShadow = m.receiveShadow = true;
+    const lipG = own(new THREE.CylinderGeometry(0.085, 0.085, k.w + 0.1, hp(28), hp(24)).rotateZ(Math.PI / 2)); { const u = lipG.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * k.w * 0.55, u.getX(i) * 3); } // a tube of running lights
+    const lip = put3(lipG, lamp(0xff1470, GLOW.lip, 2.2));
     lip.position.set(k.x, baseH(k.x, k.z1) + k.run * k.t + 0.02, k.z1 - 0.1);
   }
 
   // Flags, gates and arches.
   function flag(x, z, color) {
     const y = baseH(x, z);
-    const p = put3(poleGeo, mat(0x1d1b2a)); p.position.set(x, y + 1.6, z); p.castShadow = true;
-    const f = put3(flagGeo, mat(color, { side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.25 }));
-    f.position.set(x + Math.sign(-x || 1) * 0.47, y + 2.8, z); f.rotation.y = Math.PI / 2;
+    const p = put3(poleGeo, mat(0x1d1b2a, { roughness: 0.5 }, 'metal', 1.7)); p.position.set(x, y + 1.6, z); p.castShadow = true;
+    const f = put3(flagGeo, wave(mat(color, { side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.4 }, 'cloth', 1.3, 0.4)));
+    f.position.set(x, y + 2.8, z); f.rotation.y = x > 0 ? Math.PI - 0.45 : 0.45; // flies towards the run, turned a little to the wind
   }
   for (const k of newK) { flag(k.x - k.hw - 1.2, k.z1, 0xff1470); flag(k.x + k.hw + 1.2, k.z1, 0xff1470); }
   for (let z = 30 + Math.max(0, Math.ceil((a - 30) / 60)) * 60; z < Math.min(b, T.finishZ - 10); z += ENDLESS ? 30 : 60) { const c = cx(z), w = halfW(z); flag(c - w + 1.5, z, 0x1a6bff); flag(c + w - 1.5, z, 0xff1470); }
@@ -1415,23 +1892,23 @@ function genRange(a, b) {
   // Rails: a steel bar on dark legs, with lime end caps and a lime flag at the entry.
   for (const rl of newR) {
     const dir = new THREE.Vector3(0, rl.y1 - rl.y0, rl.len), L = dir.length();
-    const bar = put3(own(new THREE.CylinderGeometry(0.08, 0.08, L, 10)), railMat);
+    const bar = put3(own(new THREE.CylinderGeometry(0.08, 0.08, L, hp(40), 1)), railMat);
     bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     bar.position.set(rl.x, (rl.y0 + rl.y1) / 2, (rl.z0 + rl.z1) / 2);
     bar.castShadow = true;
     for (let z = rl.z0 + 0.6; z < rl.z1; z += 4) {
       const top = railY(rl, z), bot = baseH(rl.x, z) - 0.3;
-      const leg = put3(own(new THREE.BoxGeometry(0.1, top - bot, 0.1)), mat(0x1a1830));
+      const hL = (top - bot) / 2, leg = put3(own(turned([[0, -hL], [0.05, -hL], [0.05, -hL + 0.28], [0.17, -hL + 0.29], [0.17, -hL + 0.33], [0.075, -hL + 0.36], [0.052, -hL + 0.42], [0.052, hL - 0.16], [0.075, hL - 0.12], [0.1, hL - 0.09], [0.1, hL - 0.05], [0, hL - 0.04]], 26)), mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6));
       leg.position.set(rl.x, (top + bot) / 2, z); leg.castShadow = true;
     }
     for (const z of [rl.z0, rl.z1]) {
-      const cap = put3(own(new THREE.BoxGeometry(0.24, 0.24, 0.3)), mat(0x8cff14, { emissive: 0x3a7000 }));
+      const cap = put3(own(turned([[0, -0.16], [0.10, -0.16], [0.135, -0.13], [0.135, -0.06], [0.115, -0.045], [0.115, 0.045], [0.135, 0.06], [0.135, 0.13], [0.10, 0.16], [0, 0.16]], 32).rotateX(Math.PI / 2)), mat(0x8cff14, { emissive: 0x4a9000, roughness: 0.35 }));
       cap.position.set(rl.x, railY(rl, z), z);
     }
     flag(rl.x - 1.6, rl.z0, 0x8cff14);
   }
 
-  function bannerTex(text, bg) {
+  function bannerTex(text, bg, lit = false) { // lit: the same sign as a light picture, a panel of small lamps
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96;
     const t = own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace;
     const draw = () => {
@@ -1439,7 +1916,7 @@ function genRange(a, b) {
       g.fillStyle = bg; g.fillRect(0, 0, 1024, 96);
       g.fillStyle = '#8cff14'; g.fillRect(0, 80, 1024, 16);
       g.fillStyle = '#fff'; g.font = '64px "Russo One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, 512, 44); t.needsUpdate = true;
+      g.fillText(text, 512, 44); if (lit) { g.globalCompositeOperation = 'multiply'; for (let x = 0; x < 1024; x += 4) { g.fillStyle = '#8a8a8a'; g.fillRect(x, 0, 1, 96); } for (let y = 0; y < 96; y += 4) g.fillRect(0, y, 1024, 1); g.globalCompositeOperation = 'source-over'; } t.needsUpdate = true;
     };
     draw(); document.fonts?.ready.then(draw);
     return t;
@@ -1447,11 +1924,14 @@ function genRange(a, b) {
   function arch(z, text, bg) {
     const half = T.width / 2 - 2;
     for (const s of [-1, 1]) {
-      const p = put3(own(new THREE.BoxGeometry(1.6, 10, 1.6)), mat(0x1a1830)); p.position.set(s * half, baseH(s * half, z) + 4.5, z); p.castShadow = true;
+      const y0 = baseH(s * half, z), p = put3(own(tubes(mast(1.5, 9.6, 1.2), 14)), mat(0xaeb4c4, { metalness: 0.9, roughness: 0.35 }, 'steel', 1.4)); p.position.set(s * half, y0 - 0.5, z); p.castShadow = p.receiveShadow = true;
+      const c = put3(own(new THREE.CylinderGeometry(0.34, 0.34, 9.4, hp(36), 1)), mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6)); c.position.set(s * half, y0 + 4.2, z); c.castShadow = true;
+      const lg = own(new THREE.PlaneGeometry(0.2, 8.2, 1, 1)); { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * 5); }
+      const l = put3(lg, lamp(0x59c8ff, GLOW.mast, 2.4)); l.position.set(s * half, y0 + 4.6, z - 0.36); l.rotation.y = Math.PI;
       obstacles.push({ x: s * half, z, r: 1.1, y: baseH(s * half, z), h: 9.5 });
     }
-    const face = own(new THREE.MeshStandardMaterial({ map: bannerTex(text, bg), roughness: 0.6 }));
-    const b = put3(own(new THREE.BoxGeometry(half * 2 + 1.6, 2.4, 0.8)), [mat(0x1a1830), mat(0x1a1830), mat(0x1a1830), mat(0x1a1830), face, face]);
+    const face = own(pbr(new THREE.MeshStandardMaterial({ map: bannerTex(text, bg), roughness: 0.6 }), 'cloth', 4.5, 0.4)); face.emissive.set(0xffffff); face.emissiveMap = bannerTex(text, bg, true); face.emissiveIntensity = 0.6;
+    const b = put3(own(new THREE.BoxGeometry(half * 2 + 1.6, 2.4, 0.8)), [mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6), mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6), mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6), mat(0x2a2844, { roughness: 0.5 }, 'metal', 2.6), face, face]);
     b.position.set(0, baseH(0, z) + 9.5, z); b.castShadow = true;
   }
   if (a <= 6 && 6 < b) arch(6, 'START', '#1a6bff');
@@ -1491,12 +1971,18 @@ function genRange(a, b) {
   const tiers = E ? (coarse ? [[E.mid, E.fir, side + 12], [E.far, E.firFar, 1e9]] : [[E.near, E.fir, side + 9], [E.mid, E.fir, side + 38], [E.far, E.firFar, 1e9]])
     : [[TG.near, treeMat, coarse ? -1 : side + 45], [TG.far, treeMat, 1e9]];
   const place = (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 1) * 0.25), s); d.rotation.set(0, x * 7.1 + z, 0); };
+  const rooted = pines.filter(p => p[3] || steep(p[0], p[1]) < 1.5);
+  // Every tree is a detailed model beside you and two simpler ones further off, so the mountainside can be full without being slow.
+  const reach = coarse ? [0, 40, 40, 1560] : [0, 48, 140, 1560];
   tiers.forEach(([geos, mat, to], t) => {
     const from = t ? tiers[t - 1][2] : -1, out = p => Math.abs(p[0] - cx(p[1]));
-    for (let v = 0; v < 3; v++) instanced(geos[v], mat, pines.filter((p, i) => i % 3 === v && out(p) >= from && out(p) < to), place, t < tiers.length - 1);
+    for (let v = 0; v < 3; v++) { const l = rooted.filter((p, i) => i % 3 === v && out(p) >= from && out(p) < to); if (!l.length) continue; const uses = [], last = tiers.length - 1;
+      for (let k = t; k <= last; k++) { const lo = k === t ? 0 : reach[k + (coarse && E ? 1 : 0)], hi = k === last ? 1560 : reach[k + 1 + (coarse && E ? 1 : 0)]; if (hi <= lo) continue; const G = tiers[k][0][v], M = tiers[k][1]; if (k < last && hi > 48) uses.push([G, M, true, lo, Math.max(lo, 48)], [G, M, false, Math.max(lo, 48), hi]); else uses.push([G, M, k < last, lo, hi]); }
+      FOL.stand(cur, l, place, uses.filter(u => u[4] > u[3])); }
   });
-  for (let v = 0; v < (E ? 2 : 1); v++) instanced(E ? E.rock[v] : TG.rock, E ? E.rockM : rockMat, E ? rocks.filter((p, i) => i % 2 === v) : rocks, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); });
+  for (let v = 0; v < (E ? 2 : 1); v++) { const l = E ? rocks.filter((p, i) => i % 2 === v) : rocks, M = E ? E.rockM : rockMat; if (l.length) FOL.stand(cur, l, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); }, E ? [[E.rock[v], M, true, 0, 60], [E.rockLow[v], M, false, 60, 1560]] : [[TG.rock, M, true, 0, 1560]]); }
   instanced(E ? E.spike : spikeGeo, E ? E.ice : iceMat, spikes, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 2) * 0.5), s); d.rotation.set((hash3(z, x, 5) - 0.5) * 0.3, x * 3, (hash3(x, z, 4) - 0.5) * 0.3); });
+  growPlants(a, b);
   if (ENDLESS) journeyScenery(a, b, instanced, bannerTex, flag);
   const mts = [];
   const nMt = Math.round(80 * (b - a) / 2000) + (a <= -120 ? 8 : 0);
@@ -1547,8 +2033,9 @@ function genRange(a, b) {
     const men = [...new Set([legAt(a), legAt((a + b) / 2), legAt(b)])].flatMap(L => L.men.filter(m => m.z >= a && m.z < b
       && !kickers.some(k => m.z > k.z0 - 4 && m.z < k.z1 + 4 && Math.abs(m.x - k.x) < k.hw + 1.5) && !rails.some(rl => m.z > rl.z0 - 6 && m.z < rl.z1 + 2 && Math.abs(m.x - rl.x) < 2)
       && !L.logs.some(l => Math.abs(l.z - m.z) < 5 && Math.abs(l.x - m.x) < l.hl + 1.5) && !obstacles.some(o => Math.abs(o.z - m.z) < 7 && Math.abs(o.x - m.x) < o.r + 3)));
-    const mesh = instanced(E ? E.man : menGeo, E ? E.paint : menMat, men, (d, m) => { d.position.set(m.x, baseH(m.x, m.z) - 0.1, m.z); d.scale.setScalar(1); d.rotation.set(0, (hash3(m.x, m.z, 3) - 0.5) * 0.8, 0); });
-    men.forEach((m, i) => { m.m = mesh; m.i = i; MEN.push(m); });
+    const M = E ? E.paint : menMat, grip = men.map(m => [m.x, m.z, 1, { name: 'snowman' }]);
+    if (men.length) FOL.stand(cur, grip, (d, [x, z]) => { d.position.set(x, baseH(x, z) - 0.1, z); d.scale.setScalar(1); d.rotation.set(0, (hash3(x, z, 3) - 0.5) * 0.8, 0); }, E ? [[E.man, M, true, 0, 45], [E.manLow, M, false, 45, 1560]] : [[menGeo, M, true, 0, 1560]]);
+    men.forEach((m, i) => { m.m = grip[i][3].m; m.i = 0; MEN.push(m); });
   }
   if (!ENDLESS) {
     // Races have no coins: speed pads sit where a good line goes, on landings, rail exits and open snow.
@@ -1561,7 +2048,7 @@ function genRange(a, b) {
     list.sort((p, q) => p.z - q.z);
     layPads(list);
   }
-  cur = null;
+  adopt(cur.group); cur = null;
 }
 
 { let saved = 'sunset'; try { saved = localStorage.getItem('snowrush-map') || saved; } catch {} buildCourse(saved, true); }
@@ -1876,6 +2363,7 @@ function riderMat(name, src) {
   if (name === 'Lens') { Object.assign(m, { roughness: 0.04, metalness: 0.92, map: null }); m.color.set(0xff7a1a); m.emissive.set(0x3a1200); if (shiny) Object.assign(m, { iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 260, iridescenceThicknessMaximum: 260, clearcoat: 1, clearcoatRoughness: 0.02 }); return m; }
   if (name === 'Deck' && shiny) Object.assign(m, { clearcoat: 0.9, clearcoatRoughness: 0.09 });
   if (name === 'Jacket' && shiny) { m.sheen = 0.5; m.sheenRoughness = 0.45; m.sheenColor.set(0x8fa6c8); }
+  if (name !== 'Lens' && ART.glow) { m.emissiveMap = ART.glow; m.emissive.set(0xffffff); }
   if (m.normalScale) m.normalScale.setScalar(name === 'Pants' || name === 'Jacket' ? 1.25 : 1);
   m.color.set(0xffffff);
   return m;
@@ -1894,7 +2382,8 @@ function dressUp(m, main, dark, acc, style, dust) {
         float frost = smoothstep(0.60, 0.92, rn(vB * 62.0) * 0.45 + rn(vB * 170.0) * 0.55 + 0.20 * smoothstep(0.45, 0.04, vB.y) - 0.12 + uDust * 0.75 * (rn(vB * 11.0 + 5.0) - 0.25)) * (0.7 + 0.3 * uDust);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.95), frost);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.9, frost);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - frost;');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - frost;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uGlow * (1.0 - 0.6 * frost);').replace('#include <common>', '#include <common>\nuniform float uGlow;'); s.uniforms.uGlow = GU.gGlow;
   };
   m.customProgramCacheKey = () => 'rider-' + n;
 }
@@ -2032,47 +2521,196 @@ function setMyLook(look) {
   pivot.quaternion.copy(q); rider.position.copy(p);
 }
 
-// ------------------------------------------------------------------ snow spray particles
-// Two kinds: heavy grains that fly and drop, and clouds of fine powder that swell, drift and thin out.
-const PN = 900, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pA = new Float32Array(PN * 4), pSize = new Float32Array(PN);
-let pHead = 0;
+// ------------------------------------------------------------------ snow in the air: a small simulation
+// The air: a box of one metre cells that travels with the rider and lies along the slope. The rider, landings, crashes and falling
+// logs push it; it carries itself along, is kept from piling up (as much flows out of a cell as flows in), swirls and dies away.
+// The snow: grains are heavy enough to fly on, hit the hill, bounce and lie still. Powder has no weight to speak of, so it goes where
+// the air goes: it streams back in the wake, rolls outward from a landing and hangs.
+const pr = (a, b) => a + (b - a) * Math.random(); // its own dice: snow must never change the course
+const AIR = (() => {
+  const X = coarse ? 14 : 22, Y = coarse ? 7 : 10, Z = coarse ? 20 : 34, N = X * Y * Z, F = () => new Float32Array(N);
+  let u = F(), v = F(), w = F(), u2 = F(), v2 = F(), w2 = F(); const p = F(), dv = F(), den = F(), den2 = F();
+  const A = { X, Y, Z, ox: 0, oz: 0, stir: 0, out: [0, 0, 0], den, clear() { for (const f of [u, v, w, p, den]) f.fill(0); A.stir = 0; } };
+  const at = (i, j, k) => i + X * (j + Y * k);
+  A.shift = (rx, rz) => { // keep the box round the rider, with most of it behind, where the snow is
+    const nx = Math.round(rx - X / 2), nz = Math.round(rz - Z * 0.72), dx = nx - A.ox, dz = nz - A.oz; if (!dx && !dz) return; A.ox = nx; A.oz = nz;
+    if (Math.abs(dx) >= X || Math.abs(dz) >= Z) { A.clear(); return; }
+    for (const [s, d] of [[u, u2], [v, v2], [w, w2]]) for (let k = 0, q = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, q++) { const a = i + dx, c = k + dz; d[q] = a < 0 || a >= X || c < 0 || c >= Z ? 0 : s[at(a, j, c)]; }
+    [u, u2, v, v2, w, w2] = [u2, u, v2, v, w2, w];
+  };
+  // Move the air inside a ball toward a velocity; blast throws it outward as well.
+  A.push = (x, y, z, rad, vx, vy, vz, k, blast = 0) => {
+    const cx_ = x - A.ox, cy = y, cz = z - A.oz, i0 = Math.max(0, Math.ceil(cx_ - rad)), i1 = Math.min(X - 1, Math.floor(cx_ + rad)), j1 = Math.min(Y - 1, Math.floor(cy + rad)), k0 = Math.max(0, Math.ceil(cz - rad)), k1 = Math.min(Z - 1, Math.floor(cz + rad));
+    for (let c = k0; c <= k1; c++) for (let j = Math.max(0, Math.ceil(cy - rad)); j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const ax = i - cx_, ay = j - cy, az = c - cz, d = Math.sqrt(ax * ax + ay * ay + az * az); if (d > rad) continue;
+      const g = 1 - d / rad, q = at(i, j, c), m = Math.min(1, g * k), o = blast * g / (d + 0.4); u[q] += (vx - u[q]) * m + ax * o; v[q] += (vy - v[q]) * m + (ay * 0.6 + 0.25) * o; w[q] += (vz - w[q]) * m + az * o;
+    }
+    A.stir = 1.6;
+  };
+  const tri = (f, x, y, z) => { const i = x | 0, j = y | 0, k = z | 0, a = x - i, b = y - j, c = z - k, q = i + X * (j + Y * k), XY = X * Y;
+    const l = f[q] + (f[q + 1] - f[q]) * a, m = f[q + X] + (f[q + X + 1] - f[q + X]) * a, n = f[q + XY] + (f[q + XY + 1] - f[q + XY]) * a, o = f[q + XY + X] + (f[q + XY + X + 1] - f[q + XY + X]) * a, r0 = l + (m - l) * b; return r0 + (n + (o - n) * b - r0) * c; };
+  const cl = (x, m) => x < 0 ? 0 : x > m - 1.001 ? m - 1.001 : x;
+  A.step = (dt, wx, wz) => {
+    if ((A.stir -= dt) <= 0) return; const damp = Math.exp(-0.9 * dt), XY = X * Y;
+    for (let k = 0, q = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, q++) { // carried along by itself and by the wind
+      const x = cl(i - (u[q] + wx) * dt, X), y = cl(j - v[q] * dt, Y), z = cl(k - (w[q] + wz) * dt, Z), e = i === 0 || i === X - 1 || k === 0 || k === Z - 1 || j === Y - 1 ? damp * 0.8 : damp;
+      u2[q] = tri(u, x, y, z) * e; v2[q] = j ? tri(v, x, y, z) * e : 0; w2[q] = tri(w, x, y, z) * e;
+    }
+    [u, u2, v, v2, w, w2] = [u2, u, v2, v, w2, w];
+    for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) { const q = at(i, j, k); dv[q] = 0.5 * (u[q + 1] - u[q - 1] + v[q + X] - (j ? v[q - X] : 0) + w[q + XY] - w[q - XY]); p[q] *= 0.5; }
+    for (let n = coarse ? 4 : 7; n--;) for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1, q = at(1, j, k); i < X - 1; i++, q++) p[q] += 1.25 * ((p[q - 1] + p[q + 1] + p[q + X] + (j ? p[q - X] : p[q]) + p[q - XY] + p[q + XY] - dv[q]) / 6 - p[q]);
+    for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) { const q = at(i, j, k); u[q] -= 0.5 * (p[q + 1] - p[q - 1]); v[q] = j ? v[q] - 0.5 * (p[q + X] - p[q - X]) : 0; w[q] -= 0.5 * (p[q + XY] - p[q - XY]); }
+  };
+  // Solid things stop the air inside them, so the next step pushes it round their sides.
+  A.solids = () => { if (A.stir <= 0) return; for (let k = 0; k < Z; k++) for (let i = 0; i < X; i++) { const s = SDF.at(A.ox + i, A.oz + k); if (s < 0 || SDF.D[s] > 0 || !SDF.top[s]) continue; const n = Math.min(Y, Math.ceil(SDF.top[s] - baseH(A.ox + i, A.oz + k))); for (let j = 0; j < n; j++) { const q = at(i, j, k); u[q] = v[q] = w[q] = 0; } } };
+  A.fill = d => { for (let q = 0, c = 0; q < N; q++, c += 4) { d[c] = u[q]; d[c + 1] = v[q]; d[c + 2] = w[q]; } };
+  // Air speed at a point (y is height above the snow), or false outside the box.
+  A.wind = (x, y, z) => { x -= A.ox; z -= A.oz; if (x < 0 || z < 0 || x > X - 1.01 || z > Z - 1.01 || y > Y - 1.01) return false; if (y < 0) y = 0; const o = A.out; o[0] = tri(u, x, y, z); o[1] = tri(v, x, y, z); o[2] = tri(w, x, y, z); return true; };
+  // How thick the powder is, so clouds are bright on top and shaded inside.
+  A.thin = () => { for (let q = 0; q < N; q++) { den2[q] = den[q]; den[q] = 0; } };
+  A.add = (x, y, z, m) => { const i = Math.round(x - A.ox), j = Math.round(y), k = Math.round(z - A.oz); if (i >= 0 && j >= 0 && k >= 0 && i < X && j < Y && k < Z) den[at(i, j, k)] += m; };
+  A.above = (x, y, z) => { const i = Math.round(x - A.ox), j = Math.max(0, Math.round(y)), k = Math.round(z - A.oz); if (i < 0 || k < 0 || i >= X || j >= Y || k >= Z) return 0; const q = at(i, j, k); return den2[q] * 0.5 + (j < Y - 1 ? den2[q + X] : 0) + (j < Y - 2 ? den2[q + 2 * X] : 0); };
+  return A;
+})();
+const PN = coarse ? 1800 : 7000, PK = coarse ? 1.5 : 4.2, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pA = new Float32Array(PN * 4), pSize = new Float32Array(PN), pH = new Float32Array(PN), pB = new Float32Array(PN * 2), pKind = new Uint8Array(PN);
+let pHead = 0, pTick = 0, pLive = 0;
 const puffMat = new THREE.ShaderMaterial({ uniforms: { puff: fxTex.puff, flake: fxTex.flake, lit: fxTex.lit, res: fxTex.res, near: { value: 1 } }, transparent: true, depthWrite: false,
-  vertexShader: `attribute vec4 a; uniform float res, near; varying vec4 vA; void main(){ vA = a; vec4 m = modelViewMatrix * vec4(position, 1.0); float z = -m.z;
-    vA.y *= smoothstep(0.6 + a.x * 0.5 * near, 2.2 + a.x * 1.6 * near, z); gl_PointSize = clamp(a.x * res / max(z, 0.1), 1.0, 700.0); gl_Position = projectionMatrix * m; if (vA.y < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
-  fragmentShader: `uniform sampler2D puff, flake; uniform vec3 lit; varying vec4 vA; void main(){
+  vertexShader: `attribute vec4 a; attribute vec2 b; uniform float res, near; varying vec4 vA; varying vec2 vB; void main(){ vA = a; vB = b; vec4 m = modelViewMatrix * vec4(position, 1.0); float z = -m.z;
+    vA.y *= smoothstep(0.8 + a.x * 0.8 * near, 3.4 + a.x * 2.2 * near, z); gl_PointSize = clamp(a.x * res / max(z, 0.1), 1.0, 700.0); gl_Position = projectionMatrix * m; if (vA.y < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+  fragmentShader: `uniform sampler2D puff, flake; uniform vec3 lit; varying vec4 vA; varying vec2 vB; void main(){
       vec2 p = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y); float c = cos(vA.w), s = sin(vA.w); vec2 q = mat2(c, s, -s, c) * p; if (max(abs(q.x), abs(q.y)) > 0.49) discard;
       bool grain = vA.z > 7.5; vec2 uv = vec2((q.x + 0.5 + (grain ? vA.z - 8.0 : vA.z)) * 0.25, q.y + 0.5);
       vec4 P = texture2D(puff, uv), F = texture2D(flake, uv), T = grain ? F : vec4(mix(vec3(dot(P.rgb, vec3(0.333))) * 1.55, vec3(1.0), 0.6) * 1.22, P.a);
-      gl_FragColor = vec4(T.rgb * lit * (0.94 + 0.16 * p.y), T.a * vA.y);
+      float soft = grain ? 1.0 : smoothstep(-0.5, 0.1, p.y + vB.y) * T.a * smoothstep(0.5, 0.2, length(p)); // powder thins out where it meets the snow instead of being cut off
+      gl_FragColor = vec4(T.rgb * lit * mix(vec3(0.74, 0.80, 0.92), vec3(1.03), 1.0 - vB.x) * (0.94 + 0.16 * p.y), T.a * vA.y * soft);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
-const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('a', new THREE.BufferAttribute(pA, 4));
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('a', new THREE.BufferAttribute(pA, 4)); pGeo.setAttribute('b', new THREE.BufferAttribute(pB, 2));
 const points = new THREE.Points(pGeo, puffMat);
 points.frustumCulled = false; points.renderOrder = 2; scene.add(points);
+function birth(kind, x, y, z, vx, vy, vz, size, life, dense) {
+  const k = pHead; pHead = (pHead + 1) % PN; pKind[k] = kind; pPos[k * 3] = x; pPos[k * 3 + 1] = y; pPos[k * 3 + 2] = z; pVel[k * 3] = vx; pVel[k * 3 + 1] = vy; pVel[k * 3 + 2] = vz;
+  pSize[k] = size; pLife[k] = pMax[k] = life; pH[k] = baseH(x, z); pB[k * 2] = 0; pB[k * 2 + 1] = 0; pA[k * 4 + 1] = 0; pA[k * 4 + 2] = Math.floor(Math.random() * 4) + (kind === 2 ? 0 : 8); pA[k * 4 + 3] = Math.random() * 6.28; pDense[k] = dense;
+}
+const pDense = new Float32Array(PN);
+// Grains on the graphics card. Two float pictures hold every grain (place and time left, speed and size); each frame a shader reads them,
+// moves all the grains at once and writes the next two. The processor only says where new ones start.
+const GRAINS = (() => {
+  if (!renderer.extensions.has('EXT_color_buffer_float')) return null; // older devices keep the grains that the processor moves
+  const W = coarse ? 96 : 256, N = W * W, NE = 20, GX = 40, GZ = 64, mod = (a, n) => ((a % n) + n) % n, smooth_ = renderer.extensions.has('OES_texture_float_linear') ? THREE.LinearFilter : THREE.NearestFilter;
+  const rt = () => new THREE.WebGLRenderTarget(W, W, { count: 2, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  let A = rt(), B = rt(); const gd = new Float32Array(GX * GZ * 2), gh = new THREE.DataTexture(gd, GX, GZ, THREE.RGFormat, THREE.FloatType); gh.needsUpdate = true;
+  const ad = new Float32Array(AIR.X * AIR.Y * AIR.Z * 4), air = new THREE.Data3DTexture(ad, AIR.X, AIR.Y, AIR.Z); Object.assign(air, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: smooth_, magFilter: smooth_, needsUpdate: true });
+  const E = [0, 1, 2].map(() => Array.from({ length: NE }, () => new THREE.Vector4())), U = { pA: { value: null }, pB: { value: null }, gh: { value: gh }, air: { value: air }, box: { value: new THREE.Vector4() }, wind: { value: new THREE.Vector3() }, me: { value: new THREE.Vector3() }, dt: { value: 0 }, seed: { value: 0 }, n: { value: 0 }, e1: { value: E[0] }, e2: { value: E[1] }, e3: { value: E[2] }, gDf: GU.gDf, gDfW: GU.gDfW };
+  const sim = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: U, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `
+    precision highp float; precision highp sampler3D; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
+    uniform highp sampler2D pA, pB, gh, gDf; uniform sampler3D air; uniform vec4 box, gDfW; uniform vec3 wind, me; uniform float dt, seed; uniform int n; uniform vec4 e1[${NE}], e2[${NE}], e3[${NE}];
+    vec4 rnd4(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(0.1031, 0.1030, 0.0973, 0.1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
+    vec2 cell(ivec2 c) { return texelFetch(gh, ivec2(((c.x % ${GX}) + ${GX}) % ${GX}, ((c.y % ${GZ}) + ${GZ}) % ${GZ}), 0).xy; }
+    vec2 ground(vec2 p) { vec2 i = floor(p), f = p - i; ivec2 c = ivec2(i); return mix(mix(cell(c), cell(c + ivec2(1, 0)), f.x), mix(cell(c + ivec2(0, 1)), cell(c + ivec2(1, 1)), f.x), f.y); }
+    float dist(vec2 p) { vec2 u = (p - gDfW.xy) * gDfW.zw; return any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0))) ? 6.0 : texture(gDf, u).a; }
+    void main() {
+      ivec2 at = ivec2(gl_FragCoord.xy); int id = at.x + at.y * ${W}; vec4 a = texelFetch(pA, at, 0), b = texelFetch(pB, at, 0);
+      for (int i = 0; i < n; i++) { int k = id - int(e1[i].w); if (k < 0) k += ${N}; if (k < int(e2[i].w)) { // born this frame
+        vec4 r = rnd4(vec2(float(id % 4096), seed + float(i) * 7.3)), s = rnd4(vec2(seed * 1.7 + float(i), float(id % 4093))); float spread = e3[i].x, up = e3[i].y, g = r.w * r.w * r.w;
+        b = vec4(e2[i].xyz + vec3((r.x + s.x - 1.0) * spread * 0.95, up * (0.5 + 1.4 * r.y * s.w), (r.z + s.y - 1.0) * spread * 0.95), 0.006 + 0.017 * s.z + 0.045 * g * g);
+        a = vec4(e1[i].xyz + vec3(s.x - 0.5, s.y * 0.25, s.w - 0.5) * vec3(0.6, 1.0, 1.0) + b.xyz * dt * s.z, 0.6 + 1.1 * r.x); oA = a; oB = b; return; } }
+      if (a.w <= 0.0) { oA = vec4(0.0, -1e5, 0.0, 0.0); oB = vec4(0.0); return; }
+      a.w -= dt; vec3 v = b.xyz; vec2 off = abs(a.xz - me.xz - vec2(0.0, -4.0)); if (off.x > 18.0 || off.y > 30.0) a.w = 0.0;
+      if (dot(v, v) > 0.0) {
+        vec2 g0 = ground(a.xz); float h = a.y - g0.x; vec3 q = vec3((a.x - box.x + 0.5) / ${AIR.X}.0, (max(h, 0.0) + 0.5) / ${AIR.Y}.0, (a.z - box.y + 0.5) / ${AIR.Z}.0), w = wind;
+        if (all(greaterThan(q, vec3(0.0))) && all(lessThan(q, vec3(1.0)))) w += texture(air, q).xyz;
+        vec3 rel = v - w; v -= rel * min(0.9, 0.0105 / b.w * length(rel) * dt); v.y -= 10.5 * dt; vec3 p = a.xyz + v * dt;
+        if (g0.y < 0.5 && h < 2.4 && dist(p.xz) < 0.1) { vec2 gr = vec2(dist(p.xz + vec2(0.5, 0.0)) - dist(p.xz - vec2(0.5, 0.0)), dist(p.xz + vec2(0.0, 0.5)) - dist(p.xz - vec2(0.0, 0.5))); gr = normalize(gr + 1e-4); float into = dot(v.xz, gr); if (into < 0.0) { v.xz -= gr * into * 1.4; p = a.xyz + v * dt; } } // off a rock or a trunk
+        float gy = ground(p.xz).x + 0.015; if (p.y < gy) { // hits the snow: skips on if it is quick, else lies still and melts in
+          float e = 0.6; vec3 nn = normalize(vec3(ground(p.xz - vec2(e, 0.0)).x - ground(p.xz + vec2(e, 0.0)).x, 2.0 * e, ground(p.xz - vec2(0.0, e)).x - ground(p.xz + vec2(0.0, e)).x)); float hit = -dot(v, nn); p.y = gy;
+          if (hit > 2.0) v = (v + nn * hit) * 0.6 + nn * hit * 0.26; else { v = vec3(0.0); a.w = min(a.w, 0.55); } }
+        a.xyz = p;
+      }
+      oA = a; oB = vec4(v, b.w);
+    }` });
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sim); quad.frustumCulled = false; sc.add(quad);
+  const look = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { pA: { value: null }, pB: { value: null }, lit: fxTex.lit, flake: fxTex.flake, res: fxTex.res, t: GU.gT },
+    vertexShader: `uniform highp sampler2D pA, pB; uniform float res, t; out vec4 vC; void main(){ ivec2 c = ivec2(gl_VertexID % ${W}, gl_VertexID / ${W}); vec4 a = texelFetch(pA, c, 0), b = texelFetch(pB, c, 0); vC = vec4(0.0);
+      if (a.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; return; }
+      vec4 m = modelViewMatrix * vec4(a.xyz, 1.0); float px = b.w * 2.0 * res / max(-m.z, 0.1), h = fract(float(gl_VertexID) * 0.61803), tw = fract(h * 7.0 + t * (1.5 + 3.0 * h));
+      gl_PointSize = clamp(px, 1.4, 26.0); gl_Position = projectionMatrix * m; vC = vec4(min(1.0, a.w * 2.6) * min(1.0, px / 1.4 + 0.25) * mix(1.0, smoothstep(1.5, 5.5, -m.z), smoothstep(4.0, 9.0, px)), h * 6.28 + a.y, px, 1.0 + 1.6 * smoothstep(0.93, 1.0, tw)); }`, // now and then a grain turns its flat side to the sun
+    fragmentShader: `uniform sampler2D flake; uniform vec3 lit; in vec4 vC; out vec4 o; void main(){ vec2 p = gl_PointCoord - 0.5; float al = smoothstep(0.5, 0.22, length(p));
+      if (vC.z > 7.0) { float c = cos(vC.y), s = sin(vC.y); vec2 q = mat2(c, s, -s, c) * p; if (max(abs(q.x), abs(q.y)) > 0.49) discard; al = mix(al, texture(flake, vec2((q.x + 0.5 + floor(vC.y * 0.63)) * 0.25, q.y + 0.5)).a, 0.7); }
+      gl_FragColor = vec4(lit * (1.0 - 0.18 * p.y) * vC.w, al * vC.x * 0.9);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      o = gl_FragColor; }`.replace('out vec4 o; void main(){', 'out vec4 o; vec4 grainC; void main(){').replaceAll('gl_FragColor', 'grainC') });
+  look.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <tonemapping_fragment>', THREE.ShaderChunk.tonemapping_fragment.replaceAll('gl_FragColor', 'grainC')).replace('#include <colorspace_fragment>', THREE.ShaderChunk.colorspace_fragment.replaceAll('gl_FragColor', 'grainC')); };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(N * 3), 3)); const pts = new THREE.Points(g, look); pts.frustumCulled = false; pts.renderOrder = 2; pts.visible = false; scene.add(pts);
+  const tag = new Int32Array(GZ).fill(-1e9); let xc = 1e9, head = 0, count = 0, idle = 0, epoch = -1;
+  const heights = p => { const c = Math.round(p.x / 8) * 8, z0 = Math.floor(p.z) - 38; if (c !== xc || epoch !== GROUND.epoch) { xc = c; epoch = GROUND.epoch; tag.fill(-1e9); } let any = false;
+    for (let k = 0; k < GZ; k++) { const z = z0 + k, j = mod(z, GZ); if (tag[j] === z) continue; tag[j] = z; any = true; const ks = kickers.filter(q => z >= q.z0 && z <= q.z1); for (let i = 0; i < GX; i++) { const x = xc - GX / 2 + i, q = (j * GX + mod(x, GX)) * 2, on = ks.find(s => Math.abs(x - s.x) <= s.hw); gd[q] = baseH(x, z) + (on ? (z - on.z0) * on.t : 0); gd[q + 1] = on ? 1 : 0; } }
+    if (any) gh.needsUpdate = true; };
+  const K = coarse ? 10 : 34;
+  return { N, get idle() { return idle; }, targets: () => [A, B], burst(p, v, n, spread, up) { if (count >= NE) return; const m = Math.min(N >> 2, Math.round(n * K)); E[0][count].set(p.x, p.y, p.z, head); E[1][count].set(v.x, v.y, v.z, m); E[2][count].set(spread, up, 0, 0); head = (head + m) % N; count++; idle = 1.9; },
+    step(dt, wx, wz) {
+      if ((idle -= dt) <= 0) { pts.visible = false; count = 0; return; } heights(r.pos); AIR.fill(ad); air.needsUpdate = true; U.box.value.set(AIR.ox, AIR.oz, 0, 0); U.wind.value.set(wx, 0, wz); U.me.value.copy(r.pos); U.dt.value = dt; U.seed.value = Math.random() * 900; U.n.value = count; U.pA.value = A.textures[0]; U.pB.value = A.textures[1];
+      const was = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(B); renderer.render(sc, cam); renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = au; [A, B] = [B, A]; look.uniforms.pA.value = A.textures[0]; look.uniforms.pB.value = A.textures[1]; pts.visible = true; count = 0;
+    } };
+})();
+// n lumps of snow thrown from p with velocity v; spread is how wide, up how high. Hard hits also shove the air.
 function emit(p, v, n, spread, up) {
-  for (let i = 0; i < n; i++) {
-    const k = pHead, cloud = Math.random() < 0.3, f = cloud ? 0.55 : 1.1; pHead = (pHead + 1) % PN;
-    pPos[k * 3] = p.x + rr(-0.3, 0.3); pPos[k * 3 + 1] = p.y + rr(0, 0.25); pPos[k * 3 + 2] = p.z + rr(-0.5, 0.5);
-    pVel[k * 3] = v.x * (cloud ? 0.75 : 1) + rr(-spread, spread) * f; pVel[k * 3 + 1] = (up + rr(0, up)) * (cloud ? 0.5 : 1); pVel[k * 3 + 2] = v.z * (cloud ? 0.75 : 1) + rr(-spread, spread) * f;
-    pLife[k] = pMax[k] = cloud ? rr(0.6, 1.25) : rr(0.35, 0.9);
-    pSize[k] = cloud ? rr(0.3, 0.7) * (1 + Math.min(1.4, spread * 0.2)) : rr(0.04, 0.13); pA[k * 4 + 2] = Math.floor(Math.random() * 4) + (cloud ? 0 : 8); pA[k * 4 + 3] = Math.random() * 6.28;
+  const m = Math.max(1, Math.round(n * PK)), big = 1 + Math.min(1.4, spread * 0.2);
+  if (spread >= 2.5 && n >= 14) AIR.push(p.x, Math.max(0, p.y - baseH(p.x, p.z)), p.z, 3.2, v.x * 0.4, up * 0.3, v.z * 0.4, 0.5, Math.min(9, spread * 1.5));
+  if (GRAINS) GRAINS.burst(p, v, n, spread, up);
+  for (let i = 0; i < m; i++) {
+    const cloud = Math.random() < 0.4; if (GRAINS && !cloud) continue; // the graphics card has the grains
+    const f = cloud ? 0.55 : 1.1, c = cloud ? 0.75 : 1;
+    birth(cloud ? 2 : 1, p.x + pr(-0.3, 0.3), p.y + pr(0, 0.25), p.z + pr(-0.5, 0.5), v.x * c + pr(-spread, spread) * f, (up + pr(0, up)) * (cloud ? 0.5 : 1), v.z * c + pr(-spread, spread) * f,
+      cloud ? pr(0.22, 0.6) * big : 0.028 + 0.10 * Math.random() ** 2.4, cloud ? pr(0.8, 1.7) : pr(0.7, 1.5), coarse ? 0.26 : 0.13);
   }
 }
 function updateParticles(dt) {
+  if (dt <= 0) return; dt = Math.min(dt, 0.05); pTick++;
+  const fall = MAP.snowfall, wx = 0.5 + 1.1 * fall, wz = 0.3 * fall, run = S.phase === 'run', sp = r.vel.length(), T_ = pTick & 1, tt = windU.uT.value;
+  AIR.shift(r.pos.x, r.pos.z);
+  if (run && sp > 6) { const y = Math.max(0, r.pos.y - baseH(r.pos.x, r.pos.z)); if (y < 6) AIR.push(r.pos.x, y + 0.7, r.pos.z, 1.9, r.vel.x * 0.45, 0, r.vel.z * 0.45, Math.min(0.8, dt * 14)); } // the wake
+  // Loose snow streaming low over the ground on windy maps. Knee high and faint, so it never hides what is ahead.
+  if (run && fall > 0.5 && !calm.matches) for (let n = Math.min(3, fall * (coarse ? 8 : 26) * dt + Math.random()) | 0; n--;) { const z = r.pos.z + pr(2, 55), x = cx(z) + pr(-1, 1) * (halfW(z) + 8); birth(2, x, baseH(x, z) + 0.12, z, wx * 3 + pr(-1, 1), 0, wz * 3 + pr(-1, 1), pr(0.5, 1.1), pr(1, 2), 0.10); }
+  AIR.solids(); AIR.step(dt, wx * 0.5, wz * 0.5); GRAINS?.step(dt, wx, wz); AIR.thin();
+  const kP = 1 - Math.exp(-7 * dt), o = AIR.out; let live = 0;
   for (let k = 0; k < PN; k++) {
     if (pLife[k] <= 0) continue;
-    pLife[k] -= dt;
-    if (pLife[k] <= 0) { pPos[k * 3 + 1] = -1e5; pA[k * 4 + 1] = 0; continue; }
-    const cloud = pA[k * 4 + 2] < 8, q = 1 - pLife[k] / pMax[k];
-    pVel[k * 3 + 1] -= (cloud ? 2.6 : 9) * dt;
-    const f = Math.exp((cloud ? -2.8 : -1.6) * dt);
-    pVel[k * 3] *= f; pVel[k * 3 + 2] *= f;
-    pPos[k * 3] += pVel[k * 3] * dt; pPos[k * 3 + 1] += pVel[k * 3 + 1] * dt; pPos[k * 3 + 2] += pVel[k * 3 + 2] * dt;
-    pA[k * 4] = cloud ? pSize[k] * (0.35 + 1.55 * Math.sqrt(q)) : pSize[k]; pA[k * 4 + 1] = cloud ? 0.42 * Math.min(1, q * 7) * (1 - q) ** 1.5 : Math.min(1, (1 - q) * 3);
-    pA[k * 4 + 3] += dt * (cloud ? 0.5 : 5) * (k % 2 ? 1 : -1);
+    const a = k * 3, c = k * 4; pLife[k] -= dt;
+    if (pLife[k] <= 0) { pPos[a + 1] = -1e5; pA[c + 1] = 0; continue; }
+    live++;
+    let x = pPos[a], y = pPos[a + 1], z = pPos[a + 2], vx = pVel[a], vy = pVel[a + 1], vz = pVel[a + 2]; const kind = pKind[k], q = 1 - pLife[k] / pMax[k];
+    if (kind === 3) { pA[c + 1] = Math.min(1, (1 - q) * 3); continue; } // lying on the snow
+    if ((k & 1) === T_) pH[k] = baseH(x, z); else pH[k] -= tanS * vz * dt; // the hill under it, looked up every other frame
+    const hgt = y - pH[k], inBox = AIR.wind(x, hgt, z), ax = wx + (inBox ? o[0] : 0), ay = inBox ? o[1] : 0, az = wz + (inBox ? o[2] : 0) + (hgt < 1 ? 0.8 : 0);
+    if (kind === 2) {
+      const s = 0.55 + sp * 0.02, tx = s * Math.sin(y * 1.9 + tt * 2.1 + z * 0.9) * Math.cos(x * 1.3), ty = s * 0.6 * Math.sin(x * 1.7 + z * 1.5 + tt * 1.7), tz = s * Math.cos(y * 1.6 + x * 1.1 - tt * 1.9); // swirls smaller than a cell
+      vx += (ax + tx - vx) * kP; vy += (ay + ty - 0.45 - tanS * az * 0.8 - vy) * kP; vz += (az + tz - vz) * kP;
+    } else {
+      const rx = vx - ax, ry = vy - ay, rz = vz - az, d = Math.min(0.9, 0.010 / pSize[k] * Math.sqrt(rx * rx + ry * ry + rz * rz) * dt); // small grains are slowed most
+      vx -= rx * d; vy -= ry * d + 10.5 * dt; vz -= rz * d;
+    }
+    const sq = SDF.at(x + vx * dt, z + vz * dt);
+    if (sq >= 0 && SDF.D[sq] < 0.1 && y < SDF.top[sq]) { // it would fly into a rock, a trunk or a snowman: grains glance off, powder slides round
+      const D = SDF.D, W = SDF.X; let gx = D[sq + 1] - D[sq - 1], gz = D[sq + W] - D[sq - W]; const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; const into = vx * gx + vz * gz;
+      if (into < 0) { const k = kind === 2 ? 1 : 1.35; vx -= gx * into * k; vz -= gz * into * k; }
+    }
+    x += vx * dt; y += vy * dt; z += vz * dt; const g = pH[k] - tanS * vz * dt;
+    if (kind === 2) { const lo = g + pSize[k] * 0.12; if (y < lo) { y = lo; if (vy < 0) vy = 0; } }
+    else if (y < g + 0.02) {
+      y = g + 0.02; const hit = -(vy + tanS * vz);
+      if (hit > 2.2) { vy = -tanS * vz + hit * 0.28; vx *= 0.6; vz *= 0.6; } else { pKind[k] = 3; pLife[k] = Math.min(pLife[k], 0.5); pMax[k] = Math.max(pLife[k], 0.5); vx = vy = vz = 0; }
+    }
+    pPos[a] = x; pPos[a + 1] = y; pPos[a + 2] = z; pVel[a] = vx; pVel[a + 1] = vy; pVel[a + 2] = vz;
+    if (kind === 2) {
+      const S_ = pA[c] = pSize[k] * (0.35 + 1.75 * Math.sqrt(q)); pA[c + 1] = pDense[k] * Math.min(1, q * 9) * (1 - q) ** 1.4;
+      AIR.add(x, hgt, z, pA[c + 1]); pB[k * 2] += (Math.min(1, AIR.above(x, hgt, z) * 0.22) - pB[k * 2]) * 0.25; pB[k * 2 + 1] = hgt / S_; pA[c + 3] += dt * 0.5 * (k % 2 ? 1 : -1);
+    } else { pA[c] = pSize[k]; pA[c + 1] = Math.min(1, (1 - q) * 3); pA[c + 3] += dt * 5 * (k % 2 ? 1 : -1); }
   }
-  pGeo.attributes.position.needsUpdate = pGeo.attributes.a.needsUpdate = true;
+  pLive = live; points.visible = live > 0;
+  if (live) pGeo.attributes.position.needsUpdate = pGeo.attributes.a.needsUpdate = pGeo.attributes.b.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------ board tracks
@@ -2369,7 +3007,7 @@ function keepOnRun() {
 // What is left of a smashed tree, rock, log or snowman: pieces cut in Blender that fly, bounce down the hill and settle.
 const bits = { list: [], pools: null }, bitM = new THREE.Object3D(), bitQ = new THREE.Quaternion(), BIT_N = 16;
 function bitPools() {
-  const E = ART.env, snow = new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 });
+  const E = ART.env, snow = pbr(new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 }), 'snow', 1.6);
   const pool = (geos, mat) => geos.map(g => { const m = new THREE.InstancedMesh(g, mat, BIT_N); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return { m, items: [] }; });
   const wood = pool(E.bits.wood, E.paint);
   return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool([avaGeo, avaGeo], snow) };
@@ -2787,7 +3425,7 @@ function orbit(dt) {
   camera.lookAt(r.pos.x + c * off, r.pos.y + lookY, r.pos.z - s * off);
   setFov(fovFor(58));
   aimLights(r.pos);
-  updateRider(dt, { x: 0, y: 0 });
+  tickWind(dt); tickField(dt); tickGlow(dt); updateRider(dt, { x: 0, y: 0 });
 }
 
 // ------------------------------------------------------------------ HUD
@@ -2894,13 +3532,13 @@ const avaGeo = (() => { const g = new THREE.SphereGeometry(1, coarse ? 14 : 26, 
   const f = (x, y, z, k) => Math.sin(x * k + 1.3 * Math.sin(y * k * 0.7 + 2)) * Math.sin(y * k + 1.1 * Math.sin(z * k * 0.8)) * Math.sin(z * k + 1.7 * Math.sin(x * k * 0.6));
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = 1 + 0.26 * Math.abs(f(v.x, v.y, v.z, 3.1)) * 2 - 0.12 + 0.13 * f(v.x, v.y, v.z, 7.3) + 0.06 * f(v.x, v.y, v.z, 15); p.setXYZ(i, v.x * d, v.y * d, v.z * d); }
   g.computeVertexNormals(); return g; })();
-const avaMesh = new THREE.InstancedMesh(avaGeo, new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 1, emissive: 0x2a3550, emissiveIntensity: 0.25 }), AVA_N);
+const avaMesh = new THREE.InstancedMesh(avaGeo, pbr(new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 1, emissive: 0x2a3550, emissiveIntensity: 0.25 }), 'snow', 5, 1.4), AVA_N);
 avaMesh.frustumCulled = false; avaMesh.visible = false; scene.add(avaMesh);
 for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(1.4, 4.6), ph: rr(0, 6.28), sp: rr(1.5, 4) });
 const avaM = new THREE.Matrix4(), avaQ = new THREE.Quaternion(), avaE = new THREE.Euler(), avaP = new THREE.Vector3(), avaS = new THREE.Vector3();
 // Boiling powder over the lumps.
 const AC_N = coarse ? 45 : 110, acPos = new Float32Array(AC_N * 3), acA = new Float32Array(AC_N * 4), acGeo = new THREE.BufferGeometry();
-acGeo.setAttribute('position', new THREE.BufferAttribute(acPos, 3)); acGeo.setAttribute('a', new THREE.BufferAttribute(acA, 4));
+acGeo.setAttribute('position', new THREE.BufferAttribute(acPos, 3)); acGeo.setAttribute('a', new THREE.BufferAttribute(acA, 4)); { const b = new Float32Array(AC_N * 2).fill(1); for (let i = 0; i < AC_N; i++) b[i * 2] = Math.random() * 0.45; acGeo.setAttribute('b', new THREE.BufferAttribute(b, 2)); }
 const avaClouds = new THREE.Points(acGeo, puffMat); avaClouds.frustumCulled = false; avaClouds.visible = false; avaClouds.renderOrder = 1; scene.add(avaClouds);
 const acSeed = Array.from({ length: AC_N }, () => ({ u: Math.random(), dz: 3 - (Math.random() ** 1.3) * 30, ph: Math.random(), sp: rr(0.16, 0.36), s: rr(7, 16) }));
 function avaReset() { AVA.z = T.startZ - 70; AVA.v = 0; AVA.grace = 0; }
@@ -4391,7 +5029,7 @@ function step(dt) {
     if (cpu.boardT <= 0) { cpu.boardT = 0.3; if (S.phase !== 'done') renderRanks(ui.board, vsRows(), false); }
   }
   updateCamera(dt, false);
-  updateParticles(sim); tickBits(sim);
+  updateParticles(sim); tickBits(sim); tickWind(sim); tickField(sim); tickGlow(sim);
   updateHud();
   updateSpeedFx(r.vel.length(), r.boosting || S.padFx > 0);
   sfx.wind(r.vel.length(), r.state === 'air');
@@ -4464,7 +5102,7 @@ renderer.setAnimationLoop(() => {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); draw(); }, draw: () => { updateSnow(performance.now() / 1000); draw(); }, post, sun, setGrab: v => { grabHeld = v; }, setJump,
-  RUSH, MEN, JN, HZ, landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  RUSH, MEN, JN, HZ, AIR, FOL, SDF, GRAINS, GROUND, GU, adopt, emit, updateParticles, get live() { return pLive; }, tickWind,  landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
