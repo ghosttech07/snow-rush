@@ -12,6 +12,13 @@ An arcade snowboarding game that runs in the browser (Three.js).
 - **Mobile:** on-screen stick and buttons.
 - **Gamepad:** supported.
 
+## Graphics
+[**Snow Rush graphics upgrades (PDF)**](docs/snow-rush-graphics-upgrades.pdf): eight pages with pictures from the game, showing all twelve upgrades, where to see each one, and what was tested.
+
+PBR materials, ridged fractal terrain, procedural foliage, particle simulation, god rays, signed distance fields, instanced foliage, flow maps and mist, global illumination, high-poly models, emissive maps and GPU particles.
+
+Phones and small built-in graphics chips get lighter scenery automatically. Add `?q=high` or `?q=low` to the address to choose yourself.
+
 ## Run locally
 Serve the folder with any static server, for example:
 
