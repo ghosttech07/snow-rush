@@ -768,8 +768,8 @@ const lite = qAsk ? qAsk === 'low' : coarse || slowBefore || smallGpu;
 let renderer;
 // A page opened in a hidden tab or panel can have no size yet. Until it gets one, work with an ordinary screen shape: 0 / 0 would leave the camera broken for good.
 const viewW = () => innerWidth || 1280, viewH = () => innerHeight || 720;
-// Phones smooth edges cheaply in hardware. Computers do it in the final-picture step, and small chips spend the time on a sharper picture instead.
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: coarse, powerPreference: 'high-performance' }); }
+// The lighter scenery has its edges smoothed in hardware: without that, trees, poles and the rider break up into steps. The full scenery does it in the final-picture step.
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: lite, powerPreference: 'high-performance' }); }
 catch (e) { $('err').style.display = 'grid'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5));
 renderer.setSize(viewW(), viewH());
@@ -818,7 +818,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.Sha
       gl_FragColor = vec4(c, solid); // alpha 0 tells the final picture this is already a finished colour
     }`,
 }));
-scene.add(sky);
+sky.renderOrder = 0.5; scene.add(sky); // after everything solid, so the part behind the mountains is never painted
 
 const hemi = new THREE.HemisphereLight(0xa9b8ff, 0xffd2bc, 1.15);
 scene.add(hemi);
@@ -5207,9 +5207,9 @@ addEventListener('resize', () => {
 });
 
 // The size of the picture follows the frame rate: fewer dots when the graphics chip falls behind 60 a second, more again when it has room.
-const maxDpr = Math.min(devicePixelRatio, lite ? 1.25 : 1.5), minDpr = Math.min(maxDpr, coarse ? 0.6 : 0.65);
+const maxDpr = Math.min(devicePixelRatio, lite ? 1.25 : 1.5), minDpr = Math.min(maxDpr, coarse ? 1 : clamp(Math.sqrt(9e5 / (viewW() * viewH())), 0.7, 0.8)); // never so few dots that the picture breaks up into blocks
 const RES = { top: maxDpr, avg: 16, t: 0, easy: 0, from: 0, low: 0, skip: 30, off: false };
-let dpr = maxDpr; try { dpr = clamp(+localStorage.getItem('snowrush-res') || (smallGpu && !coarse ? 0.85 : maxDpr), minDpr, maxDpr); } catch {}
+let dpr = maxDpr; try { dpr = clamp(+localStorage.getItem('snowrush-res') || (smallGpu && !coarse ? minDpr : maxDpr), minDpr, maxDpr); } catch {}
 renderer.setPixelRatio(dpr);
 function adaptRes(raw) {
   if (document.hidden || !document.hasFocus() || !innerWidth || raw <= 0 || S.paused || RES.off) return; // a window in the background is slowed down by the browser, which says nothing about this computer
@@ -5222,7 +5222,7 @@ function adaptRes(raw) {
     RES.easy = 0; RES.from ||= RES.avg;
     if (dpr > minDpr) { RES.top = Math.max(minDpr, dpr - 0.05); next = Math.max(minDpr, dpr * clamp(Math.sqrt(16 / RES.avg), 0.72, 0.94)); }
     else if (post?.on) post.on = false;
-    else if (++RES.low > 5 && RES.avg > RES.from * 0.92) { RES.off = true; next = Math.min(maxDpr, 0.85); } // the picture size is not what holds it back (a browser saving power, say)
+    else if (++RES.low > 5 && RES.avg > RES.from * 0.92) { RES.off = true; next = Math.min(maxDpr, Math.max(minDpr, 0.85)); } // the picture size is not what holds it back (a browser saving power, say)
     else if (RES.avg > 24 && !lite && S.phase === 'run') { try { localStorage.setItem('snowrush-slow', '2'); } catch {} } // use the lighter scenery next time
   } else { RES.from = 0; if (RES.avg < 17.4 && ++RES.easy > 6 && dpr < maxDpr) { if (RES.easy > 40) { RES.top = Math.min(maxDpr, RES.top + 0.1); RES.easy = 7; } next = Math.min(RES.top, dpr + 0.06); } }
   if (Math.abs(next - dpr) > 0.01) { dpr = next; renderer.setPixelRatio(dpr); try { localStorage.setItem('snowrush-res', dpr.toFixed(2)); } catch {} }
