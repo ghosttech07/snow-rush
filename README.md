@@ -26,4 +26,11 @@ Serve the folder with any static server, for example:
 npx http-server . -p 8765
 ```
 
-Accounts, the live leaderboard and online multiplayer need the game's hosted backend and show as unavailable on this static build.
+## Deploy
+It is a static site with nothing to build. On Vercel, import this repository, choose **Other** as the Framework Preset and leave the build settings empty.
+
+## Online features
+Accounts, the live leaderboard and online multiplayer run on [Supabase](https://supabase.com). Until it is connected, those screens say they are not available yet and the rest of the game works as normal.
+
+1. Create a Supabase project, open the SQL Editor and run [`backend/setup.sql`](backend/setup.sql).
+2. In `index.html`, find `const NET = { url: '', key: '' };` and fill in the Project URL and the publishable key. Both are meant to be public. Never put a secret key there.

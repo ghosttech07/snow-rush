@@ -234,6 +234,8 @@ body.touch .press .t{display:inline}
 .field select{display:block;width:100%;margin-top:6px;padding:10px 14px;min-height:50px;border:0;border-bottom:3px solid rgba(255,255,255,.35);background:#1d1a36;color:#fff;font:700 17px Rubik,sans-serif;border-radius:0}
 .field select:focus{outline:none;border-bottom-color:var(--lime)}
 .field input::placeholder{color:rgba(255,255,255,.62)}
+#acct .card{scrollbar-color:rgba(255,255,255,.35) transparent}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font:700 14px Rubik,sans-serif;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--lime)}
 .place{margin:12px 0 0;font-weight:700}.place em{font:800 11px Rubik,sans-serif;font-style:normal;letter-spacing:.1em;padding:3px 7px;background:rgba(255,255,255,.14);margin-left:6px}
 .bests{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:5px}
 .bests li{display:flex;justify-content:space-between;padding:9px 12px;background:rgba(255,255,255,.07);font-weight:700}
@@ -475,18 +477,22 @@ body.touch .hint,body.touch #speed{display:none}
     <p class="msg" id="accoff" hidden></p>
     <div id="accnew" hidden>
       <label class="field">USERNAME<input id="accname" maxlength="40" autocomplete="off" spellcheck="false" placeholder="3 to 20 characters, any symbols"></label>
+      <div id="accpwbox" hidden><label class="field">PASSWORD<input id="accpw" type="password" maxlength="72" autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <label class="chk"><input id="accpwsee" type="checkbox"> Show password</label></div>
+      <div id="accplacebox">
       <label class="field">STATE<select id="accstate"><option value="">Choose your state</option></select></label>
       <label class="field">DISTRICT<input id="accdist" maxlength="40" list="accdists" autocomplete="off" placeholder="Your district"></label>
       <datalist id="accdists"></datalist>
-      <p class="note">Your username, district, state and best scores are shown to everyone who can open this game. Nobody else can take your username. Your district and state are set once and can't be changed.</p>
+      <p class="note">Your username, district, state and best scores are shown to everyone who can open this game. Nobody else can take your username. Your district and state are set once and can't be changed.<span id="accpwnote" hidden> Keep your password safe: there is no email on your account to reset it with.</span></p>
+      </div>
       <p class="msg" id="accmsg" aria-live="polite"></p>
-      <div class="mprow"><button class="btn pink" id="accgo" type="button">CREATE ACCOUNT</button></div>
+      <div class="mprow"><button class="btn pink" id="accgo" type="button">CREATE ACCOUNT</button><button class="btn ghost" id="accswap" type="button" hidden>I HAVE AN ACCOUNT</button></div>
     </div>
     <div id="accview" hidden>
       <div class="codebox"><b id="accshow"></b></div>
       <p class="place"><span id="accplace"></span> <em>LOCKED</em></p>
       <ul id="accbests" class="bests"></ul>
-      <div class="mprow"><button class="btn gold" id="acclb" type="button">LEADERBOARD</button></div>
+      <div class="mprow"><button class="btn gold" id="acclb" type="button">LEADERBOARD</button><button class="btn ghost" id="accout" type="button" hidden>LOG OUT</button></div>
     </div>
     <div class="mprow"><button class="btn ghost" id="accback" type="button">BACK</button></div>
   </div>
@@ -3713,6 +3719,74 @@ function updateHud() {
   else { put(ui.count, 'n', ''); ui.count.style.opacity = 1; }
 }
 
+// ------------------------------------------------------------------ online service
+// Accounts, scores and rooms when the game runs on its own website. Both values come from the Supabase project (Connect > URL and
+// publishable key) and are meant to be public: what they allow is decided by backend/setup.sql. Never put a secret key here.
+// While they are empty the online screens say they are not available. Inside Claude this is not used at all.
+const NET = { url: '', key: '' };
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { const q = new URLSearchParams(location.search); if (q.has('net')) Object.assign(NET, { url: q.get('net'), key: 'local-test' }); } // tests on this computer only
+NET.url = NET.url.trim().replace(/\/+$/, ''); NET.on = !window.claude?.use && !!NET.url && !!NET.key;
+async function rpc(fn, args = {}) {
+  const res = await fetch(NET.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: NET.key, 'content-type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error('http ' + res.status);
+  const d = await res.json();
+  if (d?.error) throw Object.assign(new Error(d.error), { code: d.error });
+  return d;
+}
+// A room is a Supabase broadcast channel. Every rider sends their whole presence each time, so a lost message is made good by the next one.
+const ROOM_MAX = 8;
+function netRoom() {
+  let client = null;
+  return { async join(name) {
+    const { RealtimeClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/realtime-js@2.121.0/+esm');
+    client ||= new RealtimeClient(NET.url.replace(/^http/, 'ws') + '/realtime/v1', { params: { apikey: NET.key } });
+    const id = crypto.randomUUID().slice(0, 13), ch = client.channel(name, { config: { broadcast: { self: false, ack: false } } });
+    const peers = new Map(), heard = new Map(), order = new Map(), subs = new Set(), conns = new Set(), fails = new Set();
+    let mine = {}, up = false, open = true, sent = 0, downAt = 0, seq = 0;
+    const mk = (peer, presence, self) => Object.freeze({ peer, by: null, isMe: self, sameTab: self, kind: 'viewer', guest: false, presence: Object.freeze(presence), updatedAt: Date.now() });
+    const list = () => Object.freeze([...peers.values()]);
+    const fire = ch => { const l = list(); for (const f of subs) f({ peers: l, joined: [], left: [], updated: [], ...ch }); };
+    const send = m => { if (up && open) { sent = Date.now(); ch.send({ type: 'broadcast', event: 'm', payload: { id, s: ++seq, ...m } }).catch(() => {}); } };
+    const drop = k => { const p = peers.get(k); if (!p || k === id) return; peers.delete(k); heard.delete(k); fire({ left: [p] }); };
+    const setUp = v => { if (v === up) return; up = v; downAt = v ? 0 : Date.now(); for (const f of conns) f(v); if (v) send({ t: 'q', p: mine }); };
+    peers.set(id, mk(id, mine, true));
+    ch.on('broadcast', { event: 'm' }, ({ payload: m }) => {
+      if (!open || !m || typeof m.id !== 'string' || m.id.length > 40 || m.id === id) return;
+      if (!(m.s > (order.get(m.id) || 0))) return; order.set(m.id, m.s); // an older message that arrived late
+      if (m.t === 'l') return drop(m.id);
+      if (m.t === 'q') send({ t: 'p', p: mine });
+      if (!m.p || typeof m.p !== 'object' || typeof m.p.n !== 'string') return; // somebody still on their way in
+      const had = peers.has(m.id); if (!had && peers.size >= ROOM_MAX * 2) return;
+      const p = mk(m.id, m.p, false); peers.set(m.id, p); heard.set(m.id, Date.now()); fire(had ? { updated: [p] } : { joined: [p] });
+    });
+    const beat = setInterval(() => {
+      const now = Date.now();
+      if (up && now - sent > 3500) send({ t: 'p', p: mine });
+      if (up) for (const [k, t] of heard) if (now - t > 13000) drop(k);
+      if (!up && downAt && now - downAt > 30000) { downAt = 0; for (const f of fails) f(new Error('lost')); }
+    }, 1000);
+    const bye = () => send({ t: 'l' });
+    const shut = () => { if (!open) return; bye(); open = false; clearInterval(beat); removeEventListener('pagehide', bye); subs.clear(); conns.clear(); fails.clear(); client.removeChannel(ch).catch(() => {}); };
+    try {
+      await new Promise((ok, no) => {
+        const t = setTimeout(() => no(new Error('timeout')), 12000);
+        ch.subscribe(s => { const on = s === 'SUBSCRIBED'; if (open) setUp(on); if (on) { clearTimeout(t); ok(); } });
+      });
+      addEventListener('pagehide', bye);
+      await new Promise(r => setTimeout(r, 700)); // time for everyone already here to answer
+      if (peers.size > ROOM_MAX) throw Object.assign(new Error('full'), { code: 'full' });
+    } catch (e) { shut(); throw e; }
+    return {
+      name, peers: list, connected: () => up,
+      get hz() { return clamp(60 / peers.size ** 2, 1, 6); }, // the free plan passes on about 100 messages a second in all, and each one counts once per rider
+      async presence(patch) { mine = { ...mine, ...patch }; for (const k in patch) if (patch[k] === null) delete mine[k]; peers.set(id, mk(id, mine, true)); fire({ updated: [peers.get(id)] }); send({ t: 'p', p: mine }); },
+      onPeers(f, err) { subs.add(f); if (err) fails.add(err); queueMicrotask(() => f({ peers: list(), joined: list(), left: [], updated: [] })); return () => { subs.delete(f); fails.delete(err); }; },
+      onConnection(f) { conns.add(f); queueMicrotask(() => f(up)); return () => conns.delete(f); },
+      async leave() { shut(); },
+    };
+  } };
+}
+
 // ------------------------------------------------------------------ multiplayer
 // Friends race the same map at the same moment. A four-letter code names a room; everything
 // travels in each rider's room presence (name, jacket, pose, score), which every view draws.
@@ -3754,7 +3828,7 @@ function mockRoom() {
     };
   } };
 }
-const roomP = window.claude?.use ? window.claude.use('room') : Promise.resolve(new URLSearchParams(location.search).has('mockroom') ? mockRoom() : null);
+const roomP = window.claude?.use ? window.claude.use('room') : Promise.resolve(new URLSearchParams(location.search).has('mockroom') ? mockRoom() : NET.on ? netRoom() : null);
 Promise.resolve(roomP).catch(() => null).then(rm => { MP.room = rm || null; MP.ready = true; renderMp(); });
 
 function lobbyPeers() { return MP.lobby ? MP.lobby.peers().filter(p => p.kind === 'viewer' && p.presence && typeof p.presence.n === 'string') : []; }
@@ -3798,6 +3872,7 @@ async function mpEnter(code, create) {
   } catch (e) {
     MP.lobby = null; for (const u of MP.unsub) u(); MP.unsub = [];
     setMpMsg(e?.code === 'not_permitted' ? 'Multiplayer is not available for your account here.'
+      : e?.code === 'full' ? 'That room is full. Up to ' + ROOM_MAX + ' riders can race together.'
       : e?.code === 'limit_reached' ? 'Too many rooms are open right now. Try again in a moment.'
       : 'Could not reach the room. Check your connection and try again.');
   }
@@ -3947,7 +4022,7 @@ function updateGhosts(dt) {
       if (g.fresh) { g.pos.copy(g.net); g.M.pivot.quaternion.copy(g.nq); g.fresh = false; }
     }
     // Carry on along their last velocity until the next update, then ease in.
-    v1.copy(g.net).addScaledVector(g.nv, Math.min(0.25, (now - g.recv) / 1000));
+    v1.copy(g.net).addScaledVector(g.nv, Math.min(MP.lobby.hz ? 1.4 / MP.lobby.hz : 0.25, (now - g.recv) / 1000));
     if (g.pos.distanceToSquared(v1) > 64) g.pos.copy(v1); else g.pos.lerp(v1, 1 - Math.exp(-14 * dt));
     g.M.root.position.copy(g.pos);
     g.M.pivot.quaternion.slerp(g.nq, 1 - Math.exp(-16 * dt));
@@ -3989,7 +4064,7 @@ function mpFrame(dt) {
   }
   if (S.phase === 'count' || S.phase === 'run') {
     MP.pubT -= dt;
-    if (MP.pubT <= 0) { MP.pubT = 1 / 15; publishPose(); }
+    if (MP.pubT <= 0) { MP.pubT = 1 / (MP.lobby.hz || 15); publishPose(); }
   }
   if (!S.paused) updateGhosts(dt);
   MP.boardT -= dt;
@@ -4267,7 +4342,7 @@ const hexKey = s => 'n' + [...new TextEncoder().encode(s.toLowerCase())].map(b =
 const normPlace = s => normName(s).replace(/[^\p{L}\p{N} .()&'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40)
   .toLowerCase().replace(/(^|[\s(-])\p{L}/gu, m => m.toUpperCase());
 const MAP_IDS = Object.keys(MAPS);
-const ACC = { db: null, uid: null, me: null, ready: false, offline: '', writing: Promise.resolve(), confirm: false };
+const ACC = { api: null, me: null, login: false, ready: false, offline: '', writing: Promise.resolve(), confirm: false };
 
 // A stand-in database for testing this page outside Claude (?mockdb&uid=...): same calls, kept in localStorage.
 function mockDb() {
@@ -4299,21 +4374,86 @@ function mockDb() {
   };
 }
 
+// The two places accounts can live, with the same calls. A record holds name, state, district, dkey and b_<map>, the best score on each map.
+const storeApi = (db, uid) => { // the Claude link's own database, where being signed in to Claude is the login
+  const players = () => db.collection('players'), mine = db.doc('players/' + uid), rows = s => s.docs.map(d => ({ me: d.id === uid, ...d.data() }));
+  const api = {
+    async load() { const s = await mine.get(); return s.exists ? s.data() : null; },
+    async districts(st) { return rows(await players().where('state', '==', st).limit(500).get()).map(d => d.district); },
+    async create({ name, st, dist }) {
+      const key = hexKey(name), ref = db.doc('names/' + key), taken = () => Object.assign(new Error('taken'), { code: 'taken' });
+      const lease = await ref.acquire({ holder: uid, ttlMs: 8000 });
+      if (!lease.acquired) throw taken();
+      const s = await ref.get();
+      if (s.exists && s.data().uid && s.data().uid !== uid) throw taken();
+      const old = await api.load(); if (old) return old; // already made on another device
+      await ref.set({ uid, name, at: Date.now() });
+      const rec = { name, nkey: key, state: st, district: dist, dkey: dist.toLowerCase(), created: Date.now() };
+      for (const id of MAP_IDS) rec['b_' + id] = 0;
+      await mine.set(rec);
+      return rec;
+    },
+    async save(id, score) { await mine.update({ ['b_' + id]: score, ['t_' + id]: Date.now() }); return api.ranks(id, score); },
+    // Rank = players above you + 1, counted for district, state and India.
+    async ranks(id, score) {
+      const base = players().where('b_' + id, '>', score), count = q => q.limit(1000).get().then(s => s.size >= 1000 ? '1000+' : s.size + 1);
+      const [d, s, i] = await Promise.all([count(base.where('state', '==', ACC.me.state).where('dkey', '==', ACC.me.dkey)), count(base.where('state', '==', ACC.me.state)), count(base)]);
+      return { d, s, i };
+    },
+    board(id, scope, next, fail) {
+      const f = 'b_' + id; let q = players();
+      if (scope !== 'india') q = q.where('state', '==', ACC.me.state);
+      if (scope === 'district') q = q.where('dkey', '==', ACC.me.dkey);
+      return q.where(f, '>', 0).orderBy(f, 'desc').limit(50).onSnapshot(s => next(rows(s).map(d => ({ ...d, score: d[f] })), s.metadata.fromCache), fail);
+    },
+  };
+  return api;
+};
+const onlineApi = () => { // the game's own service, with a username and password. The browser keeps a login token, never the password.
+  const KEY = 'snowrush-login'; let token = null; try { token = localStorage.getItem(KEY); } catch {}
+  const keep = t => { token = t; try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch {} };
+  const rec = m => { const d = { name: m.name, state: m.state, district: m.district }; for (const id of MAP_IDS) d['b_' + id] = +m.bests?.[id] || 0; return d; };
+  const enter = async (fn, args) => { const d = await rpc(fn, args); keep(d.token); return rec(d.me); };
+  const mine = async (fn, args) => { try { return await rpc(fn, { p_token: token, ...args }); } catch (e) { if (e.code === 'signed_out') { keep(null); accLeave(); } throw e; } };
+  return {
+    password: true,
+    async load() { if (!token) return null; try { return rec((await rpc('sr_me', { p_token: token })).me); } catch (e) { if (e.code !== 'signed_out') throw e; keep(null); return null; } },
+    districts: st => rpc('sr_districts', { p_state: st }),
+    create: ({ name, pass, st, dist }) => enter('sr_register', { p_name: name, p_pass: pass, p_state: st, p_district: dist }),
+    login: ({ name, pass }) => enter('sr_login', { p_name: name, p_pass: pass }),
+    logout() { const t = token; keep(null); return rpc('sr_logout', { p_token: t }); },
+    save: (id, score) => mine('sr_save', { p_map: id, p_score: score }).then(d => d.ranks),
+    ranks: id => mine('sr_ranks', { p_map: id }).then(d => d.ranks),
+    board(id, scope, next, fail) { // asked again every ten seconds while the board is open
+      let on = true, t = 0, bad = 0;
+      const ask = async () => {
+        try { const d = await rpc('sr_board', { p_map: id, p_scope: scope, p_token: token }); bad = 0; if (on) next(d.rows, false); }
+        catch (e) { if (on && (++bad > 2 || e.code)) { on = false; return fail(e); } }
+        if (on) t = setTimeout(ask, 10000);
+      };
+      ask(); return () => { on = false; clearTimeout(t); };
+    },
+  };
+};
+
 async function accInit() {
   const q = new URLSearchParams(location.search);
   try {
     if (window.claude?.use) {
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      ACC.db = db; ACC.uid = db && user ? await user.id() : null;
-    } else if (q.has('mockdb')) { ACC.db = mockDb(); ACC.uid = (q.get('uid') || 'tester').replace(/[^\w-]/g, '').slice(0, 40) || 'tester'; }
-  } catch { ACC.db = null; }
-  if (!ACC.db || !ACC.uid) { ACC.offline = window.claude?.use ? 'Sign in to Claude with access to this game to save scores and see the leaderboard.' : 'Accounts and the leaderboard aren\u2019t available on this version of the game yet.'; ACC.ready = true; accRender(); return; }
-  try {
-    const s = await ACC.db.doc('players/' + ACC.uid).get();
-    if (s.exists) accSetMe(s.data());
-  } catch (e) { ACC.offline = 'The leaderboard can\u2019t be reached right now.'; }
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), uid = db && user ? await user.id() : null;
+      if (uid) ACC.api = storeApi(db, uid);
+    } else if (q.has('mockdb')) ACC.api = storeApi(mockDb(), (q.get('uid') || 'tester').replace(/[^\w-]/g, '').slice(0, 40) || 'tester');
+    else if (NET.on) ACC.api = onlineApi();
+  } catch { ACC.api = null; }
+  if (!ACC.api) { ACC.offline = window.claude?.use ? 'Sign in to Claude with access to this game to save scores and see the leaderboard.' : 'Accounts and the leaderboard aren\u2019t available on this version of the game yet.'; ACC.ready = true; accRender(); return; }
+  await accLoad();
+}
+async function accLoad() {
+  try { const d = await ACC.api.load(); ACC.offline = ''; if (d) accSetMe(d); } catch (e) { ACC.offline = 'The leaderboard can\u2019t be reached right now.'; }
   ACC.ready = true; accRender();
 }
+const accRetry = () => { if (ACC.api && ACC.offline) accLoad(); }; // it could not be reached earlier: opening these screens tries again
+function accLeave() { ACC.me = null; $('mpname').readOnly = false; accRender(); }
 function accSetMe(d) {
   ACC.me = { ...d };
   myName = d.name;
@@ -4323,13 +4463,19 @@ function accSetMe(d) {
 const accBest = id => ACC.me ? +ACC.me['b_' + id] || 0 : 0;
 
 // --- account screen
-const acc$ = { name: $('accname'), state: $('accstate'), dist: $('accdist'), msg: $('accmsg'), go: $('accgo') };
+const acc$ = { name: $('accname'), state: $('accstate'), dist: $('accdist'), msg: $('accmsg'), go: $('accgo'), pw: $('accpw') };
+const goText = () => ACC.login ? 'LOG IN' : 'CREATE ACCOUNT';
 for (const s of STATES) { const o = document.createElement('option'); o.value = o.textContent = s; acc$.state.append(o); }
 function accRender() {
   const me = ACC.me;
   $('accnew').hidden = !!me || !!ACC.offline; $('accview').hidden = !me; $('accoff').hidden = !ACC.offline || !!me;
   $('accoff').textContent = ACC.offline;
   $('acctag').textContent = me ? me.name : 'ACCOUNT';
+  const pw = !!ACC.api?.password;
+  $('accpwbox').hidden = $('accpwnote').hidden = $('accswap').hidden = $('accout').hidden = !pw;
+  $('accplacebox').hidden = ACC.login; $('accswap').textContent = ACC.login ? 'NEW ACCOUNT' : 'I HAVE AN ACCOUNT';
+  acc$.pw.placeholder = ACC.login ? 'Your password' : 'At least 8 characters'; acc$.pw.autocomplete = ACC.login ? 'current-password' : 'new-password'; if (pw) acc$.name.autocomplete = 'username';
+  if (!ACC.busy && !ACC.confirm) acc$.go.textContent = goText();
   if (me) {
     $('accshow').textContent = me.name; $('accplace').textContent = me.district + ', ' + me.state;
     const ul = $('accbests'); ul.textContent = '';
@@ -4341,70 +4487,67 @@ let distT = 0;
 acc$.state.addEventListener('change', () => { accUnconfirm(); accDistricts(); });
 acc$.dist.addEventListener('input', () => { accUnconfirm(); });
 acc$.name.addEventListener('input', () => { accUnconfirm(); });
-for (const el of [acc$.name, acc$.dist]) el.addEventListener('keydown', e => { if (e.key === 'Enter') acc$.go.click(); });
-function accUnconfirm() { if (ACC.confirm) { ACC.confirm = false; acc$.go.textContent = 'CREATE ACCOUNT'; acc$.msg.textContent = ''; } }
+acc$.pw.addEventListener('input', () => { accUnconfirm(); });
+$('accpwsee').addEventListener('change', e => { acc$.pw.type = e.target.checked ? 'text' : 'password'; });
+for (const el of [acc$.name, acc$.dist, acc$.pw]) el.addEventListener('keydown', e => { if (e.key === 'Enter') acc$.go.click(); });
+function accUnconfirm() { if (ACC.confirm) { ACC.confirm = false; acc$.go.textContent = goText(); acc$.msg.textContent = ''; } }
+$('accswap').addEventListener('click', () => { if (ACC.busy) return; accUnconfirm(); ACC.login = !ACC.login; acc$.msg.textContent = ''; accRender(); acc$.name.focus(); });
+$('accout').addEventListener('click', () => { ACC.api.logout().catch(() => {}); ACC.login = true; acc$.msg.textContent = ''; accLeave(); acc$.name.focus(); });
 // Suggest districts other players in that state already use, so everyone from one place ranks together.
 async function accDistricts() {
   const st = acc$.state.value, t = ++distT, dl = $('accdists');
   dl.textContent = '';
-  if (!st || !ACC.db) return;
+  if (!st || !ACC.api) return;
   try {
-    const s = await ACC.db.collection('players').where('state', '==', st).limit(500).get();
+    const all = await ACC.api.districts(st);
     if (t !== distT) return;
     const seen = new Set();
-    for (const d of s.docs) { const v = normPlace(d.data().district); if (v && !seen.has(v)) { seen.add(v); const o = document.createElement('option'); o.value = v; dl.append(o); } }
+    for (const d of all) { const v = normPlace(d); if (v && !seen.has(v)) { seen.add(v); const o = document.createElement('option'); o.value = v; dl.append(o); } }
   } catch {}
 }
 acc$.go.addEventListener('click', async () => {
-  if (ACC.busy || ACC.me || !ACC.db) return;
-  const name = normName(acc$.name.value), st = acc$.state.value, dist = normPlace(acc$.dist.value), say = t => { acc$.msg.textContent = t; };
+  if (ACC.busy || ACC.me || !ACC.api) return;
+  const name = normName(acc$.name.value), pass = acc$.pw.value, st = acc$.state.value, dist = normPlace(acc$.dist.value), say = t => { acc$.msg.textContent = t; };
   if (nameLen(name) < 3 || nameLen(name) > 20) return say('Usernames are 3 to 20 characters.');
+  if (ACC.api.password) { if ([...pass].length < 8) return say('Passwords are at least 8 characters.'); if (new TextEncoder().encode(pass).length > 72) return say('That password is too long.'); }
+  if (ACC.login) return accEnter(() => ACC.api.login({ name, pass }), 'Logging in…', name);
   if (!STATES.includes(st)) return say('Choose your state.');
   if (dist.length < 2) return say('Type your district.');
   if (!ACC.confirm) {
     ACC.confirm = true; acc$.go.textContent = 'CONFIRM';
     return say(`You'll be ${name} from ${dist}, ${st}. Your district and state can't be changed later.`);
   }
-  ACC.busy = true; acc$.go.disabled = true; say('Creating your account…');
+  accEnter(() => ACC.api.create({ name, pass, st, dist }), 'Creating your account…', name);
+});
+async function accEnter(work, note, name) {
+  const say = t => { acc$.msg.textContent = t; };
+  ACC.busy = true; acc$.go.disabled = true; say(note);
   try {
-    const key = hexKey(name), ref = ACC.db.doc('names/' + key);
-    const lease = await ref.acquire({ holder: ACC.uid, ttlMs: 8000 });
-    if (!lease.acquired) throw new Error('taken');
-    const s = await ref.get();
-    if (s.exists && s.data().uid && s.data().uid !== ACC.uid) throw new Error('taken');
-    const mine = await ACC.db.doc('players/' + ACC.uid).get();
-    if (mine.exists) { accSetMe(mine.data()); return; } // already made on another device
-    await ref.set({ uid: ACC.uid, name, at: Date.now() });
-    const rec = { name, nkey: key, state: st, district: dist, dkey: dist.toLowerCase(), created: Date.now() };
-    for (const id of MAP_IDS) rec['b_' + id] = 0;
-    await ACC.db.doc('players/' + ACC.uid).set(rec);
-    accSetMe(rec); say('');
+    const rec = await work();
+    acc$.pw.value = ''; ACC.confirm = false; accSetMe(rec); say('');
     $('accback').focus();
   } catch (e) {
-    ACC.confirm = false; acc$.go.textContent = 'CREATE ACCOUNT';
-    say(e?.message === 'taken' ? `${name} is already taken. Try another username.`
-      : e?.code === 'invalid_argument' ? 'Your access to this game is view-only, so it can\u2019t save an account.' : 'Couldn\u2019t save right now. Try again in a moment.');
+    ACC.confirm = false; acc$.go.textContent = goText();
+    say(e?.code === 'taken' ? `${name} is already taken. Try another username.`
+      : e?.code === 'wrong' ? 'That username and password don\u2019t match.'
+      : e?.code === 'slow_down' ? 'Too many tries. Wait a few minutes, then try again.'
+      : e?.code === 'bad_name' ? 'That username can\u2019t be used. Try another one.'
+      : e?.code === 'invalid_argument' ? 'Your access to this game is view-only, so it can\u2019t save an account.'
+      : ACC.login ? 'Couldn\u2019t log in right now. Check your connection and try again.' : 'Couldn\u2019t save right now. Try again in a moment.');
   } finally { ACC.busy = false; acc$.go.disabled = false; }
-});
+}
 
 // --- saving a run: only a better score is written, one write at a time
 function accSubmit(score) {
   score = Math.round(score);
-  if (!ACC.me || !ACC.db || score <= accBest(mapId)) return null;
-  const id = mapId, f = 'b_' + id;
-  ACC.me[f] = score;
-  const p = ACC.writing.then(() => ACC.db.doc('players/' + ACC.uid).update({ [f]: score, ['t_' + id]: Date.now() }));
-  ACC.writing = p.catch(() => {});
-  return p.then(() => accRanks(id, score));
+  if (!ACC.me || !ACC.api || score <= accBest(mapId)) return null;
+  const id = mapId, f = 'b_' + id, who = ACC.me, old = accBest(id);
+  who[f] = score;
+  const p = ACC.writing.then(() => ACC.api.save(id, score));
+  ACC.writing = p.catch(() => { if (who[f] === score) who[f] = old; }); // not saved: the next good run can try again
+  return p;
 }
-// Rank = players above you + 1, counted for district, state and India.
-async function accRanks(id, score = accBest(id)) {
-  if (!ACC.me || !score) return null;
-  const f = 'b_' + id, base = ACC.db.collection('players').where(f, '>', score);
-  const count = q => q.limit(1000).get().then(s => s.size >= 1000 ? '1000+' : s.size + 1);
-  const [d, s, i] = await Promise.all([count(base.where('state', '==', ACC.me.state).where('dkey', '==', ACC.me.dkey)), count(base.where('state', '==', ACC.me.state)), count(base)]);
-  return { d, s, i };
-}
+const accRanks = async (id, score = accBest(id)) => ACC.me && score ? ACC.api.ranks(id, score) : null;
 const rankLine = r => r ? `#${r.d} in ${ACC.me.district} · #${r.s} in ${ACC.me.state} · #${r.i} in India` : '';
 
 // --- leaderboard screen
@@ -4428,23 +4571,18 @@ function lbOpen() {
   const list = $('lblist'), msg = $('lbmsg'), you = $('lbyou');
   list.textContent = ''; you.textContent = '';
   $('lbacc').textContent = ACC.me ? 'MY ACCOUNT' : 'CREATE ACCOUNT';
-  if (!ACC.db) { msg.textContent = ACC.ready ? ACC.offline : 'Connecting…'; return; }
+  if (!ACC.api) { msg.textContent = ACC.ready ? ACC.offline : 'Connecting…'; return; }
   if (LB.scope !== 'india' && !ACC.me) LB.scope = 'india';
-  const f = 'b_' + LB.map;
-  let q = ACC.db.collection('players');
-  if (LB.scope !== 'india') q = q.where('state', '==', ACC.me.state);
-  if (LB.scope === 'district') q = q.where('dkey', '==', ACC.me.dkey);
-  q = q.where(f, '>', 0).orderBy(f, 'desc').limit(50);
   msg.textContent = 'Loading…';
   LB.t = setTimeout(() => { msg.textContent = 'The leaderboard can\u2019t be reached yet. It will appear when the connection returns.'; }, 10000);
-  LB.unsub = q.onSnapshot(s => {
-    if (!s.metadata.fromCache) clearTimeout(LB.t);
-    lbList(s.docs.map(d => ({ id: d.id, ...d.data() })), f);
-    msg.textContent = s.empty ? (s.metadata.fromCache ? 'Loading…' : 'No scores here yet. Ride this map to put one on the board.') : '';
+  LB.unsub = ACC.api.board(LB.map, LB.scope, (rows, cached) => {
+    if (!cached) clearTimeout(LB.t);
+    lbList(rows);
+    msg.textContent = rows.length ? '' : cached ? 'Loading…' : 'No scores here yet. Ride this map to put one on the board.';
     lbYou();
   }, () => { clearTimeout(LB.t); msg.textContent = 'The leaderboard stopped updating. Open it again to reconnect.'; });
 }
-function lbList(rows, f) {
+function lbList(rows) {
   const list = $('lblist');
   list.textContent = '';
   rows.forEach((p, i) => {
@@ -4452,9 +4590,9 @@ function lbList(rows, f) {
     n.className = 'n'; n.textContent = i + 1;
     nm.textContent = normName(p.name).slice(0, 24) || '?';
     pl.textContent = LB.scope === 'district' ? '' : LB.scope === 'state' ? normPlace(p.district) : normPlace(p.district) + ', ' + String(p.state ?? '').slice(0, 40);
-    sc.textContent = fmt(Math.max(0, +p[f] || 0));
+    sc.textContent = fmt(Math.max(0, +p.score || 0));
     li.append(n, nm, pl, sc);
-    if (p.id === ACC.uid) li.className = 'me';
+    if (p.me) li.className = 'me';
     list.append(li);
   });
 }
@@ -4467,8 +4605,8 @@ async function lbYou() {
   if (!b) { you.textContent = 'You have no score on ' + MAPS[LB.map].name + ' yet.'; return; }
   try { const r = await accRanks(LB.map, b); you.textContent = 'You  ' + fmt(b) + '   ·   ' + rankLine(r); } catch {}
 }
-$('lb-open').addEventListener('click', () => { LB.map = mapId; showScreen('lb'); lbOpen(); $('lbback').focus(); });
-$('acc-open').addEventListener('click', () => { showScreen('acct'); accRender(); (ACC.me || ACC.offline ? $('accback') : acc$.name).focus(); });
+$('lb-open').addEventListener('click', () => { LB.map = mapId; showScreen('lb'); lbOpen(); accRetry(); $('lbback').focus(); });
+$('acc-open').addEventListener('click', () => { showScreen('acct'); accRender(); accRetry(); (ACC.me || ACC.offline ? $('accback') : acc$.name).focus(); });
 $('accback').addEventListener('click', () => menuBack());
 $('lbback').addEventListener('click', () => menuBack());
 $('acclb').addEventListener('click', () => { LB.map = mapId; showScreen('lb'); lbOpen(); $('lbback').focus(); });
@@ -4717,7 +4855,7 @@ function endRun(finished) {
   const solo = mode === 'solo' && ENDLESS, isBest = solo && Combo.score > (bests[mapId] || 0);
   if (isBest) { bests[mapId] = Combo.score; saveBests(); }
   const lbP = solo ? accSubmit(Combo.score) : null;
-  $('lbline').textContent = !solo ? '' : !ACC.me ? (ACC.db ? 'Create an account to put your scores on the leaderboard.' : '') : lbP ? 'Saving to the leaderboard…' : '';
+  $('lbline').textContent = !solo ? '' : !ACC.me ? (ACC.api ? 'Create an account to put your scores on the leaderboard.' : '') : lbP ? 'Saving to the leaderboard…' : '';
   lbP?.then(r => { if (r) $('lbline').textContent = 'New leaderboard best!  ' + rankLine(r); }).catch(() => { $('lbline').textContent = 'Couldn\u2019t save to the leaderboard this time.'; });
   S.finished = finished;
   if (MP.lobby) { pub({ st: 'done', sc: Math.round(Combo.score), fin: finished ? 1 : 0, tm: R2(S.raceT) }); MP.boardT = 0; }
