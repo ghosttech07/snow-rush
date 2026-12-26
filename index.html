@@ -152,6 +152,7 @@ body.mp #board,body.vs #board{display:block}
 @keyframes out{to{opacity:0;transform:scale(1.18)}}
 .press .t,body.touch .press .k{display:none}
 body.touch .press .t{display:inline}
+.press .w,body.loading .press .k,body.loading .press .t{display:none!important}body.loading .press .w{display:inline!important}
 
 /* main menu */
 #menu{background:linear-gradient(90deg,rgba(14,6,36,.82),rgba(14,6,36,.35) 55%,rgba(14,6,36,0) 80%);place-items:center start;padding-left:max(16px,5vw,var(--sl))}
@@ -344,7 +345,7 @@ body.touch .hint,body.touch #speed{display:none}
 @media (prefers-reduced-motion:reduce){.row,#event.on{animation:none}#intro .logo b,#intro .logo::after,.tagline,.press,#intro.out .introbox{animation:none;opacity:1;transform:none}#intro .logo::after{transform:scaleX(1)}}
 </style>
 </head>
-<body>
+<body class="loading">
 <canvas id="c" aria-label="Snow Rush game view"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -390,7 +391,7 @@ body.touch .hint,body.touch #speed{display:none}
       <span class="w2"><b style="--i:5">R</b><b style="--i:6">U</b><b style="--i:7">S</b><b style="--i:8">H</b></span>
     </div>
     <p class="tagline">ARCADE SNOWBOARDING</p>
-    <p class="press"><span class="k">PRESS ANY KEY</span><span class="t">TAP TO START</span></p>
+    <p class="press"><span class="k">PRESS ANY KEY</span><span class="t">TAP TO START</span><span class="w">LOADING…</span></p>
   </div>
 </section>
 
@@ -751,11 +752,18 @@ function ground(x, z) {
 
 // ------------------------------------------------------------------ renderer & scene
 const canvas = $('c');
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { $('err').style.display = 'grid'; throw e; }
 const coarse = matchMedia('(pointer: coarse)').matches; // phones and tablets
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.25 : 1.5));
+// Many laptops run the browser on the small graphics chip inside the processor. Those get the lighter scenery that phones get, so the ride stays smooth.
+const gpuName = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } })();
+const smallGpu = /Intel|UHD Graphics|Iris|Radeon(\(TM\))? (Vega|R\d|Graphics|\d{3}M\b)|Basic Render|SwiftShader|llvmpipe/i.test(gpuName) && !/\bArc\b/i.test(gpuName);
+const qAsk = new URLSearchParams(location.search).get('q'); // ?q=high or ?q=low picks by hand
+let slowBefore = false; try { slowBefore = localStorage.getItem('snowrush-slow') === '1'; } catch {}
+const lite = qAsk ? qAsk === 'low' : coarse || slowBefore || smallGpu;
+let renderer;
+// Phones smooth edges cheaply in hardware. Computers do it in the final-picture step, and small chips spend the time on a sharper picture instead.
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: coarse, powerPreference: 'high-performance' }); }
+catch (e) { $('err').style.display = 'grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -774,7 +782,7 @@ const skyU = { solid: { value: 1 }, sun: { value: sunDir }, top: { value: V3([0,
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  defines: { OCT: coarse ? 3 : 5 },
+  defines: { OCT: lite ? 3 : 5 },
   fragmentShader: `varying vec3 vD; uniform vec3 sun, top, mid, hor, low, glow; uniform float stars, cloud, aur, time, solid;
     float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -808,7 +816,7 @@ const hemi = new THREE.HemisphereLight(0xa9b8ff, 0xffd2bc, 1.15);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb27a, 2.6);
 sun.castShadow = true;
-const SHADOW = { n: coarse ? 1024 : 4096, half: 38 };
+const SHADOW = { n: lite ? 1024 : 4096, half: 38 };
 sun.shadow.mapSize.set(SHADOW.n, SHADOW.n);
 Object.assign(sun.shadow.camera, { left: -SHADOW.half, right: SHADOW.half, top: SHADOW.half, bottom: -SHADOW.half, near: 1, far: 300 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -829,7 +837,7 @@ scene.add(sun, sun.target);
 //   gMap   height, the way the wind flows over the ground (a flow map), and how much sky each spot can see
 //   gMap2  light bounced between the valley walls, and off the ground on to whatever stands on it
 //   gDf    signed distance to the nearest rock, tree, ramp or snowman, and the coloured light spilling from pads and ramp lips
-const GM = { X: 96, Z: 128, S: 2.5 }, DF = { X: coarse ? 96 : 160, Z: coarse ? 160 : 256, S: 0.5 };
+const GM = { X: 96, Z: 128, S: 2.5 }, DF = { X: lite ? 96 : 160, Z: lite ? 160 : 256, S: 0.5 };
 const halfTex = (w, h, wrap) => { const x = new THREE.DataTexture(new Uint16Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.HalfFloatType); x.magFilter = x.minFilter = THREE.LinearFilter; x.wrapS = x.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; x.needsUpdate = true; return x; };
 const noiseTex = (() => { // soft noise that repeats without a seam: r is billowy, g is stretched in wisps
   const n = 128, d = new Uint8Array(n * n * 4), lat = new Float32Array(4096); let s = 99; for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; lat[i] = s / 2147483647; }
@@ -844,7 +852,8 @@ const GF_PARS = `
     float gNear(vec3 P) { return 1.0 - smoothstep(75.0, 105.0, abs(P.x - gMe.x)) * 1.0; }
     vec4 gDist(vec3 P) { vec2 u = (P.xz - gDfW.xy) * gDfW.zw, e = smoothstep(vec2(0.0), vec2(0.04), u) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - u); return mix(vec4(0.0, 0.0, 0.0, 6.0), texture2D(gDf, u), e.x * e.y); }
     // Follow the flow map: two copies of the pattern slide along it and take turns fading out before they stretch.
-    vec2 gFlowN(vec2 p, vec2 v, float size, float rate) { float a = fract(gT * rate), b = fract(gT * rate + 0.5); return mix(texture2D(gNoise, (p - v * a / rate) / size).rg, texture2D(gNoise, (p - v * b / rate) / size + 0.37).rg, abs(1.0 - 2.0 * a)); }
+    ${lite && !coarse ? 'vec2 gFlowN(vec2 p, vec2 v, float size, float rate) { return texture2D(gNoise, (p - vec2(0.5, 0.2) * gT) / size).rg; }' : ''}
+    ${lite && !coarse ? 'vec2 gFlowFull' : 'vec2 gFlowN'}(vec2 p, vec2 v, float size, float rate) { float a = fract(gT * rate), b = fract(gT * rate + 0.5); return mix(texture2D(gNoise, (p - v * a / rate) / size).rg, texture2D(gNoise, (p - v * b / rate) / size + 0.37).rg, abs(1.0 - 2.0 * a)); }
   #endif`;
 { const C = THREE.ShaderChunk;
   C.fog_pars_fragment += GF_PARS;
@@ -888,7 +897,7 @@ function adopt(root = scene) { root.traverse(o => { if (o.material) for (const m
 } }); }
 // The final picture on computers: soft glow round bright light, a touch of contrast, darker corners. Phones draw straight to the screen.
 const post = (() => {
-  if (coarse || !renderer.extensions.has('EXT_color_buffer_float')) return null;
+  if (lite || !renderer.extensions.has('EXT_color_buffer_float')) return null;
   const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
   const full = rt({ depthBuffer: true, samples: 4 }), A = [rt(), rt()], B = [rt(), rt()];
   const cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
@@ -918,7 +927,7 @@ const post = (() => {
       gl_FragColor = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0, 1.0);
     }`, { t: full.texture, a: A[0].texture, b: B[0].texture, r: G[0].texture, ray: new THREE.Color(0, 0, 0) });
   const size = new THREE.Vector2(), run = (m, src, dst, x, y) => { if (src) { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(x, y); } quad.material = m; renderer.setRenderTarget(dst); renderer.render(sc, cam2); };
-  return { on: true, draw() {
+  return { on: true, full, draw() {
     renderer.getDrawingBufferSize(size); const w = size.x, h = size.y;
     if (full.width !== w || full.height !== h) { full.setSize(w, h); for (const [L, k] of [[A, 4], [B, 16], [G, 3]]) for (const x of L) x.setSize(Math.ceil(w / k), Math.ceil(h / k)); }
     renderer.setRenderTarget(full); renderer.render(scene, camera);
@@ -1013,12 +1022,12 @@ function pbr(m, kind, tile = 1, bump = 1) {
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pAo; reflectedLight.indirectSpecular *= pAo;');
   };
   m.customProgramCacheKey = () => 'pbr' + kind + tile + '_' + bump;
-  if (coarse) m.defines.PBR_ONE = 1;
+  if (lite) m.defines.PBR_ONE = 1;
   if (PBR.on) m.defines.PBRTEX = 1; else PBR.mats.add(m);
   return m;
 }
 function pbrLoaded(list) {
-  ['metal', 'ice', 'cloth'].forEach((k, i) => { for (const j of [0, 1]) { const x = PBR.tex[k][j].value = list[i * 2 + j]; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = coarse ? 2 : 8; } });
+  ['metal', 'ice', 'cloth'].forEach((k, i) => { for (const j of [0, 1]) { const x = PBR.tex[k][j].value = list[i * 2 + j]; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = lite ? 2 : 8; } });
   PBR.on = true;
   for (const m of PBR.mats) { m.defines.PBRTEX = 1; m.needsUpdate = true; }
   PBR.mats.clear();
@@ -1124,7 +1133,7 @@ function coinTex() {
 const COIN_TEX = coinTex();
 const starMat = new THREE.MeshStandardMaterial({ map: COIN_TEX, bumpMap: COIN_TEX, bumpScale: 3, metalness: 1, roughness: 0.3, emissive: 0x3a2200, emissiveIntensity: 0.6 });
 const coinGeometry = () => {
-  if (!coarse) { // a turned coin: dished face, raised rim and rounded edge
+  if (!lite) { // a turned coin: dished face, raised rim and rounded edge
     const E = [[0, 0.030], [0.14, 0.030], [0.29, 0.030], [0.315, 0.034], [0.33, 0.045], [0.375, 0.047], [0.392, 0.041], [0.4, 0.028], [0.4, 0]], g = new THREE.LatheGeometry([...E, ...E.slice(0, -1).reverse().map(([x, y]) => [x, -y])].reverse().map(p => new THREE.Vector2(p[0], p[1])), 96), p = g.attributes.position, u = g.attributes.uv;
     for (let i = 0; i < p.count; i++) { const s = p.getY(i) >= 0 ? 1 : -1; u.setXY(i, 0.5 + p.getZ(i) / 0.8, 0.5 + s * p.getX(i) / 0.8); } return g.rotateX(Math.PI / 2); }
   const g = new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32), n = g.attributes.normal, u = g.attributes.uv;
@@ -1141,7 +1150,7 @@ function coinArt(nor, orm) {
 // The sources are in blender/. Until they arrive, or if they cannot load, the game draws its own simpler shapes.
 const ART = { rider: null, env: null };
 let applyArt = () => {};
-(async () => {
+const artIn = (async () => {
   try {
     const [{ GLTFLoader }, SK] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]);
     const loader = new GLTFLoader();
@@ -1151,7 +1160,7 @@ let applyArt = () => {};
       Promise.all([get('rider'), fetch('models/falls.json').then(x => x.json()), new THREE.TextureLoader().loadAsync('models/rider_glow.webp')]).then(([g, falls, glow]) => { glow.flipY = false; glow.colorSpace = THREE.SRGBColorSpace; glow.anisotropy = 4; ART.glow = glow; ART.rider = riderArt(g, SK.clone); ART.rider.falls = falls; applyArt(); }),
       Promise.all([...['trees', 'rocks', 'mountains', 'logs'].map(get), new THREE.TextureLoader().loadAsync('models/mountains_nor.webp')]).then(([t, r, m, l, n]) => { ART.env = envArt(t, r, m, l, n); applyArt(); }),
       Promise.all(['snow_groomed', 'snow_powder', 'puffs', 'flakes'].map(n => new THREE.TextureLoader().loadAsync('models/' + n + '.webp'))).then(([a, b, c, d]) => {
-        for (const x of [a, b]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = coarse ? 4 : 12; }
+        for (const x of [a, b]) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = lite ? 4 : 12; }
         for (const x of [c, d]) x.colorSpace = THREE.SRGBColorSpace;
         snowU.uGroom.value = a; snowU.uPow.value = b; snowU.uOn.value = 1; snowMat.map = snowMat.bumpMap = null; snowMat.defines.SNOWTEX = 1; snowMat.needsUpdate = true;
         fxTex.puff.value = c; fxTex.flake.value = d;
@@ -1198,7 +1207,7 @@ function envArt(trees, rocks, mountains, logs, mtnNor) {
         totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.0), 4.0) * mix(0.05, 0.006, lSnow);
       #endif`); };
     return sway(x, o.vertexColors ? 'fir' : 'firFar', 0.0011, 2, 0); };
-  const lo = coarse ? 'Low' : '';
+  const lo = lite ? 'Low' : '';
   const list = (n, k) => Array.from({ length: k }, (_, i) => geo[n + i]);
   // red of the same picture holds the shade, green the roughness
   for (const m of [map.Rock, map.Bark]) if (m.roughnessMap) { m.aoMap = m.roughnessMap; m.roughnessMap.anisotropy = 4; }
@@ -1207,10 +1216,10 @@ function envArt(trees, rocks, mountains, logs, mtnNor) {
   const ice = pbr(iceMat.clone(), 'ice', 2.4); ice.vertexColors = true; ice.color.set(0xd6f1ff); ice.emissiveIntensity = 0.25;
   const bark = map.Bark; bark.roughness = bark.roughnessMap ? 1 : 0.94; bark.metalness = 0; bark.normalScale.set(1.5, 1.5); bark.map.anisotropy = 8;
   // The same trunk frozen solid for the Ice Caves: the bark shows through a skin of clear ice.
-  const Glass = coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial;
+  const Glass = lite ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial;
   const frozen = new Glass({ aoMap: bark.aoMap, map: bark.map, normalMap: bark.normalMap, color: 0xa8dcff, roughness: 0.3, emissive: 0x2a78ad, emissiveIntensity: 0.3 }); frozen.normalScale.set(0.7, 0.7);
-  if (!coarse) Object.assign(frozen, { clearcoat: 1, clearcoatRoughness: 0.06 });
-  return { log: { bark: geo['LogBark' + lo], wood: geo['LogWood' + lo], stumpBark: geo['StumpBark' + lo], stumpWood: geo['StumpWood' + lo], barkM: bark, frozen }, near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list(coarse ? 'RockLow' : 'Rock', 2), rockLow: list('RockLow', 2), mtn: list('Mountain', 4), man: coarse ? geo.SnowmanLow : geo.Snowman, manLow: geo.SnowmanLow, spike: geo.Spike,
+  if (!lite) Object.assign(frozen, { clearcoat: 1, clearcoatRoughness: 0.06 });
+  return { log: { bark: geo['LogBark' + lo], wood: geo['LogWood' + lo], stumpBark: geo['StumpBark' + lo], stumpWood: geo['StumpWood' + lo], barkM: bark, frozen }, near: list('FirNear', 3), mid: list('FirMid', 3), far: list('FirFar', 3), rock: list(lite ? 'RockLow' : 'Rock', 2), rockLow: list('RockLow', 2), mtn: list(lite ? 'MountainLow' : 'Mountain', 4), man: lite ? geo.SnowmanLow : geo.Snowman, manLow: geo.SnowmanLow, spike: geo.Spike,
     bits: { rock: list('RockBit', 4), wood: list('WoodBit', 3), fir: [geo.FirBit] },
     fir: leaf(map.Fir, { vertexColors: true, alphaTest: 0.42 }), firFar: leaf(map.FirFar, { alphaTest: 0.36 }), rockM: rock, paint, ice,
     mtnM: cragMat(new THREE.MeshStandardMaterial({ map: map.Mountain.map, roughness: 1 }), mtnNor) };
@@ -1285,7 +1294,7 @@ function rockGeometry() {
     else c.setRGB(0.36, 0.35, 0.41).multiplyScalar(0.75 + n * 0.5);
   });
 }
-const HP = coarse ? 0.4 : 1, hp = n => Math.max(3, Math.round(n * HP)); // phones get the same shapes with fewer faces
+const HP = lite ? 0.4 : 1, hp = n => Math.max(3, Math.round(n * HP)); // phones get the same shapes with fewer faces
 const turned = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), hp(n));
 // Welded tubes: every [x1, y1, z1, x2, y2, z2, radius] becomes one round bar, all in a single shape.
 function tubes(list, sides) {
@@ -1318,7 +1327,11 @@ function wave(m) { if (waved.has(m)) return m; waved.add(m); const was = m.onBef
     uniform float uT; uniform vec3 uWind;
     float flagZ(vec2 p, float seed) { float d = p.x - 0.04, a = d / 0.9, w = length(uWind); return a * (0.13 * sin(d * 8.5 - uT * (5.0 + 5.0 * w) + p.y * 2.2 + seed) + 0.05 * sin(d * 19.0 - uT * (9.0 + 6.0 * w) - p.y * 5.0 + seed * 2.0)) * (0.6 + 0.7 * w); }`)
     .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-    float fS = fract(modelMatrix[3].z * 0.137 + modelMatrix[3].x * 0.31) * 6.0; float f0 = flagZ(position.xy, fS);
+    vec4 fO = modelMatrix[3];
+    #ifdef USE_INSTANCING
+      fO = modelMatrix * instanceMatrix[3];
+    #endif
+    float fS = fract(fO.z * 0.137 + fO.x * 0.31) * 6.0; float f0 = flagZ(position.xy, fS);
     objectNormal = normalize(vec3(-(flagZ(position.xy + vec2(0.01, 0.0), fS) - f0) * 100.0, -(flagZ(position.xy + vec2(0.0, 0.01), fS) - f0) * 100.0, 1.0));`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     transformed.z += f0; transformed.y -= 0.05 * pow(clamp((position.x - 0.04) / 0.9, 0.0, 1.0), 2.0);`); };
@@ -1406,11 +1419,11 @@ function growGrass(seed, blades) {
   }
   return G.geo();
 }
-const plantMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), 'tree', 0.0026, 2, 0, coarse ? 200 : 330);
-const bushMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), 'bush', 0.035, 1.6, 0.55, coarse ? 85 : 170);
-const grassMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'grass', 0.16, 1.4, 0.8, coarse ? 48 : 100);
+const plantMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), 'tree', 0.0026, 2, 0, lite ? 130 : 330);
+const bushMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), 'bush', 0.035, 1.6, 0.55, lite ? 85 : 170);
+const grassMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 'grass', 0.16, 1.4, 0.8, lite ? 48 : 100);
 let PLANTS = null;
-const plants = () => PLANTS ||= { tree: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], !coarse)), treeFar: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], false)), bush: [0, 1, 2, 3].map(i => growBush(i + 5, !coarse)), grass: [0, 1, 2].map(i => growGrass(i + 2, coarse ? 9 : 20)), grassFar: [0, 1, 2].map(i => growGrass(i + 2, coarse ? 5 : 7)) };
+const plants = () => PLANTS ||= { tree: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], !lite)), treeFar: [0, 1, 2, 3].map(i => growTree(i + 3, [7.5, 6.2, 9, 5][i], false)), bush: [0, 1, 2, 3].map(i => growBush(i + 5, !lite)), grass: [0, 1, 2].map(i => growGrass(i + 2, lite ? 9 : 20)), grassFar: [0, 1, 2].map(i => growGrass(i + 2, lite ? 5 : 7)) };
 // Instanced foliage. The whole mountainside of plants is one draw per kind: each cell of 20 m keeps its plants as ready-made instances,
 // and as the rider moves the cells in reach are copied into one buffer, detailed models near, simple ones further out.
 const FOL = { cells: new Map(), meshes: new Map(), at: null, C: 20, shown: 0,
@@ -1427,7 +1440,7 @@ const FOL = { cells: new Map(), meshes: new Map(), at: null, C: 20, shown: 0,
   drop(owner) { for (const [k, c] of this.cells) { const l = c.filter(x => x.owner !== owner); l.length ? this.cells.set(k, l) : this.cells.delete(k); } this.at = null; },
   update(z) {
     const at = Math.floor(z / 10); if (at === this.at) return; this.at = at; const need = new Map(), c0 = Math.floor((z - 45) / this.C), c1 = Math.floor((z + 1560) / this.C); this.shown = 0;
-    for (let k = c0; k <= c1; k++) { const d = Math.max(0, k * this.C - z, z - (k + 1) * this.C); for (const e of this.cells.get(k) || []) if (d >= e.lo && d < e.hi) { const id = e.geo.uuid + e.sh; let q = need.get(id); if (!q) need.set(id, q = { e, n: 0, l: [] }); q.l.push(e); q.n += e.t.length / 3; } }
+    for (let k = c0; k <= c1; k++) { const d = Math.max(0, k * this.C - z, z - (k + 1) * this.C); for (const e of this.cells.get(k) || []) if (d >= e.lo && d < e.hi) { const id = e.geo.uuid + e.mat.uuid + e.sh; let q = need.get(id); if (!q) need.set(id, q = { e, n: 0, l: [] }); q.l.push(e); q.n += e.t.length / 3; } }
     for (const [g, m] of this.meshes) if (!need.has(g)) m.count = 0, m.visible = false;
     for (const [g, q] of need) {
       let m = this.meshes.get(g);
@@ -1440,7 +1453,7 @@ const steep = (x, z) => Math.hypot(baseH(x + 1.5, z) - baseH(x - 1.5, z), baseH(
 // Where things grow is decided by the ground: groves and clearings follow a slow noise, nothing roots on cliffs, saplings gather round
 // the groves, scrub likes the hollows and grass only shows where the wind keeps the snow thin. Uses its own dice, so courses never change.
 function growPlants(a, b) {
-  const P = plants(), E = ART.env, L = { tree: [[], [], [], []], bush: [[], [], [], []], grass: [[], [], []], sap: [[], [], []] }, cell = coarse ? 7 : 4.5, o = MAP.seed * 0.13;
+  const P = plants(), E = ART.env, L = { tree: [[], [], [], []], bush: [[], [], [], []], grass: [[], [], []], sap: [[], [], []] }, cell = lite ? 7 : 4.5, o = MAP.seed * 0.13;
   for (let z = Math.max(a, -110); z < b; z += cell) {
     if (zoneIce(z)) continue;
     const c = cx(z), w = halfW(z);
@@ -1452,7 +1465,7 @@ function growPlants(a, b) {
       if (ee > 9 && ee < 75 && h1 < 0.34 * MAP.forest * ease(0.45, 0.8, grove)) L.tree[v].push([x, zz, h4]);
       else if (E && ee > 7 && h1 < 0.55 * MAP.forest * ease(0.3, 0.7, grove)) L.sap[v % 3].push([x, zz, h4]);
       else if (ee > 2.5 && ee < 60 && h1 < 0.7 * ease(0.66, 0.3, grove) * ease(0.35, 0.6, thin)) L.bush[v].push([x, zz, h4]);
-      if (ee < (coarse ? 14 : 34) && sl < 1.05 && h3 < 0.9 * ease(0.42, 0.66, thin)) for (let k = 0; k < (coarse ? 2 : 7); k++) { const g = hash3(i + k * 9, j, o + 7), q = hash3(i, j + k * 5, o + 8), gx = x + (g - 0.5) * 4 * (k ? 1 : 0); if (Math.abs(gx - c) > w + 0.6) L.grass[(v + k) % 3].push([gx, zz + (q - 0.5) * 4 * (k ? 1 : 0), hash3(i + k, j - k, o + 9)]); }
+      if (ee < (lite ? 14 : 34) && sl < 1.05 && h3 < 0.9 * ease(0.42, 0.66, thin)) for (let k = 0; k < (lite ? 2 : 7); k++) { const g = hash3(i + k * 9, j, o + 7), q = hash3(i, j + k * 5, o + 8), gx = x + (g - 0.5) * 4 * (k ? 1 : 0); if (Math.abs(gx - c) > w + 0.6) L.grass[(v + k) % 3].push([gx, zz + (q - 0.5) * 4 * (k ? 1 : 0), hash3(i + k, j - k, o + 9)]); }
     }
   }
   const d = starObj;
@@ -1465,11 +1478,11 @@ function growPlants(a, b) {
     for (const [k, v] of M) { M.set(k, new Float32Array(v)); Tn.set(k, new Float32Array(Tn.get(k))); }
     for (const [geos, mat, sh, from, to] of uses) FOL.add(cur, geos[i], mat, M, Tn, sh, from, to);
   });
-  const mid = coarse ? 0 : 55;
-  lay(L.tree, 0.75, 1.2, 0.1, 0.12, [...(mid ? [[P.tree, plantMat, true, 0, mid]] : []), [P.treeFar, plantMat, false, mid, coarse ? 200 : 330]]);
-  lay(L.bush, 0.8, 1.7, 0.05, 0.22, [[P.bush, bushMat, !coarse, 0, coarse ? 85 : 170]]);
-  lay(L.grass, 0.7, 1.35, 0.03, 0.2, [[P.grass, grassMat, false, 0, coarse ? 20 : 32], [P.grassFar, grassMat, false, coarse ? 20 : 32, coarse ? 50 : 100]]);
-  if (E) lay(L.sap, 0.16, 0.46, 0.1, 0.12, [[E.mid, E.fir, !coarse, 0, coarse ? 130 : 260]]);
+  const mid = lite ? 0 : 55;
+  lay(L.tree, 0.75, 1.2, 0.1, 0.12, [...(mid ? [[P.tree, plantMat, true, 0, mid]] : []), [P.treeFar, plantMat, false, mid, lite ? 130 : 330]]);
+  lay(L.bush, 0.8, 1.7, 0.05, 0.22, [[P.bush, bushMat, !lite, 0, lite ? 85 : 170]]);
+  lay(L.grass, 0.7, 1.35, 0.03, 0.2, [[P.grass, grassMat, false, 0, lite ? 20 : 32], [P.grassFar, grassMat, false, lite ? 20 : 32, lite ? 50 : 100]]);
+  if (E) lay(L.sap, 0.16, 0.46, 0.1, 0.12, [[E.mid, E.fir, !lite, 0, lite ? 130 : 260]]);
 }
 
 // ------------------------------------------------------------------ the ground map
@@ -1539,9 +1552,9 @@ const starMesh = new THREE.InstancedMesh(coinGeometry(), starMat, STAR_CAP);
 starMesh.count = 0; starMesh.castShadow = true; starMesh.frustumCulled = false; scene.add(starMesh);
 const gen = { to: 0, kz: 0, oz: 0, prevK: null };
 const xsCols = [];
-const wallCols = []; for (let x = coarse ? 48 : 44; x <= 320; x += coarse ? 8 : x < 140 ? 4 : 7.5) wallCols.push(x); // closer together where the ridges are near
+const wallCols = []; for (let x = lite ? 48 : 44; x <= 320; x += lite ? 8 : x < 140 ? 4 : 7.5) wallCols.push(x); // closer together where the ridges are near
 for (const x of [...wallCols].reverse()) xsCols.push(-x);
-for (let x = -40; x <= 40; x += coarse ? 2 : 1.25) xsCols.push(x); // phones: a lighter mesh, same slope
+for (let x = -40; x <= 40; x += lite ? 2 : 1.25) xsCols.push(x); // phones: a lighter mesh, same slope
 xsCols.push(...wallCols);
 
 // ------------------------------------------------------------------ the journey (Classic Mode)
@@ -1664,8 +1677,8 @@ const spikeGeo = shared(new THREE.ConeGeometry(1, 3.4, 6).translate(0, 1.4, 0));
 const icicleGeo = (() => { const g = new THREE.ConeGeometry(0.75, 4.4, 12, 16), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), f = (y + 2.2) / 4.4, a = Math.atan2(p.getZ(i), p.getX(i)), k = (1 + 0.1 * Math.sin(y * 7) + 0.07 * Math.sin(y * 17 + a * 2) + 0.14 * Math.sin(a * 3 + y)) * (0.75 + 0.25 * (1 - f)); p.setX(i, p.getX(i) * k + 0.1 * f * f); p.setZ(i, p.getZ(i) * k); if (f < 0.01) p.setY(i, y + 0.12 * Math.sin(a * 5)); }
   g.rotateX(Math.PI); g.computeVertexNormals(); return g; })();
-const icicleMat = new (coarse ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: 0xb4e4ff, roughness: 0.1, emissive: 0x2d7fb4, emissiveIntensity: 0.4 });
-if (!coarse) Object.assign(icicleMat, { clearcoat: 1, clearcoatRoughness: 0.03 });
+const icicleMat = new (lite ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: 0xb4e4ff, roughness: 0.1, emissive: 0x2d7fb4, emissiveIntensity: 0.4 });
+if (!lite) Object.assign(icicleMat, { clearcoat: 1, clearcoatRoughness: 0.03 });
 pbr(icicleMat, 'ice', 1.6, 0.7);
 
 function applyLook(m) {
@@ -1682,6 +1695,14 @@ function applyLook(m) {
 }
 function dropChunk(c) { FOL.drop(c); for (const x of c.owned) x.dispose?.(); course.remove(c.group); }
 
+// One of each thing that only turns up later in a run, so its effect is ready before you meet it.
+function warmers() {
+  const g = new THREE.Group(), add = (m, mine) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), m); o.castShadow = o.receiveShadow = true; o.userData.mine = mine; g.add(o); };
+  add(crackMat); add(pbr(new THREE.MeshStandardMaterial({ metalness: 0.9, roughness: 0.35 }), 'steel', 1.4), true);
+  if (ART.env) bits.pools ||= bitPools();
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex.puff.value, depthTest: false, transparent: true })); tag.userData.mine = true; tag.scale.setScalar(0.01); g.add(tag);
+  return g;
+}
 function buildCourse(id, endless = false) {
   mapId = MAPS[id] ? id : 'sunset'; MAP = MAPS[mapId];
   ENDLESS = endless;
@@ -1787,7 +1808,7 @@ function journeyScenery(a, b, instanced, bannerTex, flag) {
 }
 function genRange(a, b) {
   cur = { z0: a, z1: b, group: new THREE.Group(), owned: [] };
-  course.add(cur.group); chunks.push(cur);
+  course.add(cur.group); chunks.push(cur); adoptT = 0;
   gen.to = b;
   const span = z => Math.max(3, halfW(z) - 12), newK = [], newR = [], newL = [];
   // The endless run packs trees and rocks closer the further you get.
@@ -1826,7 +1847,7 @@ function genRange(a, b) {
   // Terrain in 200 m chunks: dense columns near the run, wider ones far out.
   const xs = xsCols;
   for (let c0 = a; c0 < b; c0 += 200) {
-    const zs = []; for (let z = c0; z <= Math.min(b, c0 + 200) + 0.01; z += coarse ? 3 + 1 / 3 : 2) zs.push(z);
+    const zs = []; for (let z = c0; z <= Math.min(b, c0 + 200) + 0.01; z += lite ? 3 + 1 / 3 : 2) zs.push(z);
     const nx = xs.length, nz = zs.length;
     const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), sn = new Float32Array(nx * nz * 3);
     let i = 0, iceRow = 0;
@@ -1880,11 +1901,13 @@ function genRange(a, b) {
   }
 
   // Flags, gates and arches.
-  function flag(x, z, color) {
-    const y = baseH(x, z);
-    const p = put3(poleGeo, mat(0x1d1b2a, { roughness: 0.5 }, 'metal', 1.7)); p.position.set(x, y + 1.6, z); p.castShadow = true;
-    const f = put3(flagGeo, wave(mat(color, { side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.4 }, 'cloth', 1.3, 0.4)));
-    f.position.set(x, y + 2.8, z); f.rotation.y = x > 0 ? Math.PI - 0.45 : 0.45; // flies towards the run, turned a little to the wind
+  const flags = []; // drawn together, like the trees, and only as far ahead as you can make them out
+  function flag(x, z, color) { flags.push([x, z, color]); }
+  function layFlags() {
+    const far = lite ? 340 : 800, pole = mat(0x1d1b2a, { roughness: 0.5 }, 'metal', 1.7);
+    FOL.stand(cur, flags, (d, [x, z]) => { d.position.set(x, baseH(x, z) + 1.6, z); d.rotation.set(0, 0, 0); d.scale.setScalar(1); }, [[poleGeo, pole, true, 0, 48], [poleGeo, pole, false, 48, far]]);
+    for (const c of new Set(flags.map(f => f[2]))) FOL.stand(cur, flags.filter(f => f[2] === c), (d, [x, z]) => { d.position.set(x, baseH(x, z) + 2.8, z); d.rotation.set(0, x > 0 ? Math.PI - 0.45 : 0.45, 0); }, // flies towards the run, turned a little to the wind
+      [[flagGeo, wave(mat(c, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.4 }, 'cloth', 1.3, 0.4)), false, 0, far]]);
   }
   for (const k of newK) { flag(k.x - k.hw - 1.2, k.z1, 0xff1470); flag(k.x + k.hw + 1.2, k.z1, 0xff1470); }
   for (let z = 30 + Math.max(0, Math.ceil((a - 30) / 60)) * 60; z < Math.min(b, T.finishZ - 10); z += ENDLESS ? 30 : 60) { const c = cx(z), w = halfW(z); flag(c - w + 1.5, z, 0x1a6bff); flag(c + w - 1.5, z, 0xff1470); }
@@ -1968,22 +1991,23 @@ function genRange(a, b) {
   }
   // Near the run each tree gets the detailed fir; far away (and on phones) a lighter one.
   const E = ART.env, side = T.width / 2, TG = E || treeGeos();
-  const tiers = E ? (coarse ? [[E.mid, E.fir, side + 12], [E.far, E.firFar, 1e9]] : [[E.near, E.fir, side + 9], [E.mid, E.fir, side + 38], [E.far, E.firFar, 1e9]])
-    : [[TG.near, treeMat, coarse ? -1 : side + 45], [TG.far, treeMat, 1e9]];
+  const tiers = E ? (lite ? [[E.mid, E.fir, side + 12], [E.far, E.firFar, 1e9]] : [[E.near, E.fir, side + 9], [E.mid, E.fir, side + 38], [E.far, E.firFar, 1e9]])
+    : [[TG.near, treeMat, lite ? -1 : side + 45], [TG.far, treeMat, 1e9]];
   const place = (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 1) * 0.25), s); d.rotation.set(0, x * 7.1 + z, 0); };
   const rooted = pines.filter(p => p[3] || steep(p[0], p[1]) < 1.5);
   // Every tree is a detailed model beside you and two simpler ones further off, so the mountainside can be full without being slow.
-  const reach = coarse ? [0, 40, 40, 1560] : [0, 48, 140, 1560];
+  const reach = lite ? [0, 40, 40, 1560] : [0, 48, 140, 1560];
   tiers.forEach(([geos, mat, to], t) => {
     const from = t ? tiers[t - 1][2] : -1, out = p => Math.abs(p[0] - cx(p[1]));
     for (let v = 0; v < 3; v++) { const l = rooted.filter((p, i) => i % 3 === v && out(p) >= from && out(p) < to); if (!l.length) continue; const uses = [], last = tiers.length - 1;
-      for (let k = t; k <= last; k++) { const lo = k === t ? 0 : reach[k + (coarse && E ? 1 : 0)], hi = k === last ? 1560 : reach[k + 1 + (coarse && E ? 1 : 0)]; if (hi <= lo) continue; const G = tiers[k][0][v], M = tiers[k][1]; if (k < last && hi > 48) uses.push([G, M, true, lo, Math.max(lo, 48)], [G, M, false, Math.max(lo, 48), hi]); else uses.push([G, M, k < last, lo, hi]); }
+      for (let k = t; k <= last; k++) { const lo = k === t ? 0 : reach[k + (lite && E ? 1 : 0)], hi = k === last ? 1560 : reach[k + 1 + (lite && E ? 1 : 0)]; if (hi <= lo) continue; const G = tiers[k][0][v], M = tiers[k][1]; if (k < last && hi > 48) uses.push([G, M, true, lo, Math.max(lo, 48)], [G, M, false, Math.max(lo, 48), hi]); else uses.push([G, M, k < last, lo, hi]); }
       FOL.stand(cur, l, place, uses.filter(u => u[4] > u[3])); }
   });
   for (let v = 0; v < (E ? 2 : 1); v++) { const l = E ? rocks.filter((p, i) => i % 2 === v) : rocks, M = E ? E.rockM : rockMat; if (l.length) FOL.stand(cur, l, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) + 0.15 * s, z); d.scale.set(1.3 * s, 0.9 * s, s); d.rotation.set(0, x * 3, 0); }, E ? [[E.rock[v], M, true, 0, 60], [E.rockLow[v], M, false, 60, 1560]] : [[TG.rock, M, true, 0, 1560]]); }
   instanced(E ? E.spike : spikeGeo, E ? E.ice : iceMat, spikes, (d, [x, z, s]) => { d.position.set(x, baseH(x, z) - 0.2, z); d.scale.set(s, s * (0.9 + hash3(x, z, 2) * 0.5), s); d.rotation.set((hash3(z, x, 5) - 0.5) * 0.3, x * 3, (hash3(x, z, 4) - 0.5) * 0.3); });
   growPlants(a, b);
   if (ENDLESS) journeyScenery(a, b, instanced, bannerTex, flag);
+  layFlags();
   const mts = [];
   const nMt = Math.round(80 * (b - a) / 2000) + (a <= -120 ? 8 : 0);
   for (let i = 0; i < nMt; i++) { const z = rr(a - (a <= -120 ? 180 : 0), b); mts.push([cx(z) + (i % 2 ? 1 : -1) * rr(270, 900), z, rr(160, 420), rr(0.6, 0.9)]); }
@@ -2066,7 +2090,7 @@ function updateStars(t) {
 }
 
 // Falling snow: tumbling crystals and clumps in a box that travels with the camera. The graphics card moves them, and speed draws them into streaks.
-const SN = coarse ? 3200 : 13000, SBOX = [52, 30, 52];
+const SN = lite ? 3200 : 13000, SBOX = [52, 30, 52];
 const snowGeo = new THREE.BufferGeometry();
 { const p = new Float32Array(SN * 3), s = new Float32Array(SN * 4);
   for (let i = 0; i < SN; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = Math.random() * SBOX[k]; s.set([Math.random(), Math.pow(Math.random(), 2.2), Math.random(), Math.random()], i * 4); }
@@ -2355,7 +2379,7 @@ const RIDER_ART = {
     if (base > 0.5) { art = mix(uMain, ink, 0.0); float d = z + x * 0.6; art = mix(art, art * 0.35, inn(tri(d * 1.6) - 0.35)); vec2 w = vec2(0.5 + z / 1.12, 0.5 - x / 0.18); if (w.x > 0.0 && w.x < 1.0 && w.y > 0.0 && w.y < 1.0) { float l = texture2D(uWord, w).r, o = texture2D(uWord, w + vec2(0.006, 0.03)).r; art = mix(art, ink, o); art = mix(art, wh, l); } }`,
 };
 function riderMat(name, src) {
-  const shiny = !coarse && ['Jacket', 'Deck', 'Hat', 'Lens'].includes(name);
+  const shiny = !lite && ['Jacket', 'Deck', 'Hat', 'Lens'].includes(name);
   const m = shiny ? new THREE.MeshPhysicalMaterial() : src.clone();
   if (shiny) { THREE.MeshStandardMaterial.prototype.copy.call(m, src); m.defines = { STANDARD: '', PHYSICAL: '' }; }
   m.name = name; m.side = THREE.DoubleSide; m.metalness = m.roughness = 1;
@@ -2528,7 +2552,7 @@ function setMyLook(look) {
 // the air goes: it streams back in the wake, rolls outward from a landing and hangs.
 const pr = (a, b) => a + (b - a) * Math.random(); // its own dice: snow must never change the course
 const AIR = (() => {
-  const X = coarse ? 14 : 22, Y = coarse ? 7 : 10, Z = coarse ? 20 : 34, N = X * Y * Z, F = () => new Float32Array(N);
+  const X = lite ? 14 : 22, Y = lite ? 7 : 10, Z = lite ? 20 : 34, N = X * Y * Z, F = () => new Float32Array(N);
   let u = F(), v = F(), w = F(), u2 = F(), v2 = F(), w2 = F(); const p = F(), dv = F(), den = F(), den2 = F();
   const A = { X, Y, Z, ox: 0, oz: 0, stir: 0, out: [0, 0, 0], den, clear() { for (const f of [u, v, w, p, den]) f.fill(0); A.stir = 0; } };
   const at = (i, j, k) => i + X * (j + Y * k);
@@ -2558,7 +2582,7 @@ const AIR = (() => {
     }
     [u, u2, v, v2, w, w2] = [u2, u, v2, v, w2, w];
     for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) { const q = at(i, j, k); dv[q] = 0.5 * (u[q + 1] - u[q - 1] + v[q + X] - (j ? v[q - X] : 0) + w[q + XY] - w[q - XY]); p[q] *= 0.5; }
-    for (let n = coarse ? 4 : 7; n--;) for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1, q = at(1, j, k); i < X - 1; i++, q++) p[q] += 1.25 * ((p[q - 1] + p[q + 1] + p[q + X] + (j ? p[q - X] : p[q]) + p[q - XY] + p[q + XY] - dv[q]) / 6 - p[q]);
+    for (let n = lite ? 4 : 7; n--;) for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1, q = at(1, j, k); i < X - 1; i++, q++) p[q] += 1.25 * ((p[q - 1] + p[q + 1] + p[q + X] + (j ? p[q - X] : p[q]) + p[q - XY] + p[q + XY] - dv[q]) / 6 - p[q]);
     for (let k = 1; k < Z - 1; k++) for (let j = 0; j < Y - 1; j++) for (let i = 1; i < X - 1; i++) { const q = at(i, j, k); u[q] -= 0.5 * (p[q + 1] - p[q - 1]); v[q] = j ? v[q] - 0.5 * (p[q + X] - p[q - X]) : 0; w[q] -= 0.5 * (p[q + XY] - p[q - XY]); }
   };
   // Solid things stop the air inside them, so the next step pushes it round their sides.
@@ -2572,7 +2596,7 @@ const AIR = (() => {
   A.above = (x, y, z) => { const i = Math.round(x - A.ox), j = Math.max(0, Math.round(y)), k = Math.round(z - A.oz); if (i < 0 || k < 0 || i >= X || j >= Y || k >= Z) return 0; const q = at(i, j, k); return den2[q] * 0.5 + (j < Y - 1 ? den2[q + X] : 0) + (j < Y - 2 ? den2[q + 2 * X] : 0); };
   return A;
 })();
-const PN = coarse ? 1800 : 7000, PK = coarse ? 1.5 : 4.2, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pA = new Float32Array(PN * 4), pSize = new Float32Array(PN), pH = new Float32Array(PN), pB = new Float32Array(PN * 2), pKind = new Uint8Array(PN);
+const PN = lite ? 1800 : 7000, PK = lite ? 1.5 : 4.2, pPos = new Float32Array(PN * 3).fill(-1e5), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN), pA = new Float32Array(PN * 4), pSize = new Float32Array(PN), pH = new Float32Array(PN), pB = new Float32Array(PN * 2), pKind = new Uint8Array(PN);
 let pHead = 0, pTick = 0, pLive = 0;
 const puffMat = new THREE.ShaderMaterial({ uniforms: { puff: fxTex.puff, flake: fxTex.flake, lit: fxTex.lit, res: fxTex.res, near: { value: 1 } }, transparent: true, depthWrite: false,
   vertexShader: `attribute vec4 a; attribute vec2 b; uniform float res, near; varying vec4 vA; varying vec2 vB; void main(){ vA = a; vB = b; vec4 m = modelViewMatrix * vec4(position, 1.0); float z = -m.z;
@@ -2598,7 +2622,7 @@ const pDense = new Float32Array(PN);
 // moves all the grains at once and writes the next two. The processor only says where new ones start.
 const GRAINS = (() => {
   if (!renderer.extensions.has('EXT_color_buffer_float')) return null; // older devices keep the grains that the processor moves
-  const W = coarse ? 96 : 256, N = W * W, NE = 20, GX = 40, GZ = 64, mod = (a, n) => ((a % n) + n) % n, smooth_ = renderer.extensions.has('OES_texture_float_linear') ? THREE.LinearFilter : THREE.NearestFilter;
+  const W = lite ? 96 : 256, N = W * W, NE = 20, GX = 40, GZ = 64, mod = (a, n) => ((a % n) + n) % n, smooth_ = renderer.extensions.has('OES_texture_float_linear') ? THREE.LinearFilter : THREE.NearestFilter;
   const rt = () => new THREE.WebGLRenderTarget(W, W, { count: 2, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   let A = rt(), B = rt(); const gd = new Float32Array(GX * GZ * 2), gh = new THREE.DataTexture(gd, GX, GZ, THREE.RGFormat, THREE.FloatType); gh.needsUpdate = true;
   const ad = new Float32Array(AIR.X * AIR.Y * AIR.Z * 4), air = new THREE.Data3DTexture(ad, AIR.X, AIR.Y, AIR.Z); Object.assign(air, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: smooth_, magFilter: smooth_, needsUpdate: true });
@@ -2648,7 +2672,7 @@ const GRAINS = (() => {
   const heights = p => { const c = Math.round(p.x / 8) * 8, z0 = Math.floor(p.z) - 38; if (c !== xc || epoch !== GROUND.epoch) { xc = c; epoch = GROUND.epoch; tag.fill(-1e9); } let any = false;
     for (let k = 0; k < GZ; k++) { const z = z0 + k, j = mod(z, GZ); if (tag[j] === z) continue; tag[j] = z; any = true; const ks = kickers.filter(q => z >= q.z0 && z <= q.z1); for (let i = 0; i < GX; i++) { const x = xc - GX / 2 + i, q = (j * GX + mod(x, GX)) * 2, on = ks.find(s => Math.abs(x - s.x) <= s.hw); gd[q] = baseH(x, z) + (on ? (z - on.z0) * on.t : 0); gd[q + 1] = on ? 1 : 0; } }
     if (any) gh.needsUpdate = true; };
-  const K = coarse ? 10 : 34;
+  const K = lite ? 10 : 34;
   return { N, get idle() { return idle; }, targets: () => [A, B], burst(p, v, n, spread, up) { if (count >= NE) return; const m = Math.min(N >> 2, Math.round(n * K)); E[0][count].set(p.x, p.y, p.z, head); E[1][count].set(v.x, v.y, v.z, m); E[2][count].set(spread, up, 0, 0); head = (head + m) % N; count++; idle = 1.9; },
     step(dt, wx, wz) {
       if ((idle -= dt) <= 0) { pts.visible = false; count = 0; return; } heights(r.pos); AIR.fill(ad); air.needsUpdate = true; U.box.value.set(AIR.ox, AIR.oz, 0, 0); U.wind.value.set(wx, 0, wz); U.me.value.copy(r.pos); U.dt.value = dt; U.seed.value = Math.random() * 900; U.n.value = count; U.pA.value = A.textures[0]; U.pB.value = A.textures[1];
@@ -2664,7 +2688,7 @@ function emit(p, v, n, spread, up) {
     const cloud = Math.random() < 0.4; if (GRAINS && !cloud) continue; // the graphics card has the grains
     const f = cloud ? 0.55 : 1.1, c = cloud ? 0.75 : 1;
     birth(cloud ? 2 : 1, p.x + pr(-0.3, 0.3), p.y + pr(0, 0.25), p.z + pr(-0.5, 0.5), v.x * c + pr(-spread, spread) * f, (up + pr(0, up)) * (cloud ? 0.5 : 1), v.z * c + pr(-spread, spread) * f,
-      cloud ? pr(0.22, 0.6) * big : 0.028 + 0.10 * Math.random() ** 2.4, cloud ? pr(0.8, 1.7) : pr(0.7, 1.5), coarse ? 0.26 : 0.13);
+      cloud ? pr(0.22, 0.6) * big : 0.028 + 0.10 * Math.random() ** 2.4, cloud ? pr(0.8, 1.7) : pr(0.7, 1.5), lite ? 0.26 : 0.13);
   }
 }
 function updateParticles(dt) {
@@ -2673,7 +2697,7 @@ function updateParticles(dt) {
   AIR.shift(r.pos.x, r.pos.z);
   if (run && sp > 6) { const y = Math.max(0, r.pos.y - baseH(r.pos.x, r.pos.z)); if (y < 6) AIR.push(r.pos.x, y + 0.7, r.pos.z, 1.9, r.vel.x * 0.45, 0, r.vel.z * 0.45, Math.min(0.8, dt * 14)); } // the wake
   // Loose snow streaming low over the ground on windy maps. Knee high and faint, so it never hides what is ahead.
-  if (run && fall > 0.5 && !calm.matches) for (let n = Math.min(3, fall * (coarse ? 8 : 26) * dt + Math.random()) | 0; n--;) { const z = r.pos.z + pr(2, 55), x = cx(z) + pr(-1, 1) * (halfW(z) + 8); birth(2, x, baseH(x, z) + 0.12, z, wx * 3 + pr(-1, 1), 0, wz * 3 + pr(-1, 1), pr(0.5, 1.1), pr(1, 2), 0.10); }
+  if (run && fall > 0.5 && !calm.matches) for (let n = Math.min(3, fall * (lite ? 8 : 26) * dt + Math.random()) | 0; n--;) { const z = r.pos.z + pr(2, 55), x = cx(z) + pr(-1, 1) * (halfW(z) + 8); birth(2, x, baseH(x, z) + 0.12, z, wx * 3 + pr(-1, 1), 0, wz * 3 + pr(-1, 1), pr(0.5, 1.1), pr(1, 2), 0.10); }
   AIR.solids(); AIR.step(dt, wx * 0.5, wz * 0.5); GRAINS?.step(dt, wx, wz); AIR.thin();
   const kP = 1 - Math.exp(-7 * dt), o = AIR.out; let live = 0;
   for (let k = 0; k < PN; k++) {
@@ -3009,7 +3033,7 @@ const bits = { list: [], pools: null }, bitM = new THREE.Object3D(), bitQ = new 
 function bitPools() {
   const E = ART.env, snow = pbr(new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 }), 'snow', 1.6);
   const pool = (geos, mat) => geos.map(g => { const m = new THREE.InstancedMesh(g, mat, BIT_N); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return { m, items: [] }; });
-  const wood = pool(E.bits.wood, E.paint);
+  const wood = pool(E.bits.wood, E.paint); adoptT = 0;
   return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool([avaGeo, avaGeo], snow) };
 }
 function breakUp(kind, x, y, z, n) {
@@ -3304,6 +3328,8 @@ function tickCrash(dt) {
     r.vel.addScaledVector(g.n, -r.vel.dot(g.n)).multiplyScalar(Math.exp(-2.5 * dt));
   }
   if (r.crashT <= 0) {
+    const k = ground(r.pos.x, r.pos.z).k; // never get up on a kicker's face, where the snow points back uphill: start again past its lip
+    if (k) r.pos.z = k.z1 + 3;
     const g2 = ground(r.pos.x, r.pos.z);
     r.pos.y = g2.h; r.normal.copy(g2.n);
     r.heading = Math.atan2(g2.n.x, g2.n.z);
@@ -3311,8 +3337,6 @@ function tickCrash(dt) {
       // back on the run, pointing down the bend
       const c = cx(r.pos.z), w = halfW(r.pos.z) - 3;
       if (Math.abs(r.pos.x - c) > w) { r.pos.x = c + Math.sign(r.pos.x - c) * w; r.pos.y = ground(r.pos.x, r.pos.z).h; }
-      const k = ground(r.pos.x, r.pos.z).k; // never get up on a kicker's face: start again past its lip
-      if (k) { r.pos.z = k.z1 + 3; r.pos.y = ground(r.pos.x, r.pos.z).h; }
       for (const o of obstacles) if (Math.abs(o.z - r.pos.z - 2) < 5 && Math.abs(o.x - r.pos.x) < o.r + 1.6) { r.pos.x = o.x + (r.pos.x - c < o.x - c ? -1 : 1) * (o.r + 1.8); r.pos.y = ground(r.pos.x, r.pos.z).h; }
       r.heading = Math.atan(cxSlope(r.pos.z + 8));
     }
@@ -3528,7 +3552,7 @@ function gainFlow(n) {
 const AVA = { on: false, z: -1e4, v: 0, puffT: 0, grace: 0 };
 const AVA_N = 80, avaBits = [];
 // Churning snow: a rounded mass broken up at three sizes, so no two sides look alike as it rolls.
-const avaGeo = (() => { const g = new THREE.SphereGeometry(1, coarse ? 14 : 26, coarse ? 10 : 18), p = g.attributes.position, v = new THREE.Vector3();
+const avaGeo = (() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 26, lite ? 10 : 18), p = g.attributes.position, v = new THREE.Vector3();
   const f = (x, y, z, k) => Math.sin(x * k + 1.3 * Math.sin(y * k * 0.7 + 2)) * Math.sin(y * k + 1.1 * Math.sin(z * k * 0.8)) * Math.sin(z * k + 1.7 * Math.sin(x * k * 0.6));
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = 1 + 0.26 * Math.abs(f(v.x, v.y, v.z, 3.1)) * 2 - 0.12 + 0.13 * f(v.x, v.y, v.z, 7.3) + 0.06 * f(v.x, v.y, v.z, 15); p.setXYZ(i, v.x * d, v.y * d, v.z * d); }
   g.computeVertexNormals(); return g; })();
@@ -3537,7 +3561,7 @@ avaMesh.frustumCulled = false; avaMesh.visible = false; scene.add(avaMesh);
 for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(1.4, 4.6), ph: rr(0, 6.28), sp: rr(1.5, 4) });
 const avaM = new THREE.Matrix4(), avaQ = new THREE.Quaternion(), avaE = new THREE.Euler(), avaP = new THREE.Vector3(), avaS = new THREE.Vector3();
 // Boiling powder over the lumps.
-const AC_N = coarse ? 45 : 110, acPos = new Float32Array(AC_N * 3), acA = new Float32Array(AC_N * 4), acGeo = new THREE.BufferGeometry();
+const AC_N = lite ? 45 : 110, acPos = new Float32Array(AC_N * 3), acA = new Float32Array(AC_N * 4), acGeo = new THREE.BufferGeometry();
 acGeo.setAttribute('position', new THREE.BufferAttribute(acPos, 3)); acGeo.setAttribute('a', new THREE.BufferAttribute(acA, 4)); { const b = new Float32Array(AC_N * 2).fill(1); for (let i = 0; i < AC_N; i++) b[i * 2] = Math.random() * 0.45; acGeo.setAttribute('b', new THREE.BufferAttribute(b, 2)); }
 const avaClouds = new THREE.Points(acGeo, puffMat); avaClouds.frustumCulled = false; avaClouds.visible = false; avaClouds.renderOrder = 1; scene.add(avaClouds);
 const acSeed = Array.from({ length: AC_N }, () => ({ u: Math.random(), dz: 3 - (Math.random() ** 1.3) * 30, ph: Math.random(), sp: rr(0.16, 0.36), s: rr(7, 16) }));
@@ -4465,8 +4489,10 @@ function menuBack() {
   else if (curScreen === 'acct') { showScreen('menu'); renderMenu(); $('acc-open').focus(); }
   else if (curScreen === 'lb') { lbStop(); showScreen('menu'); renderMenu(); $('lb-open').focus(); }
 }
+const READY = { on: false, go: false };
 function goMenu() {
   if (S.phase !== 'intro') return;
+  if (!READY.on) { READY.go = true; return; }
   sfx.init(); sfx.ctx?.resume?.(); sfx.intro();
   S.phase = 'menu';
   $('intro').classList.add('out');
@@ -5040,17 +5066,26 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// Resolution follows the frame rate: drop pixels on a struggling phone, add them back when there is room.
-const maxDpr = Math.min(devicePixelRatio, coarse ? 1.25 : 1.5);
-let dpr = maxDpr, ftAvg = 16, ftT = 0;
+// The size of the picture follows the frame rate: fewer dots when the graphics chip falls behind 60 a second, more again when it has room.
+const maxDpr = Math.min(devicePixelRatio, lite ? 1.25 : 1.5), minDpr = Math.min(maxDpr, coarse ? 0.6 : 0.65);
+const RES = { top: maxDpr, avg: 16, t: 0, easy: 0, from: 0, low: 0, skip: 30, off: false };
+let dpr = maxDpr; try { dpr = clamp(+localStorage.getItem('snowrush-res') || (smallGpu && !coarse ? 0.85 : maxDpr), minDpr, maxDpr); } catch {}
+renderer.setPixelRatio(dpr);
 function adaptRes(raw) {
-  if (document.hidden || raw <= 0 || raw > 0.1 || S.paused) return;
-  ftAvg += (raw * 1000 - ftAvg) * 0.05; ftT += raw;
-  if (ftT < 2) return;
-  ftT = 0;
-  const next = ftAvg > 24 ? Math.max(0.6, dpr - 0.15) : ftAvg < 14 ? Math.min(maxDpr, dpr + 0.1) : dpr;
-  if (post?.on && ftAvg > 30 && dpr <= 1) post.on = false; // a slow computer keeps its speed instead
-  if (Math.abs(next - dpr) > 0.01) { dpr = next; renderer.setPixelRatio(dpr); }
+  if (document.hidden || raw <= 0 || S.paused || RES.off) return;
+  if (raw > 0.07) { RES.skip = 8; return; } if (RES.skip > 0) { RES.skip--; return; }
+  RES.avg += (raw * 1000 - RES.avg) * 0.05; RES.t += raw;
+  if (RES.t < 1.2) return;
+  RES.t = 0;
+  let next = dpr;
+  if (RES.avg > 18.6) {
+    RES.easy = 0; RES.from ||= RES.avg;
+    if (dpr > minDpr) { RES.top = Math.max(minDpr, dpr - 0.05); next = Math.max(minDpr, dpr * clamp(Math.sqrt(16 / RES.avg), 0.72, 0.94)); }
+    else if (post?.on) post.on = false;
+    else if (++RES.low > 5 && RES.avg > RES.from * 0.92) { RES.off = true; next = Math.min(maxDpr, 0.85); } // the picture size is not what holds it back (a browser saving power, say)
+    else if (RES.avg > 24 && !lite) { try { localStorage.setItem('snowrush-slow', '1'); } catch {} } // use the lighter scenery next time
+  } else { RES.from = 0; if (RES.avg < 17.4 && ++RES.easy > 6 && dpr < maxDpr) { if (RES.easy > 40) { RES.top = Math.min(maxDpr, RES.top + 0.1); RES.easy = 7; } next = Math.min(RES.top, dpr + 0.06); } }
+  if (Math.abs(next - dpr) > 0.01) { dpr = next; renderer.setPixelRatio(dpr); try { localStorage.setItem('snowrush-res', dpr.toFixed(2)); } catch {} }
 }
 
 let savedLook = 0;
@@ -5074,7 +5109,7 @@ renderMenu();
 let prev = performance.now();
 const pauseBtn = $('pausebtn');
 let uiPhase = '';
-renderer.setAnimationLoop(() => {
+const frame = () => {
   const now = performance.now(), raw = (now - prev) / 1000;
   const dt = clamp(raw, 0, 1 / 20);
   prev = now;
@@ -5098,7 +5133,34 @@ renderer.setAnimationLoop(() => {
   else if (S.phase === 'menu') orbit(dt);
   else step(dt);
   draw();
-});
+};
+// Preparing an effect for the graphics chip can freeze the picture for a moment, so all of them are prepared here, side by side, while the title shows.
+// Once made they are kept: a stretch of mountain that is taken away no longer takes its effects with it.
+const keepFx = () => { for (const p of renderer.info.programs) if (!p.kept) { p.kept = true; p.usedTimes++; } };
+const nap = ms => new Promise(r => setTimeout(r, ms));
+async function prepare() {
+  adopt();
+  let all; const was = renderer.getRenderTarget(); if (post?.on) renderer.setRenderTarget(post.full);
+  try { all = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(was); }
+  keepFx(); await Promise.race([all, nap(9000)]);
+}
+(async () => {
+  try {
+    await Promise.race([artIn, nap(5000)]);
+    const warm = warmers(); scene.add(warm);
+    for (const endless of [false, true]) { buildCourse(mapId, endless); placeAtStart(); updateCamera(0, true); FOL.at = null; FOL.update(camera.position.z); await prepare(); }
+    // One full picture with everything in it, shadows and flying snow included. Nobody sees it: the title is on top.
+    warm.position.copy(r.pos); const all = bits.pools ? Object.values(bits.pools).flat() : [];
+    for (const P of all) { P.m.count = 1; P.m.setMatrixAt(0, new THREE.Matrix4().makeTranslation(r.pos.x, r.pos.y - 3, r.pos.z)); }
+    emit(new THREE.Vector3(r.pos.x, r.pos.y - 3, r.pos.z), new THREE.Vector3(), 3, 0.5, 0.5);
+    updateParticles(1 / 60); updateSnow(0); draw(); keepFx();
+    for (const P of all) P.m.count = 0;
+    scene.remove(warm); warm.traverse(o => { if (o.userData.mine) o.material.dispose(); }); clearFx();
+  } catch (e) { console.warn('Snow Rush: starting without preparing.', e); }
+  prev = performance.now(); READY.on = true; document.body.classList.remove('loading');
+  renderer.setAnimationLoop(frame);
+  if (READY.go) goMenu();
+})();
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); draw(); }, draw: () => { updateSnow(performance.now() / 1000); draw(); }, post, sun, setGrab: v => { grabHeld = v; }, setJump,
