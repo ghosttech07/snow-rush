@@ -757,14 +757,16 @@ const coarse = matchMedia('(pointer: coarse)').matches; // phones and tablets
 const gpuName = (() => { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), e = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } })();
 const smallGpu = /Intel|UHD Graphics|Iris|Radeon(\(TM\))? (Vega|R\d|Graphics|\d{3}M\b)|Basic Render|SwiftShader|llvmpipe/i.test(gpuName) && !/\bArc\b/i.test(gpuName);
 const qAsk = new URLSearchParams(location.search).get('q'); // ?q=high or ?q=low picks by hand
-let slowBefore = false; try { slowBefore = localStorage.getItem('snowrush-slow') === '1'; } catch {}
+let slowBefore = false; try { slowBefore = localStorage.getItem('snowrush-slow') === '2'; } catch {}
 const lite = qAsk ? qAsk === 'low' : coarse || slowBefore || smallGpu;
 let renderer;
+// A page opened in a hidden tab or panel can have no size yet. Until it gets one, work with an ordinary screen shape: 0 / 0 would leave the camera broken for good.
+const viewW = () => innerWidth || 1280, viewH = () => innerHeight || 720;
 // Phones smooth edges cheaply in hardware. Computers do it in the final-picture step, and small chips spend the time on a sharper picture instead.
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: coarse, powerPreference: 'high-performance' }); }
 catch (e) { $('err').style.display = 'grid'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.25 : 1.5));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(viewW(), viewH());
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
@@ -772,7 +774,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xf0a07a, 140, 1300);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 5000);
+const camera = new THREE.PerspectiveCamera(70, viewW() / viewH(), 0.1, 5000);
 Object.assign(window, { renderer, scene });
 
 const sunDir = new THREE.Vector3(0.18, 0.11, 1).normalize();
@@ -5062,8 +5064,8 @@ function step(dt) {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = viewW() / viewH(); camera.updateProjectionMatrix();
+  renderer.setSize(viewW(), viewH());
 });
 
 // The size of the picture follows the frame rate: fewer dots when the graphics chip falls behind 60 a second, more again when it has room.
@@ -5072,7 +5074,7 @@ const RES = { top: maxDpr, avg: 16, t: 0, easy: 0, from: 0, low: 0, skip: 30, of
 let dpr = maxDpr; try { dpr = clamp(+localStorage.getItem('snowrush-res') || (smallGpu && !coarse ? 0.85 : maxDpr), minDpr, maxDpr); } catch {}
 renderer.setPixelRatio(dpr);
 function adaptRes(raw) {
-  if (document.hidden || raw <= 0 || S.paused || RES.off) return;
+  if (document.hidden || !document.hasFocus() || !innerWidth || raw <= 0 || S.paused || RES.off) return; // a window in the background is slowed down by the browser, which says nothing about this computer
   if (raw > 0.07) { RES.skip = 8; return; } if (RES.skip > 0) { RES.skip--; return; }
   RES.avg += (raw * 1000 - RES.avg) * 0.05; RES.t += raw;
   if (RES.t < 1.2) return;
@@ -5083,7 +5085,7 @@ function adaptRes(raw) {
     if (dpr > minDpr) { RES.top = Math.max(minDpr, dpr - 0.05); next = Math.max(minDpr, dpr * clamp(Math.sqrt(16 / RES.avg), 0.72, 0.94)); }
     else if (post?.on) post.on = false;
     else if (++RES.low > 5 && RES.avg > RES.from * 0.92) { RES.off = true; next = Math.min(maxDpr, 0.85); } // the picture size is not what holds it back (a browser saving power, say)
-    else if (RES.avg > 24 && !lite) { try { localStorage.setItem('snowrush-slow', '1'); } catch {} } // use the lighter scenery next time
+    else if (RES.avg > 24 && !lite && S.phase === 'run') { try { localStorage.setItem('snowrush-slow', '2'); } catch {} } // use the lighter scenery next time
   } else { RES.from = 0; if (RES.avg < 17.4 && ++RES.easy > 6 && dpr < maxDpr) { if (RES.easy > 40) { RES.top = Math.min(maxDpr, RES.top + 0.1); RES.easy = 7; } next = Math.min(RES.top, dpr + 0.06); } }
   if (Math.abs(next - dpr) > 0.01) { dpr = next; renderer.setPixelRatio(dpr); try { localStorage.setItem('snowrush-res', dpr.toFixed(2)); } catch {} }
 }
