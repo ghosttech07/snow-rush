@@ -9,7 +9,7 @@ An arcade snowboarding game that runs in the browser (Three.js).
 
 ## Controls
 - **PC:** arrow keys or WASD to steer, Space to jump, Shift to boost, hold a direction in the air for flips and spins, Esc to pause.
-- **Mobile:** on-screen stick and buttons.
+- **Mobile:** touch only, no buttons. Slide your finger and the rider follows; swipe up to jump, down to crouch, and in any direction in the air for tricks. Press and hold to balance on a rail or to grab in the air. Double-tap to boost.
 - **Gamepad:** supported.
 
 ## Graphics

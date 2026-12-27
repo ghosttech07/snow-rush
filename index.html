@@ -298,6 +298,7 @@ body.touch .press .t{display:inline}
 #paused .sub{opacity:.8;margin:8px 0 26px}
 
 #topbtns{position:fixed;right:calc(var(--edge) + var(--sr));top:calc(var(--top) + 76px);display:flex;gap:8px;pointer-events:auto}
+body:has(#menu:not(.hidden),#paused:not(.hidden)) #topbtns{z-index:2}
 body[data-phase=menu] #topbtns{top:var(--top)}
 #topbtns button{display:flex;align-items:center;gap:7px;background:var(--panel);color:#fff;border:0;font:700 12px Rubik,sans-serif;padding:8px 14px;min-height:44px;min-width:44px;cursor:pointer}
 #topbtns button:hover{background:rgba(44,32,90,.9)}
@@ -305,21 +306,16 @@ body[data-phase=menu] #topbtns{top:var(--top)}
 #topbtns button[hidden]{display:none}
 #topbtns svg{width:12px;height:12px}
 
-/* touch controls: a floating thumbstick on the left, actions on the right */
-#touch{position:fixed;inset:0;display:none;pointer-events:none}
-#touch.on{display:block}
-#stickzone{position:absolute;left:0;bottom:0;width:50%;height:72%;pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:calc(104px + var(--sl));top:calc(100% - 112px - var(--sb));width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:rgba(10,8,28,.32);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);pointer-events:none;opacity:.75}
-#stick.act{opacity:1;background:rgba(10,8,28,.45)}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-#stick::after{content:"STEER";position:absolute;left:0;right:0;top:calc(100% + 6px);text-align:center;font:800 11px Rubik,sans-serif;letter-spacing:.14em;opacity:.7}
-#touch .acts{position:absolute;right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));display:grid;grid-template-columns:auto auto;grid-template-areas:"boost ." "grab jump";gap:10px;align-items:end;justify-items:end;pointer-events:auto}
-#touch button{border:0;background:rgba(10,8,28,.5);color:#fff;font:800 14px Rubik,sans-serif;border-radius:50%;touch-action:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
-#touch button.dn{background:rgba(140,255,20,.6);color:var(--ink)}
-#touch .big{grid-area:jump;width:96px;height:96px;background:rgba(140,255,20,.32)}
-#touch .mid{width:70px;height:70px}
-#touch [data-k=boost]{grid-area:boost}#touch [data-k=grab]{grid-area:grab}
-body.touch .hint,body.touch #speed{display:none}
+/* touch: no buttons, only a short tip until each move has been done once */
+#touch{position:fixed;left:0;right:0;bottom:calc(clamp(44px,9vh,84px) + var(--sb));display:none;justify-content:center;padding:0 16px;pointer-events:none}
+#touch.on{display:flex}
+#coach{display:flex;align-items:center;gap:12px;max-width:420px;padding:10px 18px 10px 14px;background:var(--panel);border-left:5px solid var(--lime);font:700 15px/1.3 Rubik,sans-serif;opacity:0;transition:opacity .25s}
+#coach.on{opacity:1}
+/* while riding on a phone only a small pause button stays on the screen; sound and full screen are in the pause screen and the menus */
+body.touch.playing #fsbtn,body.touch.playing #mute,body.touch.playing #pausebtn span{display:none}
+body.touch.playing #pausebtn{justify-content:center;width:44px;padding:0}body.touch.playing #pausebtn svg{width:15px;height:15px}
+@media (max-width:560px){body.coaching #speed{opacity:0}body.coaching #feed{bottom:calc(150px + var(--sb))}}
+#coach svg{flex:none;width:30px;height:30px;fill:none;stroke:var(--lime);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#1a0d3a}
 
 @media (max-width:900px){#menu{place-items:center;padding-left:max(16px,var(--sl));background:linear-gradient(180deg,rgba(14,6,36,.4),rgba(14,6,36,.75))}}
@@ -330,7 +326,7 @@ body.touch .hint,body.touch #speed{display:none}
   #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}#ava{padding:3px 10px;left:41%;font-size:12px}
   #feed{bottom:auto;top:calc(var(--top) + 178px);gap:5px}.row span{font-size:14px;padding:4px 9px 3px}
   #air{top:50%;font-size:22px}#count{top:18%;font-size:76px}#balance,#charge{top:62%}
-  #touch .big{width:84px;height:84px}#touch .mid{width:60px;height:60px}#stick{top:calc(100% - 96px - var(--sb))}
+  #touch{bottom:calc(14px + var(--sb))}#coach{font-size:14px;padding:7px 14px 7px 10px}#coach svg{width:24px;height:24px}
   .card{padding:14px 18px}.sect{margin:10px 0 6px}.mapcard{min-height:58px;padding:8px 8px 6px}.mapcard small{display:none}.menubtns,.actions{margin-top:12px}#play{min-height:48px;font-size:22px}.kit{height:30px}#menu{padding-top:12px}.mlogo{font-size:34px}
   .btn{font-size:18px;min-height:46px;padding:10px 26px}.screen h2{font-size:28px;margin-bottom:8px}#results h2,#paused h2{font-size:38px}#final{font-size:40px}
 }
@@ -360,7 +356,7 @@ body.touch .hint,body.touch #speed{display:none}
     <span class="tag">SCORE</span>
     <div id="score" class="num">0</div>
     <div id="boost"></div>
-    <div class="hint">BOOST · SHIFT</div>
+    <div class="hint" id="boosthint">BOOST · SHIFT</div>
     <div id="stars"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.2" fill="#ffc23a" stroke="#a86f00" stroke-width="1.2"/><circle cx="6" cy="6" r="2.5" fill="none" stroke="#a86f00" stroke-width=".8"/></svg><span id="starcount" class="num">0</span><small id="startotal"></small></div>
     <div id="flow"><b id="flowx">×1</b><span>FLOW</span><i><u id="flowbar"></u></i><em id="power" role="img" hidden></em></div>
     <div id="combo"><span id="combotext">COMBO</span><b><i id="combobar"></i></b></div>
@@ -525,12 +521,12 @@ body.touch .hint,body.touch #speed{display:none}
       <div><kbd>ESC / P</kbd><span>Pause · R restarts a solo run</span></div>
     </div>
     <div class="keys forpad">
-      <div><kbd>LEFT THUMB</kbd><span>Touch anywhere on the left half and slide to steer, tuck, brake, spin and flip</span></div>
-      <div><kbd>JUMP</kbd><span>Hold to charge, let go to jump</span></div>
-      <div><kbd>GRAB</kbd><span>Hold in the air · stick direction picks the grab</span></div>
-      <div><kbd>BOOST</kbd><span>Hold for speed · tricks refill it</span></div>
-      <div><kbd>RAILS</kbd><span>Steer left and right to keep your balance</span></div>
-      <div><kbd>COINS</kbd><span>+100 each and a little boost</span></div>
+      <div><kbd>SLIDE</kbd><span>Put your finger on the rider and move it. They follow</span></div>
+      <div><kbd>SWIPE UP</kbd><span>Jump</span></div>
+      <div><kbd>SWIPE DOWN</kbd><span>Crouch and go faster. Hold it, then swipe up for a bigger jump</span></div>
+      <div><kbd>IN THE AIR</kbd><span>Swipe sideways to spin, up or down to flip. Press and hold to grab</span></div>
+      <div><kbd>RAILS</kbd><span>Land on one, then press and hold to stay balanced. Swipe up to jump off</span></div>
+      <div><kbd>DOUBLE-TAP</kbd><span>Boost. Keep the second tap held to keep boosting</span></div>
     </div>
     <div class="btns"><button class="btn" id="helpback" type="button">GOT IT</button></div>
   </div>
@@ -565,15 +561,7 @@ body.touch .hint,body.touch #speed{display:none}
   </div>
 </section>
 
-<div id="touch">
-  <div id="stickzone"></div>
-  <div id="stick" aria-hidden="true"><i id="knob"></i></div>
-  <div class="acts">
-    <button class="mid" data-k="boost" type="button">BOOST</button>
-    <button class="mid" data-k="grab" type="button">GRAB</button>
-    <button class="big" data-k="jump" type="button">JUMP</button>
-  </div>
-</div>
+<div id="touch" aria-hidden="true"><div id="coach"><svg viewBox="0 0 24 24"><path id="coachi"/></svg><span id="coacht"></span></div></div>
 
 <div id="err">This game needs WebGL, which this browser has turned off.</div>
 
@@ -2831,8 +2819,6 @@ const sfx = {
 
 // ------------------------------------------------------------------ input (keyboard, mouse, gamepad, touch)
 const keys = new Set();
-const touch = { boost: 0, grab: 0, jump: 0 };
-const stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 const pad = { x: 0, y: 0, jump: false, grab: false, boost: false };
 let jumpHeld = false, grabHeld = false;
 function setJump(down) {
@@ -2844,17 +2830,17 @@ function setJump(down) {
 function control() {
   const kx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   const ky = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  if (kx || ky || pad.x || pad.y) TG.on = false; // keys or a gamepad took over
+  const t = TG.on && S.control ? touchInput() : NO_TOUCH;
   return {
-    x: S.control ? clamp(kx + pad.x + stick.x, -1, 1) : 0,
-    y: S.control ? clamp(ky + pad.y + stick.y, -1, 1) : 0,
-    boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || !!touch.boost || pad.boost,
+    x: S.control ? clamp(kx + pad.x + t.x, -1, 1) : 0,
+    y: S.control ? clamp(ky + pad.y + t.y, -1, 1) : 0,
+    boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || TG.boost || pad.boost,
   };
 }
 function releaseAll() {
   keys.clear();
-  for (const k in touch) touch[k] = 0;
-  document.querySelectorAll('#touch button.dn').forEach(b => b.classList.remove('dn'));
-  endStick();
+  touchReset();
   jumpHeld = false; grabHeld = false; r.charge = 0;
 }
 addEventListener('keydown', e => {
@@ -2890,45 +2876,169 @@ canvas.addEventListener('pointerdown', e => { if (e.button === 0 && e.pointerTyp
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') grabHeld = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-// Touch: a thumbstick that appears wherever the left thumb lands, and three action buttons.
+// Touch has no buttons. The finger holds the rider: slide it and they follow, and quick swipes do everything else.
+// The rider keeps to a lane (metres from the middle of the run), so the bends of the run are followed for you.
 if (coarse) document.body.classList.add('touch');
-const touchUI = $('touch'), zone = $('stickzone'), stickEl = $('stick'), knob = $('knob');
-function moveStick(e) {
-  const R = 52;
-  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
-  const d = Math.hypot(dx, dy);
-  if (d > R) { dx *= R / d; dy *= R / d; }
-  knob.style.transform = `translate(${dx}px,${dy}px)`;
-  const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
-  stick.x = dz(dx / R); stick.y = dz(-dy / R);
+const NO_TOUCH = { x: 0, y: 0 };
+const TG = { on: coarse, id: null, px: 0, py: 0, ox: 0, u0: 0, u: 0, x: 0, sx: 0, sy: 0, t0: 0, moved: 0, hist: [], fired: '', tapT: -1e9, off: 0, offX: 0,
+  id2: null, x2: 0, boostId: null, boostT: 0, boost: false, duck: false, duckT: 0, duckY: 0, grabId: null, grabT: 0, grab: false, grabName: 'mute', spin: null, flip: null, buf: 0 };
+const shortSide = () => clamp(Math.min(innerWidth, innerHeight), 320, 760);
+const lanePx = () => 22 / shortSide(); // metres across the run for each point the finger moves
+const swipePx = () => clamp(shortSide() * 0.085, 28, 56);
+function laneHere() { TG.u = TG.u0 = r.pos.x - cx(r.pos.z); TG.ox = TG.px; }
+function touchReset() {
+  Object.assign(TG, { id: null, id2: null, boostId: null, boostT: 0, boost: false, duck: false, grabId: null, grab: false, spin: null, flip: null, buf: 0, x: 0, fired: '', tapT: -1e9 });
+  laneHere();
 }
-function endStick(e) {
-  if (e && e.pointerId !== stick.id) return;
-  stick.id = null; stick.x = stick.y = 0;
-  knob.style.transform = ''; stickEl.classList.remove('act'); stickEl.style.left = stickEl.style.top = '';
+// Seconds until the board is back on the snow.
+function airLeft() {
+  let { x, y, z } = r.pos, vy = r.vel.y, t = 0; const g = ENDLESS ? RUSH.airG : T.G;
+  while (t < 5 && y > baseH(x, z)) { vy -= g * 0.04; x += r.vel.x * 0.04; y += vy * 0.04; z += r.vel.z * 0.04; t += 0.04; }
+  return t;
 }
-zone.addEventListener('pointerdown', e => {
-  if (stick.id !== null) return;
+function touchJump() {
+  r.charge = Math.max(r.charge, 0.65); ollie(); r.charge = 0; TG.duck = false; TG.buf = 0; TG.grabId = null; coachDid('jump');
+}
+// A swipe in the air is one whole trick: it turns all the way round and stops square. It only starts if there is time to finish.
+function touchTrick(dir) {
+  const left = airLeft(), flip = dir === 'up' || dir === 'down', k = flip ? 'flip' : 'spin', s = dir === 'up' || dir === 'right' ? 1 : -1, rate = flip ? T.flipRate : T.spinRate;
+  const from = TG[k] ?? Math.round(r.air[k] / (flip ? 360 : 180)) * (flip ? 360 : 180);
+  for (const turn of flip ? [360] : [360, 180]) {
+    const goal = from + s * turn;
+    if (Math.abs(goal - r.air[k]) / rate + 0.2 > left) continue;
+    TG[k] = goal; if (flip) TG.grabId = null;
+    coachDid('trick'); return true;
+  }
+  return false;
+}
+function touchSwipe(dir) {
+  if (!S.control || S.phase !== 'run' || r.state === 'crash') return false;
+  if (r.state !== 'air' || (dir === 'up' && r.since <= T.coyote && !r.popped)) {
+    if (dir === 'up') { touchJump(); return true; }
+    if (dir === 'down' && r.state === 'ground') { TG.duck = true; TG.duckT = 0.5; TG.duckY = TG.py; coachDid('duck'); return true; }
+    return false;
+  }
+  if (dir === 'up') {
+    const had = r.dj; airJump(); if (r.dj && !had) return true;
+    if (airLeft() < 0.3) { TG.buf = 0.35; return true; } // a touch early: jump as soon as the board lands
+  }
+  return touchTrick(dir);
+}
+function touchDown(e) {
+  if (e.pointerType === 'mouse' || S.paused || (S.phase !== 'run' && S.phase !== 'count')) return;
   e.preventDefault(); sfx.init();
-  stick.id = e.pointerId; zone.setPointerCapture?.(e.pointerId);
-  stick.ox = e.clientX; stick.oy = e.clientY;
-  stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickEl.classList.add('act');
-  moveStick(e);
-});
-zone.addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); });
-zone.addEventListener('pointerup', endStick);
-zone.addEventListener('pointercancel', endStick);
-for (const b of document.querySelectorAll('#touch button')) {
-  const k = b.dataset.k;
-  const set = v => {
-    touch[k] = v; b.classList.toggle('dn', !!v);
-    if (k === 'jump') setJump(!!v);
-    if (k === 'grab') grabHeld = !!v;
-  };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); sfx.init(); set(1); });
-  b.addEventListener('pointerup', () => set(0));
-  b.addEventListener('pointercancel', () => set(0));
-  b.addEventListener('contextmenu', e => e.preventDefault());
+  if (!TG.on) { TG.on = true; laneHere(); }
+  const x = e.clientX, y = e.clientY, now = e.timeStamp;
+  if (TG.id !== null) { if (TG.id2 === null) { TG.id2 = TG.boostId = e.pointerId; TG.x2 = x; } return; } // a second finger boosts
+  Object.assign(TG, { id: e.pointerId, px: x, py: y, ox: x, u0: TG.u, sx: x, sy: y, t0: now, moved: 0, fired: '', offX: x - TG.off, hist: [{ x, y, t: now }] });
+  if (now - TG.tapT < 320) { TG.boostId = e.pointerId; TG.boostT = 0.8; }
+  if (r.state === 'air') {
+    const dx = x - innerWidth / 2, dy = y - innerHeight * 0.6;
+    TG.grabId = e.pointerId; TG.grabT = 0; TG.grabName = Math.hypot(dx, dy) < 60 ? 'mute' : Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'nose' : 'tail') : dx > 0 ? 'indy' : 'method';
+  }
+}
+function touchMove(e) {
+  const x = e.clientX, y = e.clientY, now = e.timeStamp, H = TG.hist;
+  if (e.pointerId === TG.id2) TG.x2 = x;
+  if (e.pointerId !== TG.id) return;
+  TG.px = x; TG.py = y; TG.moved = Math.max(TG.moved, Math.hypot(x - TG.sx, y - TG.sy));
+  H.push({ x, y, t: now }); while (H.length > 1 && H[0].t < now - 130) H.shift();
+  const mx = x - H[0].x, my = y - H[0].y, ax = Math.abs(mx), ay = Math.abs(my), air = r.state === 'air';
+  if (TG.fired && Math.hypot(mx, my) < 8) TG.fired = '';
+  const dir = ay > ax * 1.25 ? (my < 0 ? 'up' : 'down') : air && ax > ay * 1.25 ? (mx < 0 ? 'left' : 'right') : '';
+  if (dir && dir !== TG.fired && Math.max(ax, ay) >= swipePx() * (air ? 1.4 : 1)) {
+    if (touchSwipe(dir) && ax > ay) TG.ox += mx; // that was a spin, not a change of lane
+    TG.fired = dir; TG.hist = [{ x, y, t: now }];
+  }
+  if (TG.duck && TG.duckT <= 0 && y < TG.duckY - 45) TG.duck = false;
+  TG.duckY = Math.max(TG.duckY, y);
+  const lim = halfW(r.pos.z) + 1, u = TG.u0 - (x - TG.ox) * lanePx();
+  TG.u = clamp(u, -lim, lim);
+  if (TG.u !== u) TG.ox = x - (TG.u0 - TG.u) / lanePx(); // sliding back answers at once, however far past the edge the finger went
+  if (S.phase === 'run' && Math.abs(x - TG.sx) > 40) coachDid('steer');
+}
+function touchUp(e) {
+  if (e.pointerId === TG.boostId) TG.boostId = null;
+  if (e.pointerId === TG.grabId) TG.grabId = null;
+  if (e.pointerId === TG.id2) { TG.id2 = null; return; }
+  if (e.pointerId !== TG.id) return;
+  TG.tapT = e.type === 'pointerup' && TG.moved < 14 && e.timeStamp - TG.t0 < 240 ? e.timeStamp : -1e9;
+  TG.id = null;
+  if (TG.id2 !== null) { TG.id = TG.id2; TG.id2 = null; TG.px = TG.ox = TG.sx = TG.x2; TG.py = TG.sy = e.clientY; TG.u0 = TG.u; TG.offX = TG.x2 - TG.off; TG.moved = 99; TG.hist = [{ x: TG.x2, y: e.clientY, t: e.timeStamp }]; } // the other finger takes over
+}
+canvas.addEventListener('pointerdown', touchDown);
+canvas.addEventListener('pointermove', touchMove);
+canvas.addEventListener('pointerup', touchUp);
+canvas.addEventListener('pointercancel', touchUp);
+canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // no page zoom or magnifying glass
+
+// Once a frame, before the rider moves.
+function touchTick(dt) {
+  TG.boostT = Math.max(0, TG.boostT - dt); TG.duckT -= dt; TG.grabT += dt;
+  TG.boost = TG.on && (TG.boostId !== null || TG.boostT > 0);
+  if (TG.boost && r.boosting) coachDid('boost');
+  // The rider stays under the finger on the screen too, and drifts back to the middle when you let go.
+  const w = innerWidth * 0.3, want = TG.on && TG.id !== null && S.phase === 'run' ? clamp(TG.px - TG.offX, -w, w) : 0;
+  TG.off += (want - TG.off) * (1 - Math.exp(-(TG.id !== null ? 9 : 3) * dt));
+  if (!TG.on) return;
+  if (r.state !== 'air') { TG.spin = TG.flip = null; TG.grab = false; }
+  if (r.state === 'crash' || r.state === 'grind') laneHere();
+  if (r.state === 'crash') { TG.duck = false; TG.buf = 0; TG.x = 0; }
+  if (TG.buf > 0) { TG.buf -= dt; if (r.state === 'ground' && S.control) touchJump(); }
+  if (r.state === 'air') { TG.grab = TG.grabId !== null && TG.grabT > 0.12 && TG.flip === null && airLeft() > 0.16; if (r.since > T.coyote) { TG.duck = false; r.charge = 0; } }
+  if (TG.duck && TG.id === null && TG.duckT <= 0) TG.duck = false;
+  if (r.state === 'ground' && !TG.duck && !jumpHeld) r.charge = 0;
+}
+// Where the rider is heading for. A rail right in front of the lane pulls the board onto it.
+function laneGoal() {
+  const z = r.pos.z;
+  for (const rl of rails) if (rl.z0 - z < 32 && z < rl.z1 - 8 && Math.abs(rl.x - cx(Math.max(z, rl.z0)) - TG.u) < 1.6 && Math.abs(rl.x - r.pos.x) < 5) return { x: rl.x, s: 0 };
+  return { x: cx(z) + TG.u, s: cxSlope(z + Math.max(r.vel.z, 4) * 0.12) };
+}
+function touchInput() {
+  let x = 0;
+  if (r.state === 'ground') {
+    const g = laneGoal(), vz = Math.max(r.vel.z, 5), to = clamp(Math.atan(g.s + clamp((g.x - r.pos.x - (r.vel.x - g.s * r.vel.z) * 0.12) * 6 / vz, -0.7, 0.7)), -1.05, 1.05);
+    x = clamp(-wrap(to - r.heading) * 9, -1, 1);
+  } else if (r.state === 'grind') {
+    if (TG.id !== null) x = clamp(-(r.grind.bal * 2.4 + r.grind.balV * 0.9), -1, 1); // a finger on the rider keeps the balance
+  } else if (r.state === 'air') {
+    const turn = (k, vel) => { if (TG[k] === null) return 0; const rem = TG[k] - r.air[k]; if (Math.abs(rem) <= Math.abs(vel) / 8 + 5) { TG[k] = null; return 0; } return Math.sign(rem); };
+    TG.x = 0;
+    return { x: turn('spin', r.spinVel), y: -turn('flip', r.flipVel) };
+  }
+  TG.x += (x - TG.x) * 0.7;
+  return { x: TG.x, y: TG.duck && r.state === 'ground' ? 1 : 0 };
+}
+// In the air the finger still guides the rider a little. The board turns with it, so it lands straight.
+function touchAir(dt) {
+  const g = laneGoal(), was = Math.atan2(r.vel.x, r.vel.z);
+  const want = g.s * r.vel.z + clamp((g.x - r.pos.x) * 2.6, -9, 9), step = 16 * dt;
+  r.vel.x += clamp(want - r.vel.x, -step, step);
+  const d = wrap(Math.atan2(r.vel.x, r.vel.z) - was);
+  r.heading += d; r.takeoff.premultiply(q1.setFromAxisAngle(AY, d));
+}
+// Short tips, one at a time, each gone for good once you have done it.
+const COACH = [
+  ['steer', 'Slide your finger. The rider follows', 'M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4'], ['jump', 'Swipe up to jump', 'M12 21V4M6 10l6-6 6 6'],
+  ['trick', 'Now swipe while you are in the air', 'M20 12a8 8 0 1 1-3-6.2M20 3v5h-5'], ['duck', 'Swipe down and hold to crouch, then up for a big jump', 'M12 3v17M6 14l6 6 6-6'],
+  ['boost', 'Double-tap and hold to boost', 'M13 2L5 14h6l-1 8 9-13h-6z'],
+];
+let coachSeen = new Set(), coachNow = null, coachT = 0;
+try { coachSeen = new Set(JSON.parse(localStorage.getItem('snowrush-coach') || '[]')); } catch {}
+function coachDid(k) {
+  if (coachSeen.has(k)) return;
+  coachSeen.add(k); try { localStorage.setItem('snowrush-coach', JSON.stringify([...coachSeen])); } catch {}
+  if (coachNow === k) { coachNow = null; coachT = -0.8; coachShow(false); }
+}
+const coachSkip = new Set(), coachShow = on => { $('coach').classList.toggle('on', on); document.body.classList.toggle('coaching', on); };
+function coachTick(dt) {
+  if (!TG.on || S.phase !== 'run' || coachSeen.size >= COACH.length || r.state === 'crash') { if (coachNow) { coachNow = null; coachShow(false); } return; }
+  if ((coachT += dt) < 0) return;
+  if (coachNow && coachT > 8) { coachSkip.add(coachNow); coachNow = null; coachT = -1.5; coachShow(false); return; } // do not nag: it comes back next run
+  if (coachNow) return;
+  const c = COACH.find(c => !coachSeen.has(c[0]) && !coachSkip.has(c[0])); if (!c) return;
+  coachNow = c[0]; coachT = 0; $('coacht').textContent = c[1]; $('coachi').setAttribute('d', c[2]); coachShow(true);
 }
 
 const prevPad = { jump: false, start: false, l: false, r: false, b: false };
@@ -3001,7 +3111,7 @@ function placeAtStart(x = 0) {
   r.normal.copy(G.n); r.vel.set(0, 0, 0); r.heading = 0;
   r.state = 'ground'; r.air = newAir(); r.grab = null; r.lastGrab = null; r.grabTime = 0; r.grabA = 0; r.charge = 0; r.boost = 0.3; r.boosting = false; r.grind = null;
   basisQuat(r.normal, 0, pivot.quaternion);
-  rider.position.copy(r.pos);
+  rider.position.copy(r.pos); touchReset(); TG.off = 0; coachSkip.clear();
   r.crouch = 0.12; r.crV = 0; r.wobble = 0;
   trailReset();
 }
@@ -3206,7 +3316,7 @@ function tickGround(dt, inp) {
   r.vel.copy(V);
   r.spray = Math.abs(side) * 1.2 + (braking ? speed * 0.5 * brakeAmt : 0) + (r.boosting ? 4 : 0);
 
-  if (jumpHeld && S.control) r.charge = Math.min(1, r.charge + dt / T.charge);
+  if ((jumpHeld || TG.duck) && S.control) r.charge = Math.min(1, r.charge + dt / T.charge);
 
   const px = r.pos.x, pz = r.pos.z, py = r.pos.y;
   r.pos.addScaledVector(r.vel, dt);
@@ -3240,8 +3350,9 @@ function tickAir(dt, inp) {
   r.vel.y -= (ENDLESS ? RUSH.airG : T.G) * dt;
   r.vel.multiplyScalar(Math.max(0, 1 - T.airDrag * dt));
 
-  if (grabHeld && S.control) {
-    if (!r.grab) r.grab = inp.y > 0.5 ? 'nose' : inp.y < -0.5 ? 'tail' : inp.x > 0.5 ? 'indy' : inp.x < -0.5 ? 'method' : 'mute';
+  if (TG.on && S.control) touchAir(dt);
+  if ((grabHeld || TG.grab) && S.control) {
+    if (!r.grab) r.grab = TG.grab ? TG.grabName : inp.y > 0.5 ? 'nose' : inp.y < -0.5 ? 'tail' : inp.x > 0.5 ? 'indy' : inp.x < -0.5 ? 'method' : 'mute';
     r.grabTime += dt;
     if (r.grabTime > r.air.grabTime) { r.air.grabTime = r.grabTime; r.air.grab = r.grab; }
   } else if (r.grab) { r.grab = null; r.grabTime = 0; }
@@ -3431,6 +3542,11 @@ function updateCamera(dt, instant) {
   if (instant) cam.pos.copy(want); else cam.pos.lerp(want, 1 - Math.exp(-12 * dt));
   cam.look.set(r.pos.x + Math.sin(cam.yaw) * 7, r.pos.y + 0.9 - 7 * tanS * 0.6, r.pos.z + Math.cos(cam.yaw) * 7);
   camera.position.copy(cam.pos);
+  if (TG.off) { // the rider sits under the finger
+    const k = TG.off / innerWidth * 2 * Math.tan(camera.fov * D2R / 2) * camera.aspect * v2.copy(r.pos).sub(cam.pos).dot(v3.copy(cam.look).sub(cam.pos).normalize()), sx = Math.cos(cam.yaw) * k, sz = -Math.sin(cam.yaw) * k;
+    camera.position.x += sx; camera.position.z += sz; cam.look.x += sx; cam.look.z += sz;
+    camera.position.y = Math.max(camera.position.y, baseH(camera.position.x, camera.position.z) + 1.2);
+  }
   if (S.shake > 0) camera.position.add(v2.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(S.shake));
   camera.lookAt(cam.look);
   S.shake = Math.max(0, S.shake - dt * 1.4);
@@ -3467,7 +3583,8 @@ ui.boost.innerHTML = Array.from({ length: 10 }, () => '<i></i>').join('');
 const segs = [...ui.boost.children];
 const last = {};
 const put = (el, key, text) => { if (last[key] !== text) { last[key] = text; el.textContent = text; } };
-if (coarse) $('balhint').textContent = 'STEER TO KEEP IT CENTRED';
+if (coarse) $('boosthint').textContent = 'BOOST · DOUBLE-TAP';
+if (coarse) $('balhint').textContent = 'PRESS AND HOLD TO STAY BALANCED';
 
 ui.lives = $('lives');
 for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'power']) ui[id] = $(id);
@@ -5152,7 +5269,7 @@ function step(dt) {
     if (S.countLeft <= 0) {
       Object.assign(S, { phase: 'run', control: true, hold: false, goFlash: 1 });
       r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.start : 4);
-      if (ENDLESS) banner('AVALANCHE!', coarse ? 'Hold BOOST to smash through' : 'Hold SHIFT to smash through', 'var(--lime)');
+      if (ENDLESS) banner('AVALANCHE!', TG.on ? 'Double-tap and hold to smash through' : 'Hold SHIFT to smash through', 'var(--lime)');
       sfx.beep(true);
     }
   } else if (S.phase === 'run') {
@@ -5171,6 +5288,7 @@ function step(dt) {
   streamCourse(r.pos.z);
   tickAvalanche(sim);
 
+  touchTick(dt); coachTick(dt);
   const inp = control();
   for (let n = Math.max(1, Math.ceil(r.vel.length() * sim / 0.9)), h = sim / n; n > 0; n--) {
     if (r.state === 'ground') tickGround(h, inp);
@@ -5261,8 +5379,7 @@ const frame = () => {
     uiPhase = ph;
     document.body.dataset.phase = S.phase;
     pauseBtn.hidden = !racing;
-    touchUI.classList.toggle('on', coarse && racing && !S.paused);
-    if (!racing) endStick();
+    $('touch').classList.toggle('on', racing && !S.paused); document.body.classList.toggle('playing', racing && !S.paused);
   }
   mpFrame(dt);
   if (S.paused) { draw(); return; }
@@ -5304,7 +5421,7 @@ async function prepare() {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); draw(); }, draw: () => { updateSnow(performance.now() / 1000); draw(); }, post, sun, setGrab: v => { grabHeld = v; }, setJump,
-  RUSH, MEN, JN, HZ, AIR, FOL, SDF, GRAINS, GROUND, GU, adopt, emit, updateParticles, get live() { return pLive; }, tickWind,  landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, touch, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings, stick,
+  RUSH, MEN, JN, HZ, AIR, FOL, SDF, GRAINS, GROUND, GU, adopt, emit, updateParticles, get live() { return pLive; }, tickWind,  landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, TG, touchSwipe, airLeft, control, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>
