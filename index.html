@@ -56,11 +56,7 @@ body:not(.endless) #flow{display:none}
 @keyframes evin{0%{opacity:0;transform:scale(1.35)}100%{opacity:1;transform:none}}
 
 #power{display:inline-flex;width:30px;height:30px;padding:4px;background:var(--panel);box-sizing:border-box}#power[hidden]{display:none}#power svg{width:100%;height:100%;fill:currentColor}
-#ava{position:absolute;left:50%;top:calc(var(--top) + 46px);transform:translateX(-50%);display:none;padding:6px 16px;background:var(--panel);border-bottom:4px solid #9fc4ff;font:800 italic clamp(13px,1.6vw,20px) Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap}
-#ava.on{display:block}
-#ava.near{border-color:var(--pink);animation:pulse .5s infinite}
-#avaglow{position:absolute;inset:0;opacity:0;background:radial-gradient(130% 70% at 50% 115%,rgba(255,20,112,.6),transparent 62%)}
-@media (max-width:560px){#ava{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 172px);font-size:12px;padding:4px 10px}#leg{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 128px);min-width:0;font-size:12px}#leg p{gap:8px;padding:6px 10px 5px}#flow i{width:50px}#flow span,#leg.vs #legn{display:none}#event{top:calc(var(--top) + 232px)}#say{top:calc(var(--top) + 316px)}}
+@media (max-width:560px){#leg{left:auto;right:calc(var(--edge) + var(--sr));transform:none;top:calc(var(--top) + 128px);min-width:0;font-size:12px}#leg p{gap:8px;padding:6px 10px 5px}#flow i{width:50px}#flow span,#leg.vs #legn{display:none}#event{top:calc(var(--top) + 232px)}#say{top:calc(var(--top) + 316px)}}
 #timerbox{position:absolute;right:calc(var(--edge) + var(--sr));top:var(--top);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 16px;background:var(--panel);border-left:6px solid var(--lime);font-size:clamp(26px,3.4vw,44px)}
 #timerbox svg{width:.8em;height:.8em}
 #timerbox.hurry{color:var(--pink)}
@@ -323,7 +319,7 @@ body.touch.playing #pausebtn{justify-content:center;width:44px;padding:0}body.to
 @media (max-height:520px){
   #score{font-size:30px}#scorebox .tag{font-size:12px}#boost{margin-top:6px}#stars{margin-top:4px;font-size:16px}#combo{margin-top:6px;font-size:15px}
   #timerbox{font-size:22px;padding:6px 12px 6px 10px}#topbtns{top:calc(var(--top) + 50px)}#board{top:calc(var(--top) + 104px);width:170px;font-size:12px}.ranks li{padding:3px 8px}
-  #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}#ava{padding:3px 10px;left:41%;font-size:12px}
+  #event{top:calc(var(--top) + 98px)}#event b{font-size:30px}#event span{margin-top:4px;font-size:13px}
   #feed{bottom:auto;top:calc(var(--top) + 178px);gap:5px}.row span{font-size:14px;padding:4px 9px 3px}
   #air{top:50%;font-size:22px}#count{top:18%;font-size:76px}#balance,#charge{top:62%}
   #touch{bottom:calc(14px + var(--sb))}#coach{font-size:14px;padding:7px 14px 7px 10px}#coach svg{width:24px;height:24px}
@@ -348,9 +344,7 @@ body.touch.playing #pausebtn{justify-content:center;width:44px;padding:0}body.to
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div id="hud">
-  <div id="avaglow"></div>
   <div id="leg"><p><span id="legn">LEG 1</span><b id="legnow"></b></p><i><u id="legbar"></u></i></div>
-  <div id="ava"><span id="avatext">AVALANCHE</span></div>
   <div id="event"><b id="evt"></b><span id="evs"></span></div>
   <div id="scorebox">
     <span class="tag">SCORE</span>
@@ -412,7 +406,7 @@ body.touch.playing #pausebtn{justify-content:center;width:44px;padding:0}body.to
 <section id="classic" class="screen hidden" aria-label="Classic mode">
   <div class="card">
     <h2>CLASSIC MODE</h2>
-    <p class="note">Just you, the mountain and an avalanche. Rocks, trees and ice come down without warning, and the ground can split: jump it. Boost smashes through obstacles, but every hit burns it. Pick a power at each checkpoint, and ride a whole leg without falling to win back a life. Three lives.</p>
+    <p class="note">Just you and the mountain. Rocks, trees and ice come down without warning, and the ground can split: jump it. Boost smashes through obstacles, but every hit burns it. Pick a power at each checkpoint, and ride a whole leg without falling to win back a life. Three lives.</p>
     <div class="sect" id="maplbl">CHOOSE A MAP</div>
     <div class="maps" id="maps" role="radiogroup" aria-labelledby="maplbl"></div>
     <div class="mprow"><button class="btn" id="classicgo" type="button">RIDE</button><button class="btn ghost" id="classicback" type="button">BACK</button></div>
@@ -583,7 +577,7 @@ const T = {
   slope: 15 * D2R, length: 1400, width: 50, startZ: 14, finishZ: 1375,
   runTime: 75, countdown: 3, timeBonus: 100,
   G: 18, turnSlow: 2.2, turnFast: 1.2, grip: 5, brakeGrip: 9,
-  lives: 3, distPts: 5, avaV0: 28, avaRamp: 0.004, avaMax: 47, avaLead: 75, avaKnock: 60, avaGrace: 3, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
+  lives: 3, distPts: 5, raceCap: 150, padKick: 11, padMax: 50, railKick: 8,
   linDrag: 0.02, quadDrag: 0.0065, brakeDrag: 1.2, tuck: 3.5, boost: 14, maxBoost: 43, boostDrain: 0.35,
   popMin: 5.5, popMax: 10.5, charge: 0.6, coyote: 0.15, launch: 2.5,
   spinRate: 620, flipRate: 430, assist: 110, airDrag: 0.01, crashSpeed: 9, crashTime: 1.6,
@@ -2776,10 +2770,6 @@ const sfx = {
       this.windFilter = c.createBiquadFilter(); this.windFilter.type = 'bandpass'; this.windFilter.Q.value = 0.7;
       this.windGain = c.createGain(); this.windGain.gain.value = 0;
       src.connect(this.windFilter).connect(this.windGain).connect(c.destination); src.start();
-      const rs = c.createBufferSource(); rs.buffer = buf; rs.loop = true;
-      const rf = c.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 150;
-      this.rumbleGain = c.createGain(); this.rumbleGain.gain.value = 0;
-      rs.connect(rf).connect(this.rumbleGain).connect(c.destination); rs.start();
     } catch { this.ctx = null; }
   },
   tone(f, d, type = 'sine', v = 0.12, f2 = f, delay = 0) {
@@ -2806,7 +2796,6 @@ const sfx = {
   rail() { this.tone(1500, 0.12, 'square', 0.05, 900); this.hit(0.12, 0.25, 3000); },
   scrape() { this.tone(2200 + Math.random() * 700, 0.05, 'sawtooth', 0.012); },
   star() { this.tone(1568, 0.08, 'triangle', 0.08); this.tone(2093, 0.25, 'triangle', 0.08, 2093, 0.07); },
-  rumble(v) { if (this.ctx && this.rumbleGain) this.rumbleGain.gain.setTargetAtTime(this.on ? v : 0, this.ctx.currentTime, 0.25); },
   flow(lv) { [392, 523, 659, 784, 1046].slice(0, lv).forEach((f, i) => this.tone(f, 0.12, 'square', 0.05, f * 1.5, i * 0.05)); },
   pad() { this.tone(330, 0.35, 'sawtooth', 0.06, 1320); this.tone(660, 0.3, 'triangle', 0.07, 1760, 0.05); },
   wind(speed, air) {
@@ -3152,7 +3141,7 @@ function bitPools() {
   const E = ART.env, snow = pbr(new THREE.MeshStandardMaterial({ color: 0xeef3fb, roughness: 0.95 }), 'snow', 1.6);
   const pool = (geos, mat) => geos.map(g => { const m = new THREE.InstancedMesh(g, mat, BIT_N); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return { m, items: [] }; });
   const wood = pool(E.bits.wood, E.paint); adoptT = 0;
-  return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool([avaGeo, avaGeo], snow) };
+  return { rock: pool(E.bits.rock, E.paint), wood, fir: [...pool(E.bits.fir, E.paint), ...pool(E.bits.fir, E.paint), ...wood], ice: pool(E.bits.rock.slice(0, 3), iceMat), snow: pool([snowLump, snowLump], snow) };
 }
 function breakUp(kind, x, y, z, n) {
   if (!ART.env) return;
@@ -3587,7 +3576,7 @@ if (coarse) $('boosthint').textContent = 'BOOST · DOUBLE-TAP';
 if (coarse) $('balhint').textContent = 'PRESS AND HOLD TO STAY BALANCED';
 
 ui.lives = $('lives');
-for (const id of ['flow', 'flowx', 'flowbar', 'ava', 'avatext', 'avaglow', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'power']) ui[id] = $(id);
+for (const id of ['flow', 'flowx', 'flowbar', 'leg', 'legn', 'legnow', 'legbar', 'event', 'evt', 'evs', 'power']) ui[id] = $(id);
 ui.scoretag = document.querySelector('#scorebox .tag');
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH');
 const fmtTime = (s, d = 2) => Math.floor(s / 60) + ':' + (s % 60).toFixed(d).padStart(d + 3, '0');
@@ -3671,84 +3660,11 @@ function gainFlow(n) {
   }
 }
 
-// ------------------------------------------------------------------ the avalanche (Classic Mode)
-// A wall of snow chases you down the mountain. It gets faster the further you go, closes in while you
-// are down after a crash, and if it reaches you it takes a life and falls back.
-const AVA = { on: false, z: -1e4, v: 0, puffT: 0, grace: 0 };
-const AVA_N = 80, avaBits = [];
-// Churning snow: a rounded mass broken up at three sizes, so no two sides look alike as it rolls.
-const avaGeo = (() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 26, lite ? 10 : 18), p = g.attributes.position, v = new THREE.Vector3();
+// Rolling snowballs: a rounded mass broken up at three sizes, so no two sides look alike.
+const snowLump = (() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 26, lite ? 10 : 18), p = g.attributes.position, v = new THREE.Vector3();
   const f = (x, y, z, k) => Math.sin(x * k + 1.3 * Math.sin(y * k * 0.7 + 2)) * Math.sin(y * k + 1.1 * Math.sin(z * k * 0.8)) * Math.sin(z * k + 1.7 * Math.sin(x * k * 0.6));
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const d = 1 + 0.26 * Math.abs(f(v.x, v.y, v.z, 3.1)) * 2 - 0.12 + 0.13 * f(v.x, v.y, v.z, 7.3) + 0.06 * f(v.x, v.y, v.z, 15); p.setXYZ(i, v.x * d, v.y * d, v.z * d); }
   g.computeVertexNormals(); return g; })();
-const avaMesh = new THREE.InstancedMesh(avaGeo, pbr(new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 1, emissive: 0x2a3550, emissiveIntensity: 0.25 }), 'snow', 5, 1.4), AVA_N);
-avaMesh.frustumCulled = false; avaMesh.visible = false; scene.add(avaMesh);
-for (let i = 0; i < AVA_N; i++) avaBits.push({ u: Math.random(), dz: -Math.pow(Math.random(), 1.5) * 38, s: rr(1.4, 4.6), ph: rr(0, 6.28), sp: rr(1.5, 4) });
-const avaM = new THREE.Matrix4(), avaQ = new THREE.Quaternion(), avaE = new THREE.Euler(), avaP = new THREE.Vector3(), avaS = new THREE.Vector3();
-// Boiling powder over the lumps.
-const AC_N = lite ? 45 : 110, acPos = new Float32Array(AC_N * 3), acA = new Float32Array(AC_N * 4), acGeo = new THREE.BufferGeometry();
-acGeo.setAttribute('position', new THREE.BufferAttribute(acPos, 3)); acGeo.setAttribute('a', new THREE.BufferAttribute(acA, 4)); { const b = new Float32Array(AC_N * 2).fill(1); for (let i = 0; i < AC_N; i++) b[i * 2] = Math.random() * 0.45; acGeo.setAttribute('b', new THREE.BufferAttribute(b, 2)); }
-const avaClouds = new THREE.Points(acGeo, puffMat); avaClouds.frustumCulled = false; avaClouds.visible = false; avaClouds.renderOrder = 1; scene.add(avaClouds);
-const acSeed = Array.from({ length: AC_N }, () => ({ u: Math.random(), dz: 3 - (Math.random() ** 1.3) * 30, ph: Math.random(), sp: rr(0.16, 0.36), s: rr(7, 16) }));
-function avaReset() { AVA.z = T.startZ - 70; AVA.v = 0; AVA.grace = 0; }
-function tickAvalanche(dt) {
-  AVA.on = ENDLESS && mode === 'solo' && (S.phase === 'count' || S.phase === 'run' || S.phase === 'done');
-  avaMesh.visible = avaClouds.visible = AVA.on;
-  if (!AVA.on) { sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0; return; }
-  if (S.phase !== 'count') {
-    AVA.v = Math.min(T.avaMax, T.avaV0 + Math.max(0, AVA.z - T.startZ) * T.avaRamp);
-    // after a crash it only keeps pace while you get going again, so one crash never costs two lives
-    if (AVA.grace > 0 && S.phase === 'run') { AVA.grace -= dt; AVA.v = Math.min(AVA.v, Math.max(0, r.vel.z) * 0.92); }
-    if (S.phase === 'run' && avaCalm()) AVA.v = Math.min(AVA.v, Math.max(4, r.vel.z * 0.8));
-    AVA.z += AVA.v * dt;
-  }
-  if (S.phase === 'run') {
-    if (AVA.z < r.pos.z - T.avaLead) AVA.z = r.pos.z - T.avaLead;            // never far out of sight
-    if (r.state === 'crash' && S.lives > 0) { AVA.z = Math.min(AVA.z, r.pos.z - 32); AVA.grace = T.avaGrace; } // looms while you get up
-    else if (r.state !== 'crash' && AVA.z >= r.pos.z - 1.5 && S.lives > 0) {
-      popup('CAUGHT BY THE AVALANCHE', 0, 0, 'bail');
-      r.grind = null; crash(); S.shake = 0.9;
-      AVA.z = S.lives > 0 ? r.pos.z - T.avaKnock : r.pos.z - 2; // the last catch buries you
-    }
-  }
-  const gap = r.pos.z - AVA.z, near = clamp(1 - (gap - 8) / 70, 0, 1);
-  // billows: tumbling lumps of snow across the whole run, tallest at the front
-  const tt = S.clock;
-  for (let i = 0; i < AVA_N; i++) {
-    const b = avaBits[i], z0 = AVA.z + b.dz, W = halfW(z0) + 16, z = z0 + Math.sin(tt * b.sp + b.ph) * 1.3, x = cx(z0) - W + b.u * W * 2;
-    const front = 1 + b.dz / 60, s = b.s * front * (1 + 0.1 * Math.sin(tt * b.sp * 1.3 + b.ph));
-    avaP.set(x, baseH(x, z) + s * 0.6 + Math.abs(Math.sin(tt * b.sp * 0.7 + b.ph)) * 1.6, z);
-    avaQ.setFromEuler(avaE.set(tt * b.sp * 0.5 + b.ph, b.ph, tt * 0.3));
-    avaM.compose(avaP, avaQ, avaS.set(s, s * 0.85, s));
-    avaMesh.setMatrixAt(i, avaM);
-  }
-  avaMesh.instanceMatrix.needsUpdate = true;
-  for (let i = 0; i < AC_N; i++) {
-    const b = acSeed[i], q = (tt * b.sp + b.ph) % 1, z = AVA.z + b.dz + q * 5, W = halfW(z) + 14, x = cx(z) - W + b.u * W * 2;
-    acPos[i * 3] = x; acPos[i * 3 + 1] = baseH(x, z) + 0.5 + q * 9 * (1 + b.dz / 60); acPos[i * 3 + 2] = z;
-    acA[i * 4] = b.s * (0.45 + 0.75 * q); acA[i * 4 + 1] = 0.9 * Math.sin(Math.PI * Math.sqrt(q)); acA[i * 4 + 2] = i % 4; acA[i * 4 + 3] = b.ph * 6 + tt * (i % 2 ? 0.3 : -0.3);
-  }
-  acGeo.attributes.position.needsUpdate = acGeo.attributes.a.needsUpdate = true;
-  AVA.puffT -= dt;
-  if (AVA.puffT <= 0 && gap < 120) {
-    AVA.puffT = 0.05;
-    const x = cx(AVA.z) + rr(-halfW(AVA.z), halfW(AVA.z));
-    emit(v1.set(x, baseH(x, AVA.z + 2) + rr(1, 6), AVA.z + 2), v2.set(0, 0, AVA.v * 0.9), 5, 4, 3);
-  }
-  if (S.phase === 'run' && near > 0.25) {
-    const n = Math.ceil(near * 4);
-    for (let i = 0; i < n; i++) {
-      const s = rr(-1, 1);
-      emit(v1.set(r.pos.x + s * 9, r.pos.y + rr(0.3, 5), r.pos.z - rr(1, 7)), v2.set(-s * 2, 0, Math.max(0, r.vel.z) + 10 + near * 8), 1, 2.5, 1.2);
-    }
-  }
-  sfx.rumble(S.phase === 'done' ? 0 : 0.06 + near * 0.34);
-  if (S.phase === 'run' && near > 0.3) S.shake = Math.max(S.shake, near * near * 0.14);
-  ui.ava.classList.toggle('on', S.phase === 'run' && gap < 60);
-  ui.ava.classList.toggle('near', gap < 30);
-  put(ui.avatext, 'av', 'AVALANCHE  ' + Math.max(0, Math.round(gap)) + ' M');
-  ui.avaglow.style.opacity = S.phase === 'run' ? (near * near).toFixed(3) : 0;
-}
 
 function closeCalls() {
   if (mode !== 'solo' || r.state !== 'ground' || S.lastZ == null) return;
@@ -4929,7 +4845,6 @@ function leaveRun() {
   releaseAll(); clearFx(); Combo.reset(); ui.feed.textContent = '';
   placeAtStart(); r.vel.set(0, 0, 0);
   journeyReset(); rider.visible = true; clearBits();
-  avaMesh.visible = avaClouds.visible = false; sfx.rumble(0); ui.ava.classList.remove('on', 'near'); ui.avaglow.style.opacity = 0;
   sfx.wind(0, false);
 }
 function backToLobby() {
@@ -4958,7 +4873,7 @@ function restart(x = 0) {
   for (const p of pads) p.me = false;
   S.stars = 0;
   placeAtStart(x);
-  avaReset(); journeyReset();
+  journeyReset();
   Object.assign(S, { lastZ: null, flow: 1, flowXP: 0, lives: T.lives, far: T.startZ, raceT: 0, padFx: 0, finished: false, smash: 0, phase: 'count', countLeft: ENDLESS ? RUSH.count : T.countdown, timeLeft: T.runTime, control: false, hold: true, over: false, slow: 0, goFlash: 0, lastBeep: 4, clock: 0 });
   if (ENDLESS) r.boost = RUSH.startBoost;
   updateCamera(0, true);
@@ -5213,16 +5128,10 @@ function passCheckpoint(L) {
   const life = clean && S.lives > 0 && S.lives < T.lives;
   if (life) S.lives++;
   const pts = (clean ? 2000 : 500) * flowMul(); Combo.score += pts;
-  AVA.z = Math.min(AVA.z, r.pos.z - T.avaLead); AVA.grace = T.avaGrace;
   banner(clean ? 'CLEAN LEG!' : 'CHECKPOINT', (got ? POWERS[got].name + '  ·  ' : '') + (life ? '+1 LIFE' : clean ? 'Not one fall' : 'Ride clean to win a life'), got ? POWERS[got].css : 'var(--lime)');
   popup(clean ? 'CLEAN LEG' : 'CHECKPOINT', pts, 0, 'perfect');
   sfx.bank();
   emit(r.pos, v1.copy(r.vel).multiplyScalar(0.5), 30, 5, 4);
-}
-// The avalanche hangs back only around checkpoints, then pushes hard again.
-function avaCalm() {
-  const z = r.pos.z, L = legAt(z);
-  return z > L.z1 - 60 || (L.i > 0 && z < L.z0 + 60);
 }
 let bannerT = 0;
 function banner(title, sub, css) {
@@ -5269,7 +5178,7 @@ function step(dt) {
     if (S.countLeft <= 0) {
       Object.assign(S, { phase: 'run', control: true, hold: false, goFlash: 1 });
       r.vel.set(Math.sin(r.heading), 0, Math.cos(r.heading)).multiplyScalar(ENDLESS ? RUSH.start : 4);
-      if (ENDLESS) banner('AVALANCHE!', TG.on ? 'Double-tap and hold to smash through' : 'Hold SHIFT to smash through', 'var(--lime)');
+      if (ENDLESS) banner('BOOST READY', TG.on ? 'Double-tap and hold to smash obstacles' : 'Hold SHIFT to smash obstacles', 'var(--lime)');
       sfx.beep(true);
     }
   } else if (S.phase === 'run') {
@@ -5286,7 +5195,6 @@ function step(dt) {
     }
   }
   streamCourse(r.pos.z);
-  tickAvalanche(sim);
 
   touchTick(dt); coachTick(dt);
   const inp = control();
@@ -5421,7 +5329,7 @@ async function prepare() {
 // Debug/test hook: advance the game by hand (used for automated playtests).
 window.__snow = { r, S, Combo, kickers, rails, stars, obstacles, railY, T, keys, camera, scene, renderer, updateRider, MP, MAPS,
   step: dt => { step(dt); mpFrame(dt); draw(); }, draw: () => { updateSnow(performance.now() / 1000); draw(); }, post, sun, setGrab: v => { grabHeld = v; }, setJump,
-  RUSH, MEN, JN, HZ, AIR, FOL, SDF, GRAINS, GROUND, GU, adopt, emit, updateParticles, get live() { return pLive; }, tickWind,  landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), AVA, cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.rumble(0); sfx.ctx?.suspend?.(); }, pads, TG, touchSwipe, airLeft, control, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings,
+  RUSH, MEN, JN, HZ, AIR, FOL, SDF, GRAINS, GROUND, GU, adopt, emit, updateParticles, get live() { return pLive; }, tickWind,  landing, lead, widthAt, baseH, hitObstacles, legAt, rowSpots, HZ_R, FALL, keepClear, ground, crash: () => crash(), cx, halfW, genRange: (a, b) => genRange(a, b), get gen() { return gen; }, goMenu, playSolo, playCpu, cpu, CPU_LV, cpuStep, quiet: () => { sfx.on = false; $('mute').textContent = 'SOUND OFF'; sfx.wind(0, false); sfx.ctx?.suspend?.(); }, pads, TG, touchSwipe, airLeft, control, selectMap, setGear, get me() { return me; }, openClassic, mpEnter, mpStartRace, backToLobby, toMenu, mpFrame, standings,
   get map() { return mapId; }, get me() { return me; }, get mode() { return mode; }, get screen() { return curScreen; }, get dpr() { return dpr; } };
 }
 </script>

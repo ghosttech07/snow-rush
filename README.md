@@ -3,7 +3,7 @@
 An arcade snowboarding game that runs in the browser (Three.js).
 
 ## Modes
-- **Classic Mode**: ride solo down five endless maps with an avalanche behind you. Rocks, ice and dead trees come down without warning, and cracks split the run: jump them. Pick a power at each checkpoint, and ride a whole leg without falling to win back a life. Boost smashes through obstacles, but every hit burns it. Clean tricks, grinds and close calls raise your flow multiplier up to x5; one bail resets it. Three lives.
+- **Classic Mode**: ride solo down five endless maps. Rocks, ice and dead trees come down without warning, and cracks split the run: jump them. Pick a power at each checkpoint, and ride a whole leg without falling to win back a life. Boost smashes through obstacles, but every hit burns it. Clean tricks, grinds and close calls raise your flow multiplier up to x5; one bail resets it. Three lives.
 - **VS Computer**: race the CPU to the finish line across five levels (Easy, Medium, Hard, Pro, GOAT). Hit the arrow pads for speed.
 - **Player Settings**: change your jacket, board colour, headwear style and colour.
 
